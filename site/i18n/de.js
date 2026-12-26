@@ -8350,8 +8350,6 @@
 "settings.theme_dark":"Dunkel",
 "settings.theme_light":"Hell",
 "settings.this_browser_cannot_so_the_map":"Dieser Browser kann das nicht, also wird die Karte in 2D gezeichnet.",
-"settings.unfold_panels":"Bedienfelder ausgeklappt lassen",
-"settings.unfold_panels_note":"Port-, Router- und Abschnittsoptionen direkt anzeigen statt hinter „Ändern“ einzuklappen.",
 "settings.warn_when_a_customer_gets_unhappy":"Bei unzufriedenen Kunden warnen",
 "settings.while_agent_mode_is_on_the":"Solange der Agenten-Modus an ist, gehört die Uhr nicht dir. Mit Tempo läuft sie von selbst und lässt sich von Hand nicht anhalten, auch nicht durch ein offenes Fenster (deins eingeschlossen), und sie wartet, solange kein Agent verbunden ist. Oder der Agent stellt sie, und nichts passiert, bis er nach Tagen fragt. Die Seite verbindet sich mit dem lokalen Agenten-Relay (npm run dev bringt eins mit), damit Tools wie der MCP-Server dieses Spiel spielen können, während du zusiehst.",
 "share_card.build_the_internet_one_tube_at":"Bau das Internet, eine Röhre nach der anderen",

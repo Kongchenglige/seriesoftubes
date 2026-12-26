@@ -8350,8 +8350,6 @@
 "settings.theme_dark":"다크",
 "settings.theme_light":"라이트",
 "settings.this_browser_cannot_so_the_map":"이 브라우저는 지원하지 않아서 지도를 2D로 그려요.",
-"settings.unfold_panels":"패널 조작 버튼 항상 펼치기",
-"settings.unfold_panels_note":"포트와 라우터 조작 버튼을 '변경' 뒤에 접지 않고 바로 표시합니다.",
 "settings.warn_when_a_customer_gets_unhappy":"고객이 불만스러워지면 경고",
 "settings.while_agent_mode_is_on_the":"에이전트 모드가 켜져 있는 동안 시계는 내 것이 아니에요. 속도를 정하면 저절로 흘러가고 손으로 멈출 수 없어요. 창을 열어도(내가 연 창도) 멈추지 않고, 연결된 에이전트가 없으면 기다려요. 아니면 에이전트가 진행하게 해서, 에이전트가 날짜를 요청할 때까지 아무 일도 일어나지 않게 할 수도 있어요. 페이지가 로컬 에이전트 릴레이(npm run dev가 하나 띄워요)에 연결되어, MCP 서버 같은 도구가 이 게임을 조작하는 모습을 지켜볼 수 있어요.",
 "share_card.build_the_internet_one_tube_at":"튜브 하나씩, 인터넷을 만들어요",

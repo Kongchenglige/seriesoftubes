@@ -24,9 +24,10 @@ const pnKind=k=>{if(k.startsWith('x:')){const x=k.slice(2),c=ixCity(x),i=CITY[c]
   return pnKindOk(k)&&!/^[xtp]\d$/.test(k)?k:'';};
 // {kind:1} for the kinds left open: read once from this browser and checked like any stored value.
 function pnPrefs(){if(!UI.pnPref){const p={};try{const j=JSON.parse(localStorage.getItem(PN_LS)||'null');for(const q in j)if(pnKindOk(q)&&j[q]===1)p[q]=1;}catch(e){}UI.pnPref=p;}return UI.pnPref;}
-function pnState(){const s=UI.sel,at=s?s.type+':'+s.id+(s.type==='city'?':'+UI.tab:''):'';if(!UI.pn||UI.pn.at!==at)UI.pn={at,n:{},open:{}};return UI.pn;}
+function pnState(){const s=UI.sel,at=s?s.type+':'+s.id+(s.type==='city'?':'+UI.tab:''):'';if(!UI.pn||UI.pn.at!==at){UI.pn={at,n:{},open:{}};UI.models=false;}return UI.pn;}
 // Does the kind of block k stay open from the last POP?
-const pnStuck=k=>{const q=pnKind(k);return !!q&&pnVet()&&pnPrefs()[q]===1;};
+const pnIsChg=k=>k==='rtc'||/^[tp]:/.test(k)||(k.startsWith('x:')&&!!(S&&S.ixp&&S.ixp[k.slice(2)]!==undefined));
+const pnStuck=k=>{if(pnIsChg(k))return false;const q=pnKind(k);return !!q&&pnVet()&&pnPrefs()[q]===1;};
 // A fold is set here: this panel shows it now, and the next POP starts from it.
 function pnSet(k,v){pnState().open[k]=v;const q=pnKind(k),p=pnPrefs();if(!q||!pnVet()||!!p[q]===v)return;
   if(v)p[q]=1;else delete p[q];try{if(Object.keys(p).length)localStorage.setItem(PN_LS,JSON.stringify(p));else localStorage.removeItem(PN_LS);}catch(e){}}
@@ -35,7 +36,7 @@ const pnN=(k,tot,first=6)=>tot<=first+2?tot:pnState().n[k]||first;
 const pnMore=(k,tot,lab,first=6)=>tot>pnN(k,tot,first)?`<div class="btns pnmore">${btn(lab(tot-pnN(k,tot,first)),'panelMore',{k,n:pnN(k,tot,first)},'ghost sm')}</div>`:'';
 const pnOpen=k=>{const v=pnState().open[k];return v!==undefined?!!v:pnStuck(k);};
 // Past the early game: four POPs. Puzzles and the architect keep every explanation.
-const pnVet=()=>!!S&&!pzOn()&&!S.ar&&!pref('unfoldPanels')&&Object.keys(S.pops).length>=4;
+const pnVet=()=>!!S&&!pzOn()&&!S.ar&&Object.keys(S.pops).length>=4;
 // A section heading and its explanation. `lead` is the finished HTML of the paragraph(s).
 const pnQ=k=>{const o=pnOpen('h:'+k);return `<button class="hb${o?' on':''}" data-act="panelFold" data-args='{"k":"h:${k}"}' aria-expanded="${o}" aria-label="${esc(tr('panel_folds.what_is_this'))}" title="${esc(tr('panel_folds.what_is_this'))}">?</button>`;};
 function pnHead(k,title,lead){const v=pnVet(),o=v&&pnOpen('h:'+k);

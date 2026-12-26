@@ -34,7 +34,7 @@ function pniListHtml(c,rows){const f=UI.pniF||'all',az=UI.pniSort==='az',open=UI
   const shown=rows.filter(keep);if(!shown.length)return h+`<p class="empty">${tr('pni_list.nothing_matches')}</p>`;
   // The PNIs you have come first, busiest on top, one short row each once there are several; then the networks you
   // could ask, by type. A group opens by itself when something in it is worth ordering (early on: can be ordered at all).
-  const own=shown.filter(r=>r.pn),fold=!pref('unfoldPanels')&&(vet||own.length>4);
+  const own=shown.filter(r=>r.pn),fold=vet||own.length>4;
   if(!az)own.sort((a,b)=>b.ord-a.ord||b.use-a.use);
   for(const r of own)h+=pniRow(c,r.n,r.pn,r.v,r.chk,fold);
   for(const g of PNI_GRP){const gr=shown.filter(r=>!r.pn&&pniGrpOf(r.n)===g);if(!gr.length)continue;

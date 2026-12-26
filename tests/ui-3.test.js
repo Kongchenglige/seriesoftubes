@@ -1196,7 +1196,7 @@ test('on a phone the same, and the save is never touched', (t) => {
   at(g, 'ams', 'up');
   rows(g, 't:').find((r) => ev(`pnKind('${r.k}')`) === 't0').b.click();
   at(g, 'ash', 'up');
-  assert.deepEqual(kinds(g, 't:').filter((x) => x.endsWith('*')), ['t0*']);
+  assert.deepEqual(kinds(g, 't:').filter((x) => x.endsWith('*')), []);
   const [l1, l2] = ev("S.links.filter(l=>l.kind!=='df'&&l.kind!=='vxc'&&R.ef[edgeKey(l)]).map(l=>l.id).slice(0,2)");
   ev(`ACT.selLink({id:'${l1}'});ACT.panelFold({k:'s:met',o:1})`);
   ev(`ACT.selLink({id:'${l2}'})`);

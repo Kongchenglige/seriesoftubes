@@ -8351,8 +8351,6 @@
 "settings.theme_dark":"ダーク",
 "settings.theme_light":"ライト",
 "settings.this_browser_cannot_so_the_map":"このブラウザでは使えないため、マップは2Dで描画されます。",
-"settings.unfold_panels":"パネル操作を常に展開",
-"settings.unfold_panels_note":"ポートやルーターの操作を「変更」に折り畳まず直接表示します。",
 "settings.warn_when_a_customer_gets_unhappy":"顧客が不満を持ったら警告",
 "settings.while_agent_mode_is_on_the":"エージェントモードがオンの間、時計はあなたのものではありません。ペースを設定すると時計は勝手に進み、手動では一時停止できません。開いているウィンドウ（あなたのものも含む）でも止まらず、エージェントが接続されていない間は待機します。あるいはエージェントが進める設定にすると、エージェントが日数を要求するまで何も起きません。ページはローカルのエージェントリレー（npm run dev が提供します）に接続するので、MCPサーバーなどのツールがこのゲームを操作する様子を眺められます。",
 "share_card.build_the_internet_one_tube_at":"インターネットを作ろう、チューブ1本ずつ",

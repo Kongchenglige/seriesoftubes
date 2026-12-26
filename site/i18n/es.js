@@ -8348,8 +8348,6 @@
 "settings.theme_dark":"Oscuro",
 "settings.theme_light":"Claro",
 "settings.this_browser_cannot_so_the_map":"Este navegador no puede, así que el mapa se dibuja en 2D.",
-"settings.unfold_panels":"Mantener controles desplegados",
-"settings.unfold_panels_note":"Muestra los controles de puertos y routers directamente sin plegarlos tras Cambiar.",
 "settings.warn_when_a_customer_gets_unhappy":"Avisar cuando un cliente se descontenta",
 "settings.while_agent_mode_is_on_the":"Mientras el modo agente está activo, el reloj no es tuyo. Con un ritmo, corre solo y no se puede pausar a mano, ni siquiera con una ventana abierta (las tuyas incluidas), y espera mientras no haya ningún agente conectado. O lo mueve el agente, y no pasa nada hasta que pide días. La página se conecta al relay local de agentes (npm run dev trae uno), para que herramientas como el servidor MCP jueguen esta partida mientras miras.",
 "share_card.build_the_internet_one_tube_at":"Construye internet, un tubo a la vez",

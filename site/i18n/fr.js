@@ -8348,8 +8348,6 @@
 "settings.theme_dark":"Sombre",
 "settings.theme_light":"Clair",
 "settings.this_browser_cannot_so_the_map":"Ce navigateur ne peut pas, la carte est donc dessinée en 2D.",
-"settings.unfold_panels":"Garder les contrôles dépliés",
-"settings.unfold_panels_note":"Affiche les contrôles des ports et routeurs directement sans les replier sous Modifier.",
 "settings.warn_when_a_customer_gets_unhappy":"Prévenir quand un client devient mécontent",
 "settings.while_agent_mode_is_on_the":"Tant que le mode agent est actif, l'horloge n'est plus à toi. Avec un rythme, elle tourne toute seule et ne peut pas être mise en pause à la main, pas même par une fenêtre ouverte (les tiennes comprises), et elle attend tant qu'aucun agent n'est connecté. Ou bien c'est l'agent qui l'avance, et rien ne se passe tant qu'il ne demande pas de jours. La page se connecte au relais local pour agents (npm run dev en lance un), pour que des outils comme le serveur MCP jouent cette partie pendant que tu regardes.",
 "share_card.build_the_internet_one_tube_at":"Construis Internet, un tube à la fois",

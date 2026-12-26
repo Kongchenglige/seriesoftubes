@@ -8349,8 +8349,6 @@
 "settings.theme_dark":"Dark",
 "settings.theme_light":"Light",
 "settings.this_browser_cannot_so_the_map":"This browser cannot, so the map is drawn in 2D.",
-"settings.unfold_panels":"Keep panel controls expanded",
-"settings.unfold_panels_note":"Show port, router and section controls inline instead of folding them behind Change.",
 "settings.warn_when_a_customer_gets_unhappy":"Warn when a customer gets unhappy",
 "settings.while_agent_mode_is_on_the":"While agent mode is on, the clock is not yours. With a pace it runs by itself and cannot be paused by hand, not even by an open window (yours included), and it waits while no agent is connected. Or the agent moves it, and nothing happens until it asks for days. The page connects to the local agent relay (npm run dev hosts one), so tools like the MCP server can drive this game while you watch.",
 "share_card.build_the_internet_one_tube_at":"Build the internet, one tube at a time",
