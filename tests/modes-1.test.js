@@ -335,7 +335,7 @@ test('after Tier 1, a de-peering and the peering spat are in the NOC log, not in
     assert.equal(ev('S.stats.depeered'), 1, 'and still counts');
     assert.ok(ev("S.log.some(e=>/de-peered you/.test(e.t))"), 'in the NOC log either way');
     assert.equal(/de-peered you/.test(ev("document.getElementById('toasts').textContent")), !t1, t1 ? 'quiet' : 'a toast before Tier 1');
-    // The spat is between Cogentle and Goggle: it only comes up for someone who buys transit from Cogentle, and it
+    // The spat is between Cogent and Google: it only comes up for someone who buys transit from Cogent, and it
     // is the last event on the list then, so the highest draw picks it.
     ev("document.getElementById('toasts').innerHTML='';ACT.buyTransit({city:'fra',net:'cog',tier:1});document.getElementById('toasts').innerHTML='';const __r=Math.random;Math.random=()=>0.999;try{fireEvent();}finally{Math.random=__r;}");
     assert.ok(ev("S.ev.depeer>S.day&&S.inc.some(i=>i.type==='depeer')"), 'the spat still happens, with its incident in the NOC');
@@ -488,9 +488,9 @@ test('RouteScript: parses safely, reports errors helpfully, and changes routing'
   const { ev, errors } = load();
   ev("ACT.start({});S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})");
   ev("ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'fra',net:'lvl',tier:1});ACT.coreUp();ACT.coreUp();ACT.buyTE();compute()");
-  let p = JSON.parse(ev("JSON.stringify(teParse('spill at 80%\\ncap transit cogentle at 3 gbps\\nprefer ix for goggle\\nnonsense here\\navoid transit for gogle'))"));
+  let p = JSON.parse(ev("JSON.stringify(teParse('spill at 80%\\ncap transit cogent at 3 gbps\\nprefer ix for google\\nnonsense here\\navoid transit for gogle'))"));
   assert.equal(p.errors.length, 2, 'the nonsense line and the typo fail');
-  assert.match(p.errors[1], /Did you mean Goggle/, 'typos get a suggestion');
+  assert.match(p.errors[1], /Did you mean Google/, 'typos get a suggestion');
   p = JSON.parse(ev("JSON.stringify(teParse('avoid transit for zzzzqqq').errors)"));
   assert.match(p[0], /unknown network/);
   assert.match(ev("teParse('drain pariss').errors[0]"), /Did you mean Paris/);
@@ -503,11 +503,11 @@ test('RouteScript: parses safely, reports errors helpfully, and changes routing'
   assert.equal(ev("teParse('alert(1)').n"), 0, 'nothing is ever evaluated');
   const cog = "R.useT[S.transit.find(t=>t.net==='cog').id]||0";
   const before = ev(cog);
-  ev("ACT.teEdit();document.getElementById('teSrc').value='cap transit cogentle at 3 gbps';ACT.teDeploy()");
-  assert.ok(ev(cog) <= 3.0001 && before > 3, `Cogentle capped (${before} -> ${ev(cog)})`);
+  ev("ACT.teEdit();document.getElementById('teSrc').value='cap transit cogent at 3 gbps';ACT.teDeploy()");
+  assert.ok(ev(cog) <= 3.0001 && before > 3, `Cogent capped (${before} -> ${ev(cog)})`);
   assert.ok(ev("R.useT[S.transit.find(t=>t.net==='lvl').id]") > 0, 'overflow went to the other upstream');
   // a fat-fingered deploy earns its badge
-  ev("ACT.teEdit();document.getElementById('teSrc').value='drain frankfurt\\ncap transit level tree at 0 gbps\\ncap transit cogentle at 0 gbps';ACT.teDeploy();checkGoals()");
+  ev("ACT.teEdit();document.getElementById('teSrc').value='drain frankfurt\\ncap transit lumen at 0 gbps\\ncap transit cogent at 0 gbps';ACT.teDeploy();checkGoals()");
   assert.ok(ev("S.ach.fat!==undefined"));
   // errors block a deploy
   ev("ACT.teEdit();document.getElementById('teSrc').value='spill at 5%';ACT.teDeploy()");
@@ -522,15 +522,15 @@ test('RouteScript BGP: local-pref and prepending move transit, protected custome
   ev("ACT.start({});S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})");
   ev("ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'fra',net:'lvl',tier:1});ACT.coreUp();ACT.coreUp();ACT.buyTE();for(let i=0;i<30;i++)dayTick();compute()");
   const use = n => ev(`R.useT[S.transit.find(t=>t.net==='${n}').id]||0`);
-  const p = JSON.parse(ev("JSON.stringify(teParse('prefer transit level tree\\navoid transit cogentle\\nprepend transit cogentle 2\\nprotect customers\\nprepend transit cogentle 9'))"));
+  const p = JSON.parse(ev("JSON.stringify(teParse('prefer transit lumen\\navoid transit cogent\\nprepend transit cogent 2\\nprotect customers\\nprepend transit cogent 9'))"));
   assert.equal(p.n, 4);
   assert.match(p.errors[0], /prepend 1 to 3/);
   assert.equal(p.up.lvl, 'prefer');
   assert.equal(p.prep.cog, 2);
-  ev("S.te.script='prefer transit level tree';compute()");
+  ev("S.te.script='prefer transit lumen';compute()");
   assert.ok(use('cog') < 1e-6 && use('lvl') > 0, 'local-pref sends everything to the preferred upstream');
   const tot = use('lvl');
-  ev("S.te.script='prepend transit level tree 2';compute()");
+  ev("S.te.script='prepend transit lumen 2';compute()");
   assert.ok(use('lvl') < tot * 0.5 && use('cog') > 0, 'prepending moves traffic off, but not all of it');
   assert.ok(Math.abs(use('lvl') + use('cog') - tot) < 0.5, 'nothing is lost');
   // Congest the city, then protect business customers: they keep their service, home users take the hit.
@@ -543,8 +543,8 @@ test('RouteScript BGP: local-pref and prepending move transit, protected custome
   const draft = ev('teOptimize()');
   assert.match(draft, /spill at 85%/);
   assert.match(draft, /protect customers/);
-  assert.match(draft, /prefer transit cogentle/);
-  assert.match(draft, /peers at DE-KICKS/);
+  assert.match(draft, /prefer transit cogent/);
+  assert.match(draft, /peers at DE-CIX/);
   assert.equal(ev('teParse(teOptimize()).errors.length'), 0, 'the draft is a valid script');
   // With room to spare, protecting customers would only cost a second routing pass, so it is not suggested.
   ev("S.pops.fra.bb.d=5;S.te.script='';compute()");
@@ -808,7 +808,7 @@ test('additional modifiers survive Normal saves and are cleared from Sandbox and
 
 test('Outcast and Multimode cannot be selected or joined together', () => {
   const { ev, dom, errors } = load();
-  ev("FU.can=true;UI.mode='normal';UI.mods=[];UI.fs={on:false,url:null,typed:'',inv:null,note:null};showTitle();ACT.titleStep({s:'co'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'normal'});ACT.titleLv({l:'custom'})");
+  ev("FU.can=true;UI.mode='normal';UI.mods=[];UI.fs={on:false,url:null,typed:'',inv:null,note:null};showTitle();ACT.titleStep({s:'co'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'normal'});ACT.titleLv({l:'custom'});ACT.modeToggle({id:'economics'})");
   const doc=dom.window.document;
   assert.ok(doc.querySelector('#fsTog'), 'Multimode is available before a challenge option is selected');
   doc.querySelector('[data-mode-id=outcast]').click();

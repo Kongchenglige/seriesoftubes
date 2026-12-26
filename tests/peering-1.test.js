@@ -101,7 +101,7 @@ const { load } = require('./harness');
 test('new games need Gin & Transit for Tier 1; saves from before keep their nine', () => {
   const { ev, errors } = load();
   ev("ACT.start({})");
-  assert.equal(ev("S.t1v"), 5);
+  assert.equal(ev("S.t1v"), 6);
   assert.equal(ev("t1Need().some(n=>n.id==='gnt')"), true);
   ev("S.t1v=4;S=migrate(JSON.parse(JSON.stringify(S)))");
   assert.equal(ev("S.t1v"), 4, 'an older save keeps its version through a load');
@@ -617,7 +617,9 @@ test('#194 new games need both for Tier 1, old saves keep their set', () => {
   const { ev, errors } = load();
   ev("ACT.start({})");
   const need = () => ev("t1Need().map(n=>n.id).sort().join()");
-  assert.equal(need(), 'att,cog,dtk,gnt,lvl,ntt,skl,tat,tly,tng', 'new games need all ten, Gin & Transit included');
+  assert.equal(need(), 'att,cog,dtk,gnt,lvl,ntt,pcc,skl,tat,tly,tng', 'new games also need PCCW Global');
+  ev("S.t1v=5;S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(need(), 'att,cog,dtk,gnt,lvl,ntt,skl,tat,tly,tng', 'earlier games need ten, GTT included');
   ev("S.t1v=4");
   assert.equal(need(), 'att,cog,dtk,lvl,ntt,skl,tat,tly,tng', 'saves from before Gin & Transit keep nine');
   ev("S.t1v=3");
@@ -846,3 +848,18 @@ test('in Real economics transit to the big content networks is congested at peak
   assert.deepEqual(errors, []);
 });
 })();
+
+require('node:test')('mainland transit follows the licence and premium gateway matrix, cloud peers stay local', () => {
+  const assert = require('node:assert/strict');
+  const { ev, errors } = require('./harness').load();
+  ev("ACT.start({});S.rules.mods=['economics']");
+  assert.equal(ev("NETS.filter(n=>sellsAt(n,'pek')).map(n=>n.id).sort().join()"), 'cmb,cnt,ctc,cun');
+  assert.equal(ev("sellsAt(NET.mbc,'pek')"), false);
+  assert.equal(ev("Object.keys(CN_IGW).every(c=>NETS.filter(n=>premCity(n,c)).map(n=>n.id).sort().join()===CN_IGW[c].slice().sort().join())"), true);
+  assert.equal(ev("['ctc','cun','cmb'].every(id=>{const n=NET[id];return transitPerG(n,'pek',true)===txMul('pek')*n.price*n.premium})"), true);
+  assert.equal(ev("['abc','tcs','hwc','byd','dyc','kua'].every(id=>NET[id].pops.every(cnCity))"), true);
+  assert.equal(ev("['ali','tgi','hwi','bdc'].every(id=>!NET[id].pops.some(cnCity)&&!ixMember('sha',id))"), true);
+  assert.equal(ev("['ggl','nfx','fbk','bdc'].every(id=>CN_BLOCKED.includes(NET[id].name))"), true);
+  assert.equal(ev("nlHit(NET.cun,'9929') && nlHit(NET.ctc,'中国电信') && nlHit(NET.cgb,'7641')"), true);
+  assert.deepEqual(errors, []);
+});

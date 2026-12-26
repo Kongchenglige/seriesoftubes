@@ -46,6 +46,11 @@ test('indexed routing matches the simple allocation loop across network changes'
     network(ev);
     const changes = [
       '',
+      // A foreign exit exists at the far end of a physical crossing. The domestic IGW path comes and goes.
+      "S.pops.szx={routers:2,rgen:3,down:0,bb:{d:50}};S.links.push({id:'border',a:'szx',b:'hkg',kind:'wave',tier:2,km:40,mo:100})",
+      "S.links.push({id:'igw',a:'szx',b:'pek',kind:'wave',tier:2,km:2000,mo:100})",
+      "S.links.at(-2).premium=true;S.ev.gfw=S.day+3",
+      "S.links.at(-1).cut=S.day+1",
       // Ports set to carry pull their carrier's traffic from every POP; the rest only take their own POP's.
       "S.transit.filter(t=>t.net==='lvl').forEach((t,i)=>{if(i%2===0)t.carry=true})",
       "S.transit.filter(t=>t.net==='tly').forEach(t=>{t.carry=true})",
@@ -55,8 +60,8 @@ test('indexed routing matches the simple allocation loop across network changes'
       "S.pni.forEach((p,i)=>p.pref=i%3===0?'high':i%3===1?'low':'normal')",
       "S.te={on:true,script:''};S.core={lv:2,run:2,legacy:true}",
       // (every kind of RouteScript rule, in two scripts)
-      "S.te.script='prefer pni for goggle\\nspill at 80%\\navoid transit for netchill\\navoid transit level tree'",
-      "S.te.script='prefer transit tell-ya\\nprefer transit Cogentle\\nprepend transit Cogentle 2\\nprotect customers'",
+      "S.te.script='prefer pni for Google\\nspill at 80%\\navoid transit for Netflix\\navoid transit Lumen'",
+      "S.te.script='prefer transit Arelion\\nprefer transit Cogent\\nprepend transit Cogent 2\\nprotect customers'",
       "S.ev.rpki={nets:['ggl','nfx'],until:S.day+3};S.ev.depeer=S.day+3",
       "S.ev.ddos={city:'fra',until:S.day+3,gbps:300,vec:'syn',entry:{k:'edge'}}",
       "S.ev.ddosMore=[{id:'x2',city:'nyc',until:S.day+3,gbps:200,vec:'http',entry:{k:'t',id:'transit4'}}]",
@@ -87,7 +92,7 @@ test('indexed routing matches the simple allocation loop on a network of islands
     const changes = [
       '',
       "S.pni.forEach((p,i)=>p.pref=i%3===0?'high':i%3===1?'low':'normal')",
-      "S.te={on:true,script:'prefer pni for goggle\\nspill at 80%'};S.core={lv:2,run:2,legacy:true}",
+      "S.te={on:true,script:'prefer pni for Google\\nspill at 80%'};S.core={lv:2,run:2,legacy:true}",
       "S.ev.ddos={city:'fra',until:S.day+3,gbps:300,vec:'syn',entry:{k:'edge'}}",
       "S.links[0].cut=S.day+2",
       "S.te=null;S.links[0].cut=0;S.links.push({id:'join',a:'par',b:'pek',kind:'wave',tier:2,km:8000,cut:0,mo:100})",

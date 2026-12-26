@@ -16,7 +16,9 @@ const TX_MUL=10,ECO_ARPU=2,ECO_WAVE=0.6,
   // Where a region makes transit dearer already (regionMult; China's carriers put it in their list prices, ECO_CN), both the
   // raise and the access network's share are smaller: at ten times the full regional price transit alone would cost more
   // than homes there pay.
-  ECO_CN=2.25,ECO_EASE=0.5,ecoEase=c=>CITY[c].cn?ECO_CN:regionMult(c)**ECO_EASE,txMul=c=>realEco()?TX_MUL/(c?ecoEase(c):1):1,
+  ECO_CN=2.4,ECO_EASE=0.5,ecoEase=c=>CITY[c].cn?ECO_CN:regionMult(c)**ECO_EASE,
+  // Mainland quotes use a separate wholesale base. At 100G the three incumbents charge $125–183/Gbps.
+  txMul=c=>realEco()?TX_MUL*(c&&CITY[c].cn?2:1)/(c?ecoEase(c):1):1,
   txVol=g=>{if(!realEco())return 1;const x=Math.max(g,1)/100;return x<=1?Math.min(1.5,x**-0.15):Math.max(0.75,x**-0.08);};
 // The access network's share in a city. Australia pays it to the wholesale network, or its levy on your own fibre (AU_LEVY).
 const ACCESS_CUT=0.65,accessCut=c=>realEco()&&!CITY[c].kr?ACCESS_CUT/(CITY[c].au?1:ecoEase(c)):0;
@@ -98,5 +100,5 @@ const MYIX_COST=80000, MYIX_MO=3000, MYIX_FEE=1500, START_CASH=200000;
 const MYIX_FAB=[{n:'400G',g:400,cost:0,mo:3000,max:12},{n:'1.6T',g:1600,cost:60000,mo:6000,max:20,lvl:2},{n:'6.4T',g:6400,cost:200000,mo:12000,max:30,lvl:3},{n:'25.6T',g:25600,cost:600000,mo:25000,max:45,lvl:4},{n:'102.4T',g:102400,cost:1800000,mo:60000,max:60,lvl:9}];
 // A rival exchange (22-rival-ix.js) runs the same fabrics with fewer members each.
 const myFab=c=>(ixRiv(c)?MYIX_FAB_RIV:MYIX_FAB)[Math.min(MYIX_FAB.length-1,Math.max(0,(S.myIx[c]&&S.myIx[c].fab)|0))];
-const LT=[{n:'10G',g:10,m:1},{n:'100G',g:100,m:2.8},{n:'400G',g:400,m:6},{n:'800G',g:800,m:9},{n:'1.6T',g:1600,m:13},{n:'6.4T',g:6400,m:28,car:1600,note:tr('economy.handed_off_as_4_1_6t')},{n:'12.8T',g:12800,m:45,car:3200,note:tr('economy.handed_off_as_4_3_2t')}];
+const LT=[{n:'10G',g:10,m:1},{n:'100G',g:100,m:2.6},{n:'400G',g:400,m:5.8},{n:'800G',g:800,m:9},{n:'1.6T',g:1600,m:13},{n:'6.4T',g:6400,m:28,car:1600,note:tr('economy.handed_off_as_4_1_6t')},{n:'12.8T',g:12800,m:45,car:3200,note:tr('economy.handed_off_as_4_3_2t')}];
 const PORT=[{n:'10G',g:10,setup:500,tmo:150,ix:400,pni:200},{n:'100G',g:100,setup:1500,tmo:400,ix:1500,pni:350},{n:'400G',g:400,setup:4000,tmo:900,ix:4000,pni:600},{n:'800G',g:800,setup:8000,tmo:1600,ix:7000,pni:1000},{n:'1.6T',g:1600,setup:16000,tmo:2800,ix:12000,pni:1600},{n:'3.2T',g:3200,setup:32000,tmo:5000,ix:20000,pni:2600}];

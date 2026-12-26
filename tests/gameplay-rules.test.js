@@ -48,11 +48,15 @@ const EXCEPTIONS = {
     bcd: 'transit-free in Canada',
     blg: 'Australian, buys from Telstraya (#148)',
     btt: 'transit-free incumbent',
+    cer: 'CERNET runs its own research links',
+    cgb: 'China Broadnet buys transit from China Mobile and China Telecom',
     cht: 'transit-free in Taiwan',
     clr: 'America Movil, transit-free across Latin America',
     cmb: 'China (#59): reached through the Chinese carriers',
     cmc: 'transit-free incumbent',
+    cnt: 'CITIC buys from the Chinese national carriers',
     cos: 'Greek incumbent, peers for its own reach',
+    csn: 'CSTNET connects research institutes through its own academic backbone',
     ctc: 'China (#59)',
     cun: 'China (#59)',
     cxc: 'buys from Spectre-um, which is transit-free',
@@ -61,6 +65,7 @@ const EXCEPTIONS = {
     etc: 'Cuba: buys from Sparkly Seabone, a Tier 1 only for games since 1.12',
     ets: 'transit-free in the Gulf',
     ftr: 'buys from Very-Zone, which is transit-free',
+    gwb: 'Great Wall buys transit from all three national carriers',
     inp: 'Australian, buys from Toilet Paper Group (#148)',
     jio: 'transit-free in India',
     kdi: 'transit-free in Japan',
@@ -96,13 +101,15 @@ const EXCEPTIONS = {
   },
   // N7: an exchange port where the network has no PoP.
   N7: {
+    'gwb:hgh': 'Great Wall peers remotely at HZ-NIX over its Shanghai backhaul',
+    'hgc:ams': 'HGC reaches AMS-IX remotely from its European backbone',
     'spl:hba': 'Speedyloop reaches Hobart’s exchange over its own backhaul but sells no transit there',
   },
   // M3: subsystems that annoy the player but read no rule.
   M3: {},
 };
 
-// The real names the puns are based on. No network, cable, exchange, data center, router or optic may be called one.
+// Carriers, exchanges and catalog cables use real names. Other equipment and sponsors retain fictional names.
 const REAL_NAMES = [
   // Tier 1s and carriers
   'AT&T', 'Bell Aliant', 'BICS', 'Cogent', 'EXA Infrastructure', 'GlobalConnect', 'GTT', 'Hurricane Electric', 'Level 3', 'Level3', 'Liquid', 'Liquid Intelligent Technologies', 'Lumen', 'Northwestel', 'NTT', 'Orange', 'PCCW', 'SaskTel', 'Seacom', 'Singtel', 'Sparkle', 'Tata', 'Tata Communications', 'Telia', 'Telxius', 'Tusass', 'Vodafone', 'Zayo',
@@ -169,10 +176,12 @@ test('W5: every island city can be reached: it shares its land, has a cable, or 
   fail('W5', bad, 'land a cable there or give it beach:true');
 });
 
-test('W6: mainland China is reached only through Hong Kong and Seoul, and has no dark fiber for foreign networks', () => {
-  fail('W6', J("CN_GATE.filter(g=>!CITY[g]||cnCity(g)||CITY[g].off)"), 'a gateway is a city on the map outside mainland China');
-  fail('W6', J("CN_GATE.filter(g=>!CITIES.some(c=>cnCity(c.id)&&waveRoute(g,c.id,3,true)))"), 'every gateway reaches a Chinese city by some route');
-  fail('W6', J("CITIES.filter(c=>!cnCity(c.id)&&!CN_GATE.includes(c.id)&&CITIES.some(x=>cnCity(x.id)&&(cnGateOk(c.id,x.id)||cnGateOk(x.id,c.id)))).map(c=>c.id)"), 'only a gateway links into mainland China');
+test('W6: mainland waves need a physical channel, with licensed IP gateways and no dark fiber', () => {
+  assert.equal(ev('Object.keys(CN_IGW).length'), 7);
+  assert.equal(ev('Object.values(CN_IGW).flat().length'), 15);
+  fail('W6', J("Object.keys(CN_IGW).filter(g=>!CITY[g]||!cnCity(g)||CITY[g].off||!CN_IGW[g].every(n=>premCity(NET[n],g)))"), 'all gateway carriers sell premium transit at their IGWs');
+  fail('W6', J("CN_CLS.filter(c=>!cnCity(c)||!landing(c))"), 'every mainland CLS is a landing');
+  fail('W6', J("CITIES.filter(c=>cnCity(c.id)&&CITIES.some(x=>{if(cnCity(x.id))return false;const a=c.id,b=x.id,ok=!!cablesOk(a,b).length||(!isSub(a,b)&&landOk(c,x)&&!noTalk(a,b));return cnGateOk(a,b)!==ok||cnGateOk(b,a)!==ok})).map(c=>c.id)"), 'only catalog cables and the specified border corridors carry cross-border waves');
   fail('W6', J("CITIES.filter(c=>cnCity(c.id)&&CITIES.some(x=>x!==c&&dfAllowed(c.id,x.id))).map(c=>c.id)"), 'no dark fiber to or inside mainland China');
   fail('W6', J("CITIES.filter(c=>cnCity(c.id)&&c.campus&&!cnPark(c)||cnPark(c)&&!c.cn).map(c=>c.id)"), 'the campus towns of mainland China are parks');
 });
@@ -298,12 +307,15 @@ test('N1: network ids and ASNs are unique, ASNs are valid', () => {
   fail('N1', J("NETS.filter(n=>!Number.isInteger(n.asn)||n.asn<1||n.asn>4294967294||n.asn>=64512&&n.asn<=65534).map(n=>n.id)"), 'use the real, public ASN');
 });
 
-test('N2: names are puns: no network, cable, exchange, data center, router, optic or cable ship carries a real name', () => {
+test('N2: major carriers use their public names and ASNs, equipment and sponsors use puns', () => {
+  assert.deepEqual(J("['lvl','ntt','cog','ctc','cun','cmb','pcc','hkb'].map(i=>[NET[i].name,NET[i].asn])"), [
+    ['Lumen',3356],['NTT Global',2914],['Cogent',174],['China Telecom',4134],['China Unicom',4837],['China Mobile',9808],['PCCW Global',3491],['HKBN',9269]
+  ]);
   const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
   const real = new Set(REAL_NAMES.map(norm));
   const names = J(`[...NETS.map(n=>['network',n.name]),...CABLES.map(c=>['cable',c.name]),...XIX.map(x=>['exchange',x.name]),
     ...CITIES.flatMap(c=>[['exchange',c.ix],['data center',c.dc],['data center',c.dc2]]),...RG.map(r=>['router',r.n]),...Object.values(OPT).map(o=>['optic',o.n]),...Object.values(SEAT_ROUTES).flat().map(r=>['cable',r[2]]),...SHIPS.map(x=>['cable ship',x.n]),...LAY_SHIPS.map(n=>['cable ship',n]),...Object.values(SHIP_CLUBS).map(c=>['maintenance club',c.n]),...PIE_NAMES.map(n=>['rocket company',tr(n)]),...Object.values(ROCKETS).map(r=>['rocket',tr(r.n)]),...Object.values(CRUSTS).map(c=>['constellation',tr(c.n)]),...BIZ_T.tender.names.map(n=>['Tier 1 tender',n])].filter(x=>x[1])`);
-  fail('N2', names.filter(([, n]) => real.has(norm(n))).map(([k, n]) => `${k} “${n}” is a real name`), 'find a pun');
+  fail('N2', names.filter(([k, n]) => !['network','exchange','cable'].includes(k) && real.has(norm(n))).map(([k, n]) => `${k} “${n}” is a real name`), 'find a pun');
   fail('N2', names.filter(([, n]) => /-ish\b/i.test(n)).map(([k, n]) => `${k} “${n}”`), 'no lazy -ish names: find a real pun, or keep the plain word');
 });
 

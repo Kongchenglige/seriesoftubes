@@ -25,6 +25,41 @@ const got = (ev, id = 'c') => ev(`R.l2[${lit(id)}]`);
 const loadOn = (ev, id) => ev(`R.load[${lit(id)}]||0`);
 const signature = ev => ev('JSON.stringify({l2:R.l2,lat:R.l2lat,load:R.load,node:R.nodeLoad,routes:R.l2route,split:R.l2split})');
 
+test('a landing station carries private circuits and foreign transit, but needs a live domestic gateway for public IP', t => {
+  const { ev, errors } = game(t);
+  ev(`S.pops={};S.links=[];S.biz=[];
+    for(const c of ['ctu','szx','hkg','mfm','gzh'])S.pops[c]={routers:1,rgen:RG_TOP,down:0};
+    S.pops.ctu.bb={d:20};S.pops.mfm.bb={d:20};
+    S.pni=[{id:'peer',city:'hkg',net:'msf',tier:1}];` +
+    wave('landing','szx','hkg',2,40) + wave('domestic','ctu','szx',2,1500) + wave('second','szx','mfm',2,60) +
+    circuit('l2',30,'ctu','hkg') + "S.ev.gfw=S.day+1;compute();compute()");
+  assert.equal(got(ev,'l2'), 30);
+  assert.equal(ev("R.citySrv.ctu"), 0);
+  assert.ok(ev("R.citySrv.mfm>0&&R.ef['hkg|szx'].net.msf>0"));
+  assert.equal(ev('R.gfwCross'), 0);
+  assert.equal(ev("traceroute('ctu',{net:'msf'}).asPath"), null);
+  ev(wave('gateway','szx','gzh',2,80) + 'compute()');
+  assert.ok(ev('R.citySrv.ctu>0&&Math.abs(R.gfwLost/R.gfwCross-0.30)<1e-10'));
+  ev(wave('premium','szx','hkg',2,40) + "S.links[4].premium=true;compute()");
+  assert.ok(ev('Math.abs(R.gfwLost/R.gfwCross-0.05)<1e-10'));
+  assert.ok(ev("traceroute('ctu',{net:'msf'}).why.includes(tr('traceroute.crossing_the_great_firewall_here',{p:5}))"), 'a parallel premium wave counts in the trace');
+  ev("S.links[4].cut=S.day+1;compute()");
+  assert.ok(ev("traceroute('ctu',{net:'msf'}).why.includes(tr('traceroute.crossing_the_great_firewall_here',{p:30}))"), 'a cut premium wave does not');
+  ev("S.day++;compute()");
+  assert.ok(ev('Math.abs(R.gfwLost/R.gfwCross-0.02)<1e-10'));
+  ev("S.links[3].cut=S.day+1;compute()");
+  assert.equal(ev('R.citySrv.ctu'), 0);
+  assert.equal(got(ev,'l2'), 30);
+  ev("S.pni=[];S.transit=[{id:'cn',city:'ctu',net:'ctc',tier:2,carry:true}];compute()");
+  assert.equal(ev('R.citySrv.mfm'), 0, 'the same gate applies in reverse');
+  assert.ok(ev('R.citySrv.ctu>0'), 'domestic service is still up');
+  ev("S.day++;compute()");
+  assert.ok(ev('R.citySrv.mfm>0'));
+  ev("S.pops.gzh.down=S.day+2;compute()");
+  assert.equal(ev('R.citySrv.mfm'), 0);
+  assert.deepEqual(errors, []);
+});
+
 test('installing Auto-TE leaves L2 off; old and malformed saves do not enable it', t => {
   const { ev, errors } = game(t);
   ev('S.te=null;ACT.buyTE()');
@@ -511,14 +546,14 @@ test('traceroute shows an embedded cache hop only when a cache is the exit', () 
   // The hops, without the "traceroute to …" header line.
   const trace = () => { const r = ev("traceroute('fra',{net:'cfl'})"); return { ...r, hops: r.text.split('\n').slice(1).join('\n') }; };
   const before = trace();
-  assert.match(before.why, /Cogentle/, 'over transit');
+  assert.match(before.why, /Cogent/, 'over transit');
   assert.doesNotMatch(before.hops, /cache-|embedded cache/, 'no cache hop without a cache');
-  assert.match(before.hops, /www\.crowdflare\.example/, 'ends at the network itself');
+  assert.match(before.hops, /www\.cloudflare\.example/, 'ends at the network itself');
   ev("ACT.cache({city:'fra',net:'cfl'});compute()");
   assert.equal(ev('S.caches.length'), 1);
   const after = trace();
-  assert.match(after.hops, /cache-crowdflare\.fra\..*embedded cache in your rack$/, 'the cache is the last hop');
-  assert.doesNotMatch(after.hops, /cogentle|www\.crowdflare/, 'nothing leaves the network');
+  assert.match(after.hops, /cache-cloudflare\.fra\..*embedded cache in your rack$/, 'the cache is the last hop');
+  assert.doesNotMatch(after.hops, /cogent|www\.cloudflare/, 'nothing leaves the network');
   assert.deepEqual(errors, []);
 });
 })();

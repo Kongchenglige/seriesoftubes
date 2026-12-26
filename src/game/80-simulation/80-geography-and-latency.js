@@ -5,7 +5,7 @@ const txComp=c=>{const q=CITY_PDB[c];return q?clamp((1000/Math.max(q[1],10))**0.
 // No neutral data center means building your own room: POPs cost more to build and to run.
 const colo=c=>{const q=CITY_PDB[c];return !q?1:q[0]===0?1.5:q[0]<=2?1.25:1;};
 const popMo=c=>Math.round(POP_MO*colo(c));
-function regionMult(c){const C=CITY[c];if(!C||C.cn)return 1;if(C.kr)return KR_TRANSIT;if(C.au)return AU_TRANSIT;if(C.ph)return PH_TRANSIT;if(C.tape)return 1.5;const base=C.reg==='AS'?2.5:C.reg==='AF'?2:C.reg==='OC'?1.8:C.reg==='SA'?1.6:1;return Math.round(base*txComp(c)*10)/10;}
+function regionMult(c){const C=CITY[c];if(!C||C.cn)return 1;if(C.kr)return KR_TRANSIT;if(C.au)return AU_TRANSIT;if(C.ph)return PH_TRANSIT;if(C.tape)return 1.5;const base=C.reg==='AS'?(['hkg','sin','tok'].includes(c)?1.75:2.5):C.reg==='AF'?2:C.reg==='OC'?1.8:C.reg==='SA'?1.6:1;return Math.round(base*txComp(c)*10)/10;}
 // A network's own markup on top of that, where it is far from home (Glowball Sakura Lager in Asia and New Zealand).
 // What a home pays, against the usual bill.
 const arpuOf=c=>(CITY[c].arpu||(CITY[c].kr&&scnRule('sender')?KR_ARPU:1))*(realEco()&&!CITY[c].kr?ECO_ARPU:1);
@@ -45,16 +45,16 @@ function waveMarket(a,b,sub){const ra=CITY[a].reg,rb=CITY[b].reg,T=sub?WAVE_SUB:
 function marketNote(a,b,sub){const k=waveMarket(a,b,sub),ra=CITY[a].reg,rb=CITY[b].reg;const where=ra===rb?WAVE_NAME[ra]:tr('geography_and_latency.a_to_b',{a:WAVE_NAME[ra],b:WAVE_NAME[rb]});
   const lvl=k.reg<0.9?tr('geography_and_latency.cheap_lots_of_competing_fiber'):k.reg<=1.05?tr('common.about_average'):k.reg<2?tr('geography_and_latency.pricey_fewer_carriers'):tr('geography_and_latency.expensive_scarce_capacity');const since=k.ero<1?tr('geography_and_latency.and_prices_have_fallen_p_since',{p:Math.round((1-k.ero)*100)}):'';
   return k.mood<0.97?tr('geography_and_latency.where_lvl_this_route_is_p',{where,lvl,p:Math.round((1-k.mood)*100),since}):k.mood>1.03?tr('geography_and_latency.where_lvl_this_route_is_p_0196',{where,lvl,p:Math.round((k.mood-1)*100),since}):tr('geography_and_latency.where_lvl_this_route_is_right',{where,lvl,since});}
-function waveRoute(a,b,mult,border){const cabs=cablesOk(a,b),sub=isSub(a,b);let via=UI.via;
+function waveRoute(a,b,mult=1){const cabs=cablesOk(a,b),sub=isSub(a,b);let via=UI.via;
   if(!cabs.find(c=>c.cid===via))via=sub?(cabs[0]?cabs[0].cid:null):(via==='land'||!via?'land':'land');
-  if(!via)return null;const bf=border?3*(UI.cnPrem&&(a==='hkg'||b==='hkg')?1.6:1):1;
-  if(via==='land'){const km=landKm(a,b),wm=mult*landMult(a,b)*geoMult(a,b)*waveMarket(a,b,false).m*(realEco()?ECO_WAVE:1);return {via,cabs,cab:null,km,sub:false,wm:stitched(a,b)?Math.max(wm,mult*stitchX(a,b,km,bf)):wm};}
-  const c=cabs.find(x=>x.cid===via);return {via,cabs,cab:via,km:c.km,sub:true,wm:bf*CAB[via].price*geoMult(a,b)*waveMarket(a,b,true).m};}
+  if(!via)return null;const premium=!!UI.cnPrem&&cnPremiumOk(a,b),bf=cnRate(a,b,premium);
+  if(via==='land'){const km=landKm(a,b),wm=mult*landMult(a,b)*geoMult(a,b)*waveMarket(a,b,false).m*(realEco()?ECO_WAVE:1);return {via,cabs,premium,cab:null,km,sub:false,wm:bf*(stitched(a,b)?Math.max(wm,mult*stitchX(a,b,km,1)):wm)};}
+  const c=cabs.find(x=>x.cid===via);return {via,cabs,premium,cab:via,km:c.km,sub:true,wm:bf*CAB[via].price*geoMult(a,b)*waveMarket(a,b,true).m};}
 // How many branching units a wave on cable cid between a and b passes (0 on a flat cable).
 const cabBuN=(cid,a,b)=>{const C=CAB[cid],p=C.segs&&C.bu?cablePair(cid,a,b):null;if(!p||!p.segs)return 0;const u=new Set();
   for(const i of p.segs){const g=CSEG.get('cab:'+cid+':'+i);if(g)for(const e of [g.a,g.b])if(C.bu[e])u.add(e);}return u.size;};
 // The link window's notes say why land is dear (landWhy()); with no cable there is no choice to make.
-function viaSeg(a,b){const cabs=cablesOk(a,b),sub=isSub(a,b),no=landNoWhy(a,b);if(!cabs.length)return '';const wr=waveRoute(a,b,1,false);
+function viaSeg(a,b){const cabs=cablesOk(a,b),sub=isSub(a,b),no=landNoWhy(a,b);if(!cabs.length)return '';const wr=waveRoute(a,b);
   const opts=(sub?[]:[{v:'land',l:`${tr('common.overland')} <small>${landMult(a,b)>1?landMult(a,b)+'× · ':''}${(landKm(a,b)*1.3/200).toFixed(1)} ms</small>`}]).concat(cabs.map(c=>({v:c.cid,l:`${esc(CAB[c.cid].name)} <small>${CAB[c.cid].price}× · ${(c.km*(CAB[c.cid].lat||1)/200).toFixed(1)} ms${CAB[c.cid].age==='old'?' · '+tr('geography_and_latency.old_cuts_often'):''}${(n=>n>0?' · '+trn('geography_and_latency.via_n_branching_units',n):'')(cabBuN(c.cid,a,b))}</small>`})));
   return `<h4 class="sub4">${tr('common.route')}</h4><div class="seg">${opts.map(o=>btn(o.l,'via',{v:o.v},wr&&wr.via===o.v?'pink':'ghost')).join('')}</div>${no?`<p class="note">${no}</p>`:''}${wr&&wr.cab?`<p class="note">${esc(CAB[wr.cab].blurb)} ${tr('geography_and_latency.all_your_waves_on_one_cable')}</p>`:''}`;}
 /* bestLat(a,b,f): the lowest one-way latency over the live links (f: only those), +0.05 ms a hop. latGraph() numbers the

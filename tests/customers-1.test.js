@@ -691,16 +691,17 @@ test('#195 European traffic hauled to Moscow crosses into China with far less lo
   };
   const p = lost(true), plain = lost(false);
   assert.ok(p.cross > 0, 'traffic for China goes out through Moscow');
-  assert.ok(Math.abs(p.lost / p.cross - 0.03) < 0.005, `about 3% lost on the premium crossing (${(p.lost / p.cross * 100).toFixed(1)}%)`);
-  assert.ok(Math.abs(plain.lost / plain.cross - 0.1) < 0.01, `against about 10% without it (${(plain.lost / plain.cross * 100).toFixed(1)}%)`);
+  assert.ok(Math.abs(p.lost / p.cross - 0.015) < 0.005, `about 1.5% lost on the premium crossing (${(p.lost / p.cross * 100).toFixed(1)}%)`);
+  assert.ok(Math.abs(plain.lost / plain.cross - 0.12) < 0.01, `against about 12% without it (${(plain.lost / plain.cross * 100).toFixed(1)}%)`);
 });
 
 test('#195 saves: a Moscow port stays premium, a bogus premium elsewhere is dropped, and it meets the China requirement', () => {
   const { ev, errors } = load();
-  ev(start + ";ACT.buildPop({city:'mos'});ACT.buyTransit({city:'mos',net:'ctc',tier:1});ACT.buyTransit({city:'fra',net:'ctc',tier:1})");
+  ev(start + ";ACT.buildPop({city:'mos'});ACT.buyTransit({city:'mos',net:'ctc',tier:1});ACT.buyTransit({city:'fra',net:'ctc',tier:1});ACT.buildPop({city:'nyc'});ACT.buyTransit({city:'nyc',net:'ctc',tier:1})");
   ev("const s=JSON.parse(JSON.stringify(S));for(const t of s.transit){if(t.city==='mos')t.premium=false;else if(t.net==='ctc')t.premium=true;}window.__t=migrate(s)");
   assert.equal(ev("__t.transit.find(t=>t.city==='mos').premium"), true);
-  assert.equal(ev("__t.transit.find(t=>t.city==='fra'&&t.net==='ctc').premium"), false);
+  assert.equal(ev("__t.transit.find(t=>t.city==='fra'&&t.net==='ctc').premium"), true);
+  assert.equal(ev("__t.transit.find(t=>t.city==='nyc'&&t.net==='ctc').premium"), false);
   assert.equal(ev("REQS.china.ok()"), true, 'a Moscow premium port counts as low-loss reach into China');
   assert.deepEqual(errors, []);
 });

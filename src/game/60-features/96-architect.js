@@ -24,7 +24,7 @@ const AR_RUNS=[
   {ring:['ams','par','lon'],dem:{par:100},tubes:2,t:tr('architect.euro_ring_grow')},
   {drop:['fra'],add:['dus'],dem:{dus:60},gold:['dus'],tubes:2,t:tr('architect.euro_6')},
  ]},
- {id:'usa',n:tr('architect.coast_to_coast'),j:tr('architect.coast_to_coast_joke'),hq:'ash',via:[],budget:610000,briefs:[
+ {id:'usa',n:tr('architect.coast_to_coast'),j:tr('architect.coast_to_coast_joke'),hq:'ash',via:[],budget:590000,briefs:[
   {add:['nyc'],t:tr('architect.usa_1')},
   {add:['chi'],t:tr('architect.usa_2')},
   {gold:['nyc'],t:tr('architect.usa_3')},
@@ -32,7 +32,7 @@ const AR_RUNS=[
   {add:['dal','sjc'],t:tr('architect.usa_5')},
   {gold:['sjc'],t:tr('architect.usa_6')},
  ]},
- {id:'pacific',n:tr('architect.pacific_rim'),j:tr('architect.pacific_rim_joke'),hq:'tok',via:[],budget:2600000,briefs:[
+ {id:'pacific',n:tr('architect.pacific_rim'),j:tr('architect.pacific_rim_joke'),hq:'tok',via:[],budget:2450000,briefs:[
   {add:['hkg'],t:tr('architect.pac_1')},
   {add:['sin'],t:tr('architect.pac_2')},
   {gold:['hkg'],t:tr('architect.pac_3')},

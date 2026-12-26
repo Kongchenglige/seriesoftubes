@@ -1,6 +1,9 @@
 // Label widths by text (city labels by id, link labels and far-view labels by text): measuring text every frame is slow.
 const LBLW={},LINKW=new Map(),LBLF=new Map(),FKEY=new Map(),QKEY=new Map(),CM={off:new Set(),big:new Set(),inc:new Set(),far:false,dish:null,rv:null};
 // Pie dishes (Pie in the Sky): city -> up?, or null without any, so most maps pay one null check per city.
+// A fallback font may load after the first layout. Reserve at least a full em per CJK character.
+function cityTextWidth(t,px){const w=ctx.measureText(t).width;if(LANG!=='zh')return w;
+  let min=0;for(const ch of t)min+=ch.charCodeAt(0)>255?px:px*0.5;return Math.max(w,min);}
 function pieDishMap(){const d=S.pie&&S.pie.dishes;if(!Array.isArray(d)||!d.length)return null;const m=new Map();for(const x of d)if(x&&x.city)m.set(x.city,m.get(x.city)||!(x.down>S.day));return m;}
 // Painted once per look (the load in 5% steps) and drawn as a sprite, so it shows on the graphics-card map as well.
 function dishBadge(x,y,up,u,k=1){const q=u>0.005?Math.min(20,Math.round(u*20)):0;stamp('dish|'+(up?1:0)+'|'+q,20,20,10,10,k,x,y,()=>dishPaint(0,0,up,q/20));}
@@ -40,7 +43,7 @@ function drawCityFar(C,sx,sy,sc,now,lyOverride){
   stamp(m.k,36,36,18,18,1,sx,sy,()=>cityFarStatic(C,p,down,sel,hov,ph));
   if(CM.dish&&CM.dish.has(C.id))dishBadge(sx+(p?10:6),sy+(p?6:5),CM.dish.get(C.id),CM.dl&&CM.dl[C.id]);
   if(CM.rv){const rk=CM.rv.get(C.id);if(rk)rvBadge(sx-(p?10:6),sy+(p?7:5),rk,0.8*clamp(cam.z/0.6,1,1.4));} // the rivals in this city (Rival ISPs)
-  if(lyOverride!==null&&(p||sel||hov)){ctx.font=`800 ${p?12:11}px "Baloo 2", sans-serif`;const t=C.name,wk=C.id+(p?1:0);let tw=LBLF.get(wk);if(tw===undefined)LBLF.set(wk,tw=ctx.measureText(t).width+12);const ly=lyOverride==null?sy+15:lyOverride;
+  if(lyOverride!==null&&(p||sel||hov)){ctx.font=`800 ${p?12:11}px "Baloo 2", sans-serif`;const t=cityName(C.id),wk=C.id+(p?1:0);let tw=LBLF.get(wk);if(tw===undefined)LBLF.set(wk,tw=cityTextWidth(t,p?12:11)+12);const ly=lyOverride==null?sy+15:lyOverride;
     pill(t,ctx.font,tw,16,8,p?'#FF4F9A':'#FFFFFF',p?'#FFFFFF':'#1E2640','#1E2640',1.6,sx,ly,1);}
 }
 function cityFarStatic(C,p,down,sel,hov,ph){ctx.strokeStyle='#1E2640';
@@ -157,7 +160,7 @@ function drawCity(C,sx,sy,sc,now,lyOverride,dem){
   if(CM.rv){const rk=CM.rv.get(C.id);if(rk)rvBadge(sx-13*k,sy+3*k,rk,k);} // the rivals in this city (Rival ISPs)
   // label
   if((cam.z>=0.62||p||sel||hov)&&(lyOverride!==null||hov)){
-    ctx.font=`800 ${p?13:12}px "Baloo 2", sans-serif`;const t=C.name,tw=LBLW[C.id+(p?1:0)]||(LBLW[C.id+(p?1:0)]=ctx.measureText(t).width+14),ly=lyOverride==null?sy+16*sc+8:lyOverride;
+    ctx.font=`800 ${p?13:12}px "Baloo 2", sans-serif`;const t=cityName(C.id),tw=LBLW[C.id+(p?1:0)]||(LBLW[C.id+(p?1:0)]=cityTextWidth(t,p?13:12)+14),ly=lyOverride==null?sy+16*sc+8:lyOverride;
     pill(t,ctx.font,tw,19,9,p?'#FF4F9A':'#FFFFFF',p?'#FFFFFF':'#1E2640','#1E2640',2,sx,ly+0.5,0.5);
   }
 }

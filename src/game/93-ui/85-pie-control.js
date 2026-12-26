@@ -1,6 +1,6 @@
 // Pie Control: a wide modal (a bottom sheet on phones) for the rocket company. Reached from the NOC tab (pieNocBtn()).
 let PIE_CCN=null;
-function pieLicCountry(cc){try{PIE_CCN=PIE_CCN&&PIE_CCN.l===LANG?PIE_CCN:{l:LANG,d:new Intl.DisplayNames([LANG],{type:'region'})};return PIE_CCN.d.of(cc)||cc;}catch(e){return cc;}}
+function pieLicCountry(cc){if(LANG==='en'&&CC_N[cc])return CC_N[cc];try{PIE_CCN=PIE_CCN&&PIE_CCN.l===LANG?PIE_CCN:{l:LANG,d:new Intl.DisplayNames([LANG],{type:'region'})};return PIE_CCN.d.of(cc)||CC_N[cc]||cc;}catch(e){return CC_N[cc]||cc;}}
 // Pie Control sits in the NOC tab's top row once the rocket company is unlocked; a spat waiting for an answer keeps its own card lower down.
 function pieNocBtn(){if(!pieOn())return '';return btn(`🥧 ${tr('pie.open_pie_control')}`,'pieOpen',{},'');}
 /* Tabs on the NOC dashboard's pattern, one per thing you own and two that cut across: the overview, the bottlenecks, the

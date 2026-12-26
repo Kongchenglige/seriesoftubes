@@ -32,6 +32,7 @@ const LAND_CORR={
   ecowas:'BF BJ CI CM GH GM GN GW LR ML MR NE NG SL SN TG', // the West African backbone, not joined to the south
   eurasia:'EU BY CN HK KZ MN RU', // Transit Europe-Asia and its kin, through Russia to China
   gulf:'AE BH IQ JO KW OM QA SA YE', // the Gulf states' own crossings, and Yemen's to Saudi Arabia and Oman
+  himalaya:'CN NP', // Gyirong–Rasuwagadhi
   hispaniola:'DO HT', // one island, one border
   horn:'DJ ER ET SD SO', // the Horn of Africa: Eritrea to Sudan and Ethiopia, Djibouti and Somaliland to Ethiopia
   indochina:'CN HK KH LA MM MO MY SG TH VN', // mainland Southeast Asia and south China
@@ -45,7 +46,18 @@ const LAND_CORR={
   taftan:'IR PK', // Pakistan's fiber to Iran over the border at Taftan
   tumen:'KP RU', // the Russian line over the Friendship Bridge, North Korea's other way out
   wagah:'IN PK', // over the border at Wagah–Attari (closed in Geopolitics games: GEO_FROZEN)
+  yalu:'CN KP', // Dandong–Sinuiju
 };
+// China's 17 border stations, grouped by the metro at each end of a carrier's hand-off.
+// Unlike LAND_CORR, this is a city-pair test, so the bulk land graph must apply it after its country cache.
+const CN_BORDER_LAND=[
+  ['szx','hkg'],['gzh','hkg'],['szx','mfm'],['gzh','mfm'],
+  ['hrb','vvo'],['hrb','ikt'],['hrb','ovb'],['hrb','mos'],['pek','mos'],['pek','uln'],['het','uln'],
+  ['urc','alm'],['urc','fru'],['urc','dyu'],['urc','tas'],['urc','isb'],
+  ['lxa','ktm'],['nng','han'],['kmg','vte'],['kmg','mal'],['kmg','rgn'],['she','fnj'],
+];
+const CN_BORDER_KEYS=new Set(CN_BORDER_LAND.map(([a,b])=>pairK(CIDX[a],CIDX[b])));
+const cnBorderLandOk=(A,B)=>CN_BORDER_KEYS.has(pairK(CIDX[A.id],CIDX[B.id]));
 const LANDC={};for(const k in LAND_CORR)for(const c of LAND_CORR[k].split(' '))(LANDC[c]=LANDC[c]||[]).push(k);
 // Two cities of two countries share a corridor ('EU' meets every country of the Europe region).
 const landCorr=(A,B)=>{const a=(LANDC[A.cc]||[]).concat(A.reg==='EU'?LANDC.EU||[]:[]),b=(LANDC[B.cc]||[]).concat(B.reg==='EU'?LANDC.EU||[]:[]);return a.some(k=>b.includes(k));};
@@ -60,7 +72,8 @@ function landOk(A,B){const k=landRaw(CIDX[A.id],CIDX[B.id]);if(k===0)return fals
 // The pair's own part of landOk(), from its LAND_KM entry k and its straight line s (asked for across borders only).
 // Inside one country a carrier runs round a bay or a gulf (Palermo to Rome by Messina); the detour limit is for routes
 // across borders, where nobody sells the long way round. The table already leaves out routes over twice as long.
-const landFits=(A,B,k,s)=>k!==0&&(k===undefined||A.cc===B.cc||!(k>LAND_DETOUR*s&&k-s>LAND_SLACK));
+const landFits=(A,B,k,s)=>k!==0&&(A.cc===B.cc||
+  (A.cc!=='CN'&&B.cc!=='CN'||cnBorderLandOk(A,B))&&(k===undefined||!(k>LAND_DETOUR*s&&k-s>LAND_SLACK)));
 // The length of a land route between a and b.
 function landKm(a,b){const s=kmBetween(a,b),k=landRaw(CIDX[a],CIDX[b]);return k>s?k:s;}
 /* Every pair of cities fiber can join overland (overland(), and someone sells the circuit: noTalk()), by city index:
@@ -111,4 +124,4 @@ const dfLeaseAB=(a,b,km)=>Math.round(dfLeaseMo(km)*(stitched(a,b)?STITCH_DF:1));
 // What LAND_KM was worked out from (cities, landmasses, corridors, the coastline): a test compares it with LAND_FP, so a city that
 // is added or moved without running scripts/land-routes.js is caught.
 function landFp(){const c=CITIES.map(C=>[C.id,C.lon,C.lat,C.land,C.land2||'',C.cc]).sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0);let n=0,t=0;
-  for(const r of COAST_LL)for(const p of r){n++;t+=p[0]*3+p[1];}return hstr(JSON.stringify([c,LAND_ON,SEALED,LAND_OPEN,LAND_CORR,n,Math.round(t)])).toString(36);}
+  for(const r of COAST_LL)for(const p of r){n++;t+=p[0]*3+p[1];}return hstr(JSON.stringify([c,LAND_ON,SEALED,LAND_OPEN,LAND_CORR,CN_BORDER_LAND,n,Math.round(t)])).toString(36);}

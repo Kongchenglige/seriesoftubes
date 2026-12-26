@@ -253,7 +253,7 @@ test('it lists exactly the cities you could still open, biggest first', (t) => {
 test('a row says what a player needs: eyeballs, exchange, and what the build would charge', (t) => {
   const { ev, errors } = game(t);
   more(ev);
-  const c = shown(ev).find((x) => ev(`!!ixName('${x}')`));
+  const c = shown(ev).find((x) => ev(`!cnCity('${x}')&&!!ixName('${x}')`));
   const text = rowOf(ev, c);
   for (const part of [`fmtG(eyeP('${c}'))`, `ixName('${c}')`, `fmt$(popCost('${c}'))`, `fmt$(popMo('${c}'))`, `CITY['${c}'].name`]) assert.ok(text.includes(ev(part)), part);
   ev(`S.cash=1e9;ACT.buildPop({city:'${c}'})`);

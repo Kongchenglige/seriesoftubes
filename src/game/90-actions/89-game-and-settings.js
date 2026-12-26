@@ -9,7 +9,7 @@ Object.assign(ACT,{
    beginGame(nm,home,{mode:'normal',preset:pr,rules:{mods,level},charter:ch,fed});},
  // The title's steps and their choices; choices toggle in place, so nothing typed or picked is lost.
  titleStep:({s})=>{if(['home','co','lvl','sb'].includes(s))titleStep(s);},
- titleCo:({k})=>{if(!own(CHARTERS,k))return;UI.tco=k;document.querySelectorAll('.tco').forEach(b=>{const on=b.dataset.co===k;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});},
+ titleCo:({k})=>{if(!own(CHARTERS,k))return;UI.tco=k;homeRefresh();document.querySelectorAll('.tco').forEach(b=>{const on=b.dataset.co===k;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});},
  titleLv:({l})=>{if(l==='custom')tCustom();else if(own(DIFF,l))tLvl(l);else return;tPaint();},
  modeSet:({m})=>{if(m!=='sandbox'&&m!=='normal')return;UI.mode=m;homeRefresh();},
  modeToggle:({id})=>{if(S)return;modeToggle(id);},

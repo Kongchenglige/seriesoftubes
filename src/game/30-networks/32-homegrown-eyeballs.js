@@ -62,7 +62,7 @@ NETS.push(
  {id:'gom',name:'GO-Getter',asn:15735,type:'t2',cc:'MT',pol:'open',share:.0005,price:10,up:['skl','tly','cog'],col:'#E3001B',pops:['mla','pmo'],ix:[],blurb:tr('homegrown_eyeballs.malta_s_old_telco_with_its')},
  {id:'gph',name:'Grameen Machine',asn:24389,type:'eye',cc:'BD',pol:'selective',minIx:3,minPni:12,share:.004,up:['tat','ntt'],col:'#19AAF8',pops:['dac','sin'],ix:['dac'],blurb:tr('homegrown_eyeballs.bangladesh_s_biggest_mobile_network_a')},
  {id:'gyt',name:'Gee Tee Tea',asn:19863,type:'t2',cc:'GY',pol:'open',share:.0004,price:11,up:['llt','drz','tat'],col:'#00843D',pops:['geo','pos'],ix:[],blurb:tr('homegrown_eyeballs.guyana_s_telephone_and_telegraph_company')},
- {id:'hkb',name:'Ding-Ding Broadband',asn:9269,type:'eye',cc:'HK',pol:'open',share:.002,up:['ntt','cog'],col:'#6A2C91',pops:['hkg'],ix:['hkg'],blurb:tr('homegrown_eyeballs.fibre_to_every_tower_block_rung')},
+ {id:'hkb',name:'HKBN',asn:9269,type:'eye',cc:'HK',pol:'open',share:.002,up:['ntt','cog'],col:'#6A2C91',pops:['hkg'],ix:['hkg'],blurb:tr('homegrown_eyeballs.fibre_to_every_tower_block_rung')},
  {id:'hkt',name:'Net-Vigour HK',asn:4760,type:'eye',cc:'HK',pol:'selective',minIx:5,minPni:20,share:.004,up:['ntt','tat'],col:'#00A0E1',pops:['hkg','sin','tok','lax'],ix:['hkg'],blurb:tr('homegrown_eyeballs.hong_kong_s_incumbent_broadband_full')},
  {id:'hoi',name:'Hoi Polloi Internet',asn:35223,type:'eye',cc:'LI',pol:'open',share:.0001,up:['fl1'],col:'#3A7D44',pops:['vdz'],ix:['vdz'],blurb:tr('homegrown_eyeballs.fibre_for_the_rest_of_liechtenstein')},
  {id:'hrm',name:'Hormoody',asn:37371,type:'t2',cc:'SO',pol:'open',share:.0006,price:13,up:['scm','cog'],col:'#008C45',pops:['mgq','mba'],ix:[],blurb:tr('homegrown_eyeballs.somalia_s_biggest_telco_moody_but')},

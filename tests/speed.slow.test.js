@@ -95,7 +95,7 @@ test('the network list shows where you connect to each network', () => {
   assert.equal(ev("const w=netWhereIdx();NETS.filter(n=>netWhere(n,w)!==netWhere(n)).length"), 0);
   assert.ok(ev("netWhere(NET.ggl).includes('goConn')"));
   ev("UI.leftOpen=true;ACT.leftTab({t:'nets'})");
-  assert.match(ev("document.getElementById('leftBody').textContent"), /Goggle/);
+  assert.match(ev("document.getElementById('leftBody').textContent"), /Google/);
   assert.deepEqual(errors, []);
 });
 

@@ -45,7 +45,7 @@ function myIxIncome(){let v=0;for(const x in S.myIx)v+=myIxBills(x).t;return v;}
 
 /* ---------- members by ledger ---------- */
 // Who could join x: myIxCands()'s rule (in the city or its region, never a Tier 1), not merged away.
-const txIxCan=(n,x)=>{const c=ixCity(x);return n.type!=='t1'&&!n.fed&&!merged(n.id)&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg));};
+const txIxCan=(n,x)=>!n.fed&&!merged(n.id)&&myIxReach(n,ixCity(x));
 const myIxRoom=x=>S.myIx[x].members.length<myFab(x).max;
 // It joins when the worth beats the bill by more than it needs to come (thrIn()), and leaves when the bill beats the
 // worth by more than it needs to go (thrOut()); never at a loss, never while it gains, so nobody joins and leaves at once.

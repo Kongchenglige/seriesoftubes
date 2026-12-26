@@ -20,7 +20,7 @@ const HELP_G=()=>{const au=modeOn('autarky'),oc=modeOn('outcast'),pv=modeOn('per
  [tr('common.backhaul_latency'),tr('help.users_feel_the_round_trip_to')],
  [tr('common.peering_policy'),tr('help.every_ix_port_brings_requests')+(oc?' '+OC(tr('help.outcast_peering_policy')):'')],
  [tr('common.embedded_cache'),tr('help.a_cdn_s_server_in_your')],
- ['DE-KICKS',oc?OC(tr('help.outcast_de_kicks')):tr('help.the_group_behind_several_big')],
+ ['DE-CIX',oc?OC(tr('help.outcast_de_kicks')):tr('help.the_group_behind_several_big')],
  [tr('common.remote_peering'),au||oc?[au?AU(tr('help.autarky_remote_peering')):'',oc?OC(tr('help.outcast_no_remote_peering')):''].filter(Boolean).join(' '):tr('help.reach_an_ix_over_a_fabric')],
  [tr('help.how_other_networks_peer'),tr('help.open_peers_with_anyone_selective')],
  [tr('common.waves'),au?AU(tr('help.autarky_waves')):tr('help.your_fiber_links_are_leased_waves')],

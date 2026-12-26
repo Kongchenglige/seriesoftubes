@@ -226,7 +226,7 @@ test('a busier exchange draws a network a quiet one does not, at the same price'
 test('a network that meets every member on the public exchange, and you there, does not join', () => {
   const { ev, errors } = load();
   start(ev);
-  // A city with one public exchange (not DE-KICKS), a port on it with its route server, and an open member there.
+  // A city with one public exchange (not DE-CIX), a port on it with its route server, and an open member there.
   const c = ev("CITIES.find(c=>c.reg==='EU'&&ixStatic(c.id).length===1&&!isDk(c.id)&&ixMembers(c.id).length>=10).id");
   ev(`ACT.buildPop({city:'${c}'});ACT.buyIx({city:'${c}',tier:1});ACT.rs({city:'${c}'});compute()`);
   const n = ev(`ixMembers('${c}').find(id=>NET[id].pol==='open'&&txIxCan(NET[id],'${c}~you')&&ixSesHas('${c}',id))`);
@@ -326,7 +326,7 @@ test('a classic game\'s exchange draws members as before: by chance, at the flat
   assert.deepEqual(errors, []);
 });
 
-test('DE-KICKS style: every bill at least the list bill, the bigger member\'s quote higher, extras on their hashed days, and back to the list', () => {
+test('DE-CIX style: every bill at least the list bill, the bigger member\'s quote higher, extras on their hashed days, and back to the list', () => {
   const { ev, errors } = load();
   start(ev);
   const x = mine(ev, 'nte', [...BIG, 'ets', 'tail0'], 0);
@@ -359,7 +359,7 @@ test('DE-KICKS style: every bill at least the list bill, the bigger member\'s qu
   assert.deepEqual(errors, []);
 });
 
-test('DE-KICKS style costs moods: price hunters and touchy members leave before loyal ones', () => {
+test('DE-CIX style costs moods: price hunters and touchy members leave before loyal ones', () => {
   const { ev, errors } = load();
   start(ev);
   // Pairs whose own loyalty does not decide it already: a hunter and a touchy network at most as loyal as a loyal one.
@@ -432,7 +432,7 @@ const assert = require('node:assert/strict');
 const { load } = require('./harness');
 
 const J = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
-// A Wholesale game in Frankfurt at customer level 4, with home users, transit from one seller and a port on DE-KICKS.
+// A Wholesale game in Frankfurt at customer level 4, with home users, transit from one seller and a port on DE-CIX.
 const WHOLE = "beginGame('PP','fra',{mode:'normal',preset:'oncall',rules:{mods:['wholesale']}});if(UI.pendGame)ACT.pitchSkip();closeModal();" +
   "S.cash=1e9;S.lvl=4;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;S.pops.fra.rgen=3;ACT.launchBB({city:'fra'});" +
   "ACT.buyTransit({city:'fra',net:'cog',tier:3});ACT.buyIx({city:'fra',tier:2,signed:true});compute();S.offers=[]";
@@ -447,7 +447,7 @@ const P = (ev, id) => J(ev, `S.pni.find(p=>p.net==='${id}')`);
 
 test('Only on my exchange ends exactly the public sessions of the networks in its reach; members keep theirs on your exchange; leaving it brings them back', t => {
   const { ev, errors } = game(t);
-  // Every DE-KICKS member peers with you, and two of them are members of your own exchange in Nantes too.
+  // Every DE-CIX member peers with you, and two of them are members of your own exchange in Nantes too.
   ev("for(const id of ixMembers('fra'))S.peers[id+'@fra']=true;S.myIx.nte={name:'Mine',members:['bgs','pst'],next:1e9,fab:0};S.ixp.nte=0");
   const open = J(ev, "[...ixSessions('fra')]"), mine = J(ev, "[...ixSessions('nte')]");
   assert.ok(open.length > 10 && mine.length === 2);
@@ -469,7 +469,7 @@ test('Only on my exchange ends exactly the public sessions of the networks in it
 
 test("each PNI setting's terms when a network asks: free, shared, paid, and join my exchange with and without one to join", t => {
   const { ev, errors } = game(t);
-  // bgs peers with you at DE-KICKS and its traffic outgrew the exchange: it asks for a PNI. You answer yes.
+  // bgs peers with you at DE-CIX and its traffic outgrew the exchange: it asks for a PNI. You answer yes.
   const ask = (k, g = 800) => {
     ev(`S.pni=[];S.tx.ask=[];S.tx.m={};S.tx.dl=[];S.tx.pp.pni='${k}';S.peers['bgs@fra']=true;S.day++`);
     decide(ev, 'bgs', g);
@@ -502,7 +502,7 @@ test('Tier 1s and networks that charge never pay; a small network does not pay a
   assert.equal(ev("txPniT(NET.vdp)"), 'share', 'a network that charges for peering itself is never asked to pay');
   pni(ev, 'vdp'); ev("txPpMonth(NET.vdp,txLedger(NET.vdp),S.day)");
   assert.deepEqual([P(ev, 'vdp').fee, ev("'q' in S.pni[0]")], [undefined, false], 'and its PNI stays as it was');
-  // pst asks to peer at DE-KICKS, wins nothing from a $2,000 PNI with 20 Gbps between you: it asks for none, and gives no notice.
+  // pst asks to peer at DE-CIX, wins nothing from a $2,000 PNI with 20 Gbps between you: it asks for none, and gives no notice.
   ev("S.ppol='selective';S.tx.bar=2;S.tx.pp.pdb=1");// listed: it goes straight to its choice
   decide(ev, 'pst', 20);
   assert.ok(ev("txPpG(NET.pst,txLedger(NET.pst)).g") < 0);
@@ -596,7 +596,7 @@ test('a Tier 1 asked to pay gives notice and goes dark; a big network pushed off
   assert.equal(ev("txDark('lvl')"), false, 'it still peers while the notice runs');
   ev(`S.day=${e.ga};compute()`);
   assert.deepEqual([ev("txDark('lvl')"), ev('R.usePni.p_lvl||0'), ev('pniMo(S.pni[0],0)')], [true, 0, 0], 'dark, carrying nothing, unbilled');
-  // Only on my exchange for everyone: rtc (big) has traffic enough to peer at DE-KICKS but not for a PNI, and you run
+  // Only on my exchange for everyone: rtc (big) has traffic enough to peer at DE-CIX but not for a PNI, and you run
   // no exchange; pst (small) neither.
   ev("S.tx.pp.pni='share';S.ppol='mine';S.tx.pp.r=2;S.peers['rtc@fra']=true;S.peers['pst@fra']=true");
   decide(ev, 'rtc', 30); decide(ev, 'pst', 10);
@@ -636,7 +636,7 @@ test('letting a network in overrides every setting until taken back', t => {
   pni(ev, 'bgs');
   ev("S.ppol='mine';S.tx.pp.r=2;S.tx.pp.pni='paid';S.tx.pp.pf=2;compute()");
   decide(ev, 'bgs', 30);
-  assert.ok(P(ev, 'bgs').q > ev('S.day') && !ev("ixSessions('fra').has('bgs')"), 'refused at DE-KICKS, its PNI on notice');
+  assert.ok(P(ev, 'bgs').q > ev('S.day') && !ev("ixSessions('fra').has('bgs')"), 'refused at DE-CIX, its PNI on notice');
   ev("ACT.txLetIn({net:'bgs'})");
   assert.deepEqual([ev("ixSessions('fra').has('bgs')"), 'q' in P(ev, 'bgs'), ev('txLetCan(NET.bgs)')], [true, false, false], 'it peers, its PNI stays');
   ev("S.ppol='closed';S.day+=TX_SLOT"); decide(ev, 'bgs', 30);
@@ -671,7 +671,7 @@ test('the preview of turning to paid names the PNI income, who would stop or giv
 
 test('the preview of Only on my exchange counts the networks it sends to your exchange and how many would join at its price', t => {
   const { ev, errors } = game(t);
-  // Your exchange next to DE-KICKS; every member peers with you there; 50 Gbps with each.
+  // Your exchange next to DE-CIX; every member peers with you there; 50 Gbps with each.
   ev("ACT.foundIx({city:'fra'});for(const id of ixMembers('fra'))S.peers[id+'@fra']=true;S.tx.pp.r=2;compute()");
   const x = ev('Object.keys(S.myIx)[0]'), L = k => ev(`tr('paid_peering.${k}')`);
   const prev = mf => {
@@ -795,7 +795,7 @@ test('a city is not ready while a city next door is under 97% or a network with 
   ev("S.tx.pp.tr='free'");
   assert.match(ev("tpCityLine('ams')"), /cities next door/);
   ev("__sf={};S.tx.m.lvl={md:0,gu:S.day+200,gw:'ratio',ga:S.day+20}");
-  assert.equal(why('fra'), 'notice', "Level Tree's PNI in Frankfurt goes dark soon");
+  assert.equal(why('fra'), 'notice', "Lumen's PNI in Frankfurt goes dark soon");
   assert.match(ev("tpCityLine('fra')"), /given notice/);
   assert.equal(why('ams'), '', 'a city without that PNI may step');
   assert.deepEqual(errors, []);
@@ -925,7 +925,7 @@ test('brief lapses are forgiven: grace while held, a pause on the way, and the l
   days(ev, 1);
   assert.equal(ev('isTier1()'), false, 'the fifteenth day ends it');
   assert.equal(ev('S.won'), true, 'and the win stays');
-  assert.match(ev('t1Why()'), /no PNI with Level Tree/);
+  assert.match(ev('t1Why()'), /no PNI with Lumen/);
   assert.deepEqual(errors, []);
 });
 

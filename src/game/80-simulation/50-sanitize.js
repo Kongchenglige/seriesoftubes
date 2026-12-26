@@ -28,6 +28,10 @@ function sanitize(s){
   qxSane(s);// levels 17 to 32 (60-features/99-quality-trials.js)
   for(const c of Object.keys(s.pops)){const p=s.pops[c];if(!isCity(c)||!p||typeof p!=='object'){delete s.pops[c];continue;}if(p.sites!==undefined){p.sites=p.site2?int(p.sites,2,SITE_MAX,2):0;if(p.sites<3)delete p.sites;}p.routers=int(p.routers,1,RMAX*siteN(p),1);if(p.rupDay!==undefined)p.rupDay=num(p.rupDay,-1);if(p.rgen!==undefined)p.rgen=int(p.rgen,0,RG.length-1,0);p.down=num(p.down,0);if(p.bb&&typeof p.bb==='object')p.bb.d=num(p.bb.d,0);else p.bb=null;}
   if(!isCity(s.home))s.home=Object.keys(s.pops)[0]||'fra';
+  const lic=s.cnLic;
+  if(lic&&lic.state==='ok')s.cnLic=lic.native===true&&cnCity(s.home)&&s.charter!=='hyper'?{state:'ok',ready:0,native:true}:{state:'ok',ready:0};
+  else s.cnLic=lic&&lic.state==='pending'?{state:'pending',ready:int(lic.ready,0,1e7,s.day)}:{state:'none'};
+  s.ev.double11=int(s.ev.double11,0,s.day+4,0);
   opsSanitize(s);
   const tier=v=>int(v,0,PORT.length-1,0),lag=v=>int(v,1,LAG_MAX,1),plag=(v,c)=>int(v,1,pniLagTop(s.pops[c]),1),sid=v=>String(v==null?uid():v).slice(0,40);
   // Real optics (read as the rules below will keep it): 24 pairs in your own trench.

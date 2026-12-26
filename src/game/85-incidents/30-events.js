@@ -25,6 +25,7 @@ function fireEvent(){
   if(['mnl','ceb','hkg','tok','icn','sha','jkt'].some(c=>S.pops[c]))opts.push('typhoon');
   if(S.pops.icn&&!S.krExit)opts.push('krexit');if(S.pops.icn&&!(S.ev.krroute>S.day))opts.push('krroute');
   if(Object.keys(S.pops).some(cnCity)||R.gfwCross>1)opts.push('golden','gfw');
+  if(Object.keys(S.pops).some(cnCity))opts.push('double11');
   if(S.transit.some(t=>t.net==='cog'))opts.push('depeer','depeer');
   if(Object.keys(S.peers).some(k=>k.startsWith('drz@'))||Object.keys(S.rs).length)opts.push('cake');
   const e=pick(opts);
@@ -64,6 +65,7 @@ function fireEvent(){
     if(!hit.length){toast(tr('events.cables_cut_in_the_red_sea'),'good');return;}
     const dur=20+Math.floor(Math.random()*15);seaCut(us,dur,N_('events.a_ship_drifting_without_power'));
     toast(tr('events.cables_cut_in_the_red_sea_03e8',{n:hit.length,d:dur}),'bad');sfx('alert');evRoute();return;}
+  if(e==='double11'){S.ev.double11=S.day+4;toast(tr('events.double11'),'');return;}
   if(e==='golden'){S.ev.golden=S.day+7;toast(tr('events.golden_week_demand_in_mainland_china'),'');return;}
   if(e==='gfw'){S.ev.gfw=S.day+10;toast(tr('events.border_stricter_loss_p',{p:Math.round(gfwLoss(false,true)*100),n:10}),'bad');sfx('alert');return;}
   if(e==='viral'){S.ev.viral=S.day+8;toast(tr('events.new_season_of_stranger_pings_just'),'');}

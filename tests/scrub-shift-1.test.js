@@ -442,7 +442,7 @@ test('Dumpster Fire brings Scrub Shift; a Dumpster Fire game started before keep
   ev("showTitle();ACT.titleStep({s:'co'});ACT.titleCo({k:'global'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'extreme'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();closeModal()");
   assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.level,S.rules.mods.includes("scrubshift"),wrOn()])')), ['extreme', true, true]);
   // a save from before Scrub Shift joined the level: same level name, and no Scrub Shift added to a game whose rules are locked
-  ev("const o=JSON.parse(JSON.stringify(S));o.rules.mods=o.rules.mods.filter(m=>m!=='scrubshift');S=migrate(o)");
+  ev("const o=JSON.parse(JSON.stringify(S));o.rules.mods=o.rules.mods.filter(m=>m!=='scrubshift'&&m!=='economics');S=migrate(o)");
   assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.level,S.rules.mods.includes("scrubshift"),wrOn()])')), ['extreme', false, false]);
   // anything else that does not match stays Custom
   ev("const o=JSON.parse(JSON.stringify(S));o.rules.mods=['optics'];S=migrate(o)");

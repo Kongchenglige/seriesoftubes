@@ -1,23 +1,70 @@
 /* ---------- Find (#218): a search box that jumps the map to a city, and to everything else ----------
    Matches the city's name, its country (in the player's language and in English) and its exchange and data center
    names, so "Deutschland", "Germany" or "DE-CIX" all find Frankfurt. Press / anywhere, or the 🔍 chip in the HUD. */
+// Keep the canonical city names stable for saves and the simulator. Search both names in every language.
+const CITY_ALIAS={
+  cgo:'zz',
+  cgq:'cc',
+  ckg:'cq',
+  csx:'cs',
+  ctu:'cd',
+  foc:'fz',
+  gya:'ga guian',
+  gzh:'gz',
+  hak:'hk',
+  het:'hhht huhehaote',
+  hfe:'hf',
+  hgh:'hz',
+  hkg:'xg xianggang',
+  hrb:'heb haerbin',
+  inc:'yc',
+  jin:'jn',
+  khn:'nc',
+  kmg:'km',
+  kwe:'gy',
+  lhw:'lz',
+  lxa:'ls lasa',
+  mfm:'am aomen macao',
+  nkg:'nj',
+  nng:'nn',
+  pek:'bj',
+  qdo:'qd',
+  sha:'sh',
+  she:'sy',
+  sjw:'sjz',
+  swa:'st',
+  szx:'sz',
+  tao:'ty taoyuan',
+  tpe:'tb taibei',
+  tsn:'tj',
+  tyn:'ty',
+  urc:'wlmq wulumuqi',
+  vvo:'海参崴',
+  wuh:'wh',
+  xiy:'xa xian',
+  xmn:'xm',
+  xnn:'xn',
+  zhy:'zw',
+  zjk:'zjk'
+};
+const cityName=c=>LANG==='zh'&&CITY_ZH[c]||CITY[c].name;
 const FIND_N=8;
 const fold=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 // Country names, built once per page: they never change while playing.
 let FIND_IX=null;
-function findIndex(){if(FIND_IX)return FIND_IX;let dn=null,en=null;try{dn=new Intl.DisplayNames([LANG],{type:'region'});en=new Intl.DisplayNames(['en'],{type:'region'});}catch(e){}
+function findIndex(){if(FIND_IX)return FIND_IX;let dn=null,en=null,zh=null;try{dn=new Intl.DisplayNames([LANG],{type:'region'});en=new Intl.DisplayNames(['en'],{type:'region'});zh=new Intl.DisplayNames(['zh'],{type:'region'});}catch(e){}
   const cn=(d,cc)=>{try{return d?d.of(cc)||'':'';}catch(e){return '';}};
-  FIND_IX=Object.values(CITY).map(C=>{const land=cn(dn,C.cc)||C.cc||'';return {id:C.id,name:fold(C.name),land,ctry:fold(land+' '+cn(en,C.cc)+' '+(C.cc||'')),xtra:fold((C.ix||'')+' '+(C.dc||''))};});return FIND_IX;}
+  FIND_IX=Object.values(CITY).map(C=>{const land=cn(dn,C.cc)||C.cc||'';return {id:C.id,name:fold(C.name),zh:CITY_ZH[C.id]||'',aliases:(CITY_ALIAS[C.id]||'').split(' '),cc:fold(C.cc),land,ctry:fold(land+' '+cn(zh,C.cc)+' '+(CC_N[C.cc]||'')+' '+cn(en,C.cc)+' '+(C.cc||'')),xtra:fold((C.ix||'')+' '+(C.dc||''))};});return FIND_IX;}
 // Best matches first: the name starts with it, a word of the name does, the name has it, then country, then exchange or DC.
 // With from (#343, a link from that POP), only cities a link could end in: not from itself, and only those the map shows.
 function findCities(q,from){q=fold(q);const mine=c=>S&&S.pops&&S.pops[c]?0:1,ok=c=>!from||(c!==from&&cityOn(c));
-  if(!q){const m=S&&S.pops?Object.keys(S.pops).filter(c=>isCity(c)&&ok(c)).sort((a,b)=>CITY[a].name.localeCompare(CITY[b].name)).slice(0,FIND_N):[];
+  if(!q){const m=S&&S.pops?Object.keys(S.pops).filter(c=>isCity(c)&&ok(c)).sort((a,b)=>cityName(a).localeCompare(cityName(b))).slice(0,FIND_N):[];
     // A new link from a POP: your other POPs, then the nearest cities, so a first link needs no idea where anything is.
     if(!from||m.length>=FIND_N)return m;
     return m.concat(CITIES.filter(C=>!S.pops[C.id]&&ok(C.id)).map(C=>[kmBetween(from,C.id),C.id]).sort((a,b)=>a[0]-b[0]).slice(0,FIND_N-m.length).map(r=>r[1]));}
   const out=[];for(const e of findIndex()){const n=e.name;if(!ok(e.id))continue;
-    const s=n.startsWith(q)?0:n.split(/[\s\-.'()]+/).some(w=>w.startsWith(q))?1:n.includes(q)?2:e.ctry.includes(q)?3:e.xtra.includes(q)?4:-1;
-    if(s>=0)out.push([s,mine(e.id),-(CITY[e.id].P||0),e.id]);}
+    const s=e.id===q||e.aliases.includes(q)||e.zh===q||n===q?-1:e.cc===q||n.startsWith(q)||e.zh.startsWith(q)?0:n.split(/[\s\-.'()]+/).some(w=>w.startsWith(q))?1:n.includes(q)||e.zh.includes(q)?2:e.ctry.includes(q)?3:e.xtra.includes(q)?4:5;
+    if(s<5)out.push([s,mine(e.id),-(CITY[e.id].P||0),e.id]);}
   return out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]).slice(0,FIND_N).map(r=>r[3]);}
 /* Find anything: the same box also finds networks (by name or AS number), your customers and open offers, your links
    (by the cities at their ends: "fra ams") and the game's screens. Everything but cities is indexed once when the box
@@ -60,14 +107,14 @@ const findScore=(n,q)=>n===q?0:n.startsWith(q)?1:n.split(/[\s\-.'()&,/]+/).some(
 function findBuild(){const seen=new Set(),cust=[];
   for(const b of S.biz||[]){const u=b.name+'|'+b.city+'|'+b.type;if(!b.name||!isCity(b.city)||seen.has(u))continue;seen.add(u);cust.push({k:'cust',id:b.id,o:b,key:fold(b.name)});}
   for(const o of S.offers||[])if(o.name&&isCity(o.city))cust.push({k:'offer',id:o.id,o,key:fold(o.name)});
-  return {net:NETS.map(n=>({k:'net',id:n.id,o:n,key:fold(n.name),asn:String(n.asn)})),cust,
-    link:(S.links||[]).filter(l=>isCity(l.a)&&isCity(l.b)).map(l=>({k:'link',id:l.id,o:l,a:[l.a,...findWords(CITY[l.a].name)],b:[l.b,...findWords(CITY[l.b].name)],c:findWords(l.cname)})),
+  return {net:NETS.map(n=>({k:'net',id:n.id,o:n,key:fold(n.name),asn:String(n.asn),aliases:fold((NL_ALIASES[n.id]||'')+' '+(n.premName||''))})),cust,
+    link:(S.links||[]).filter(l=>isCity(l.a)&&isCity(l.b)).map(l=>({k:'link',id:l.id,o:l,a:[l.a,...findWords(CITY[l.a].name+' '+(CITY_ZH[l.a]||'')+' '+(CITY_ALIAS[l.a]||''))],b:[l.b,...findWords(CITY[l.b].name+' '+(CITY_ZH[l.b]||'')+' '+(CITY_ALIAS[l.b]||''))],c:findWords(l.cname)})),
     go:FIND_GO.filter(g=>(g.pz||!pzOn())&&(!g.ok||g.ok())).map(g=>({k:'go',id:g.id,o:g,key:fold(g.l())}))};}
 // Every group's matches, best first, as [score,entry]; the groups come back with the best match's group on top.
 function findAll(q){q=fold(q);const ix=UI.findIx||(UI.findIx=findBuild()),G={};
-  G.city=findCities(q).map(c=>{const s=findScore(fold(CITY[c].name),q);return [s<0?4:s,{k:'city',id:c}];});
+  G.city=findCities(q).map(c=>{const s=c===q||(CITY_ALIAS[c]||'').split(' ').includes(q)||CITY_ZH[c]===q?0:findScore(fold(cityName(c)),q);return [s<0?4:s,{k:'city',id:c}];});
   const asn=q.replace(/^as(?=\d)/,''),num=/^\d+$/.test(asn);
-  G.net=ix.net.map(e=>[num?(e.asn===asn?0:e.asn.startsWith(asn)?2:-1):findScore(e.key,q),e]).filter(r=>r[0]>=0).sort((a,b)=>a[0]-b[0]||(b[1].o.share||0)-(a[1].o.share||0));
+  G.net=ix.net.map(e=>[num?(e.asn===asn||e.aliases.split(' ').includes(asn)?0:e.asn.startsWith(asn)?2:-1):e.aliases.includes(q)?1:findScore(e.key,q),e]).filter(r=>r[0]>=0).sort((a,b)=>a[0]-b[0]||(b[1].o.share||0)-(a[1].o.share||0));
   G.cust=ix.cust.map(e=>[findScore(e.key,q),e]).filter(r=>r[0]>=0).sort((a,b)=>a[0]-b[0]);
   // A link needs every word typed to start a word of one of its ends (or of its cable's name); words for both ends rank first.
   const tk=findWords(q),hit=(w,t)=>w.some(x=>x.startsWith(t));
@@ -80,10 +127,10 @@ function findAll(q){q=fold(q);const ix=UI.findIx||(UI.findIx=findBuild()),G={};
 // A saved shortcut (a recent pick) back to its live thing, or nothing when it is gone.
 function findObj(k,id){const o=k==='city'?(isCity(id)?CITY[id]:null):k==='net'?NET[id]:k==='cust'?(S.biz||[]).find(x=>x.id===id):k==='offer'?(S.offers||[]).find(x=>x.id===id):k==='link'?(S.links||[]).find(x=>x.id===id):k==='go'?FIND_GO.find(x=>x.id===id&&(x.pz||!pzOn())&&(!x.ok||x.ok())):null;return o?{k,id,o}:null;}
 function findRow(e,on,note){const {k,id}=e,o=e.o||CITY[id];let ic='',nm='',meta='',act='findPick',args={k,id};
-  if(k==='city'){const p=S.pops&&S.pops[id],land=(findIndex().find(x=>x.id===id)||{}).land||'';ic=p?'📍':'';nm=o.name;meta=[land,o.ix,p?tr('find.your_pop'):''].filter(Boolean).join(' · ');}
+  if(k==='city'){const p=S.pops&&S.pops[id],land=(findIndex().find(x=>x.id===id)||{}).land||'';ic=p?'📍':'';nm=cityName(id);meta=[land,o.ix,p?tr('find.your_pop'):''].filter(Boolean).join(' · ');}
   else if(k==='net'){ic='🌐';nm=o.name;meta=['AS'+o.asn,TYPE_L[o.type]].filter(Boolean).join(' · ');}
-  else if(k==='cust'||k==='offer'){ic=k==='offer'?'🤝':'🏢';nm=o.name;meta=[k==='offer'?tr('common.offers'):'',BIZ_T[o.type]&&BIZ_T[o.type].l,CITY[o.city].name].filter(Boolean).join(' · ');}
-  else if(k==='link'){ic='🔗';nm=CITY[o.a].name+' ↔ '+CITY[o.b].name;meta=[tr(LK_L[lkOf(o)]),o.cname].filter(Boolean).join(' · ');}
+  else if(k==='cust'||k==='offer'){ic=k==='offer'?'🤝':'🏢';nm=o.name;meta=[k==='offer'?tr('common.offers'):'',BIZ_T[o.type]&&BIZ_T[o.type].l,cityName(o.city)].filter(Boolean).join(' · ');}
+  else if(k==='link'){ic='🔗';nm=cityName(o.a)+' ↔ '+cityName(o.b);meta=[tr(LK_L[lkOf(o)]),o.cname].filter(Boolean).join(' · ');}
   else{ic=o.i;nm=o.l();meta=o.dt&&o.dt!=='overview'?tr('common.noc_dashboard'):'';if(o.act){act=o.act;args={};}}
   if(note)meta=[note,meta].filter(Boolean).join(' · ');
   return `<button class="row findrow${on?' on':''}" role="listitem" data-act="${act}" data-args="${esc(JSON.stringify(args))}"><span class="grow"><span class="nm">${ic?ic+' ':''}${esc(nm)}</span>${meta?`<span class="meta">${esc(meta)}</span>`:''}</span><span aria-hidden="true">›</span></button>`;}
@@ -102,7 +149,7 @@ function findRows(q,from){
   if(from){const ids=findCities(q,from);
     if(!ids.length)return `<p class="meta" style="margin:10px 0">${q.trim()?tr('find.no_city_matches_q',{q:esc(q.trim())}):tr('find.type_a_city_a_country')}</p>`;
     return ids.map((c,i)=>{const C=CITY[c],p=S.pops[c],land=(findIndex().find(e=>e.id===c)||{}).land||'';
-      return `<button class="row findrow${i?'':' on'}" role="listitem" data-act="linkTo" data-args="${esc(JSON.stringify({a:from,b:c}))}"><span class="grow"><span class="nm">${p?'📍 ':''}${esc(C.name)}</span><span class="meta">${esc([land,C.ix,linkKm(from,c).toLocaleString()+' km'].filter(Boolean).join(' · '))}${p?' · '+tr('find.your_pop'):''}</span></span><span aria-hidden="true">›</span></button>`;}).join('');}
+      return `<button class="row findrow${i?'':' on'}" role="listitem" data-act="linkTo" data-args="${esc(JSON.stringify({a:from,b:c}))}"><span class="grow"><span class="nm">${p?'📍 ':''}${esc(cityName(c))}</span><span class="meta">${esc([land,C.ix,linkKm(from,c).toLocaleString()+' km'].filter(Boolean).join(' · '))}${p?' · '+tr('find.your_pop'):''}</span></span><span aria-hidden="true">›</span></button>`;}).join('');}
   if(!fold(q))return findStart();
   const gs=findAll(q);if(!gs.length)return `<p class="meta" style="margin:10px 0">${tr('find.nothing_matches_q',{q:esc(q.trim())})}</p>`;
   let n=0;return gs.map(({g,rows})=>{const cap=UI.findMore===g?FIND_ALL:FIND_CAP,more=Math.min(rows.length,FIND_ALL)-cap;
@@ -113,7 +160,7 @@ if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(!$('mo
 /* The same box picks where a new link from one of your POPs goes (#343): on a crowded phone map, dragging from a POP
    to a city far away is fiddly, so you type the other end and get the link window the drag would have opened. */
 function findOpen(from){if(!S||!UI.started)return;from=from&&(S.pops[from]||osOn(from))?from:null;UI.findFrom=from;UI.findAt=0;UI.findMore=null;UI.findIx=null;UI.findQ='';
-  const title=from?tr('find.link_from_city',{city:CITY[from].name}):tr('find.find_anything');findFit();
+  const title=from?tr('find.link_from_city',{city:cityName(from)}):tr('find.find_anything');findFit();
   openModal(`<div class="findtop"><div style="display:flex;align-items:center"><h2>${from?'🔗':'🔍'} ${esc(title)}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div><input class="t" id="findIn" type="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(from?tr('find.city_country_or_exchange'):tr('find.city_network_customer_link'))}" aria-label="${esc(title)}" aria-controls="findList"></div>
     <div id="findList" class="findlist" role="list">${findRows('',from)}</div>${from?`<p class="meta" style="margin:8px 0 0">${tr('find.pick_where_the_link_goes')}</p>`:isPhone()?'':`<p class="meta" style="margin:8px 0 0">${tr('find.press_slash_or_ctrl_k')}</p>`}`,'find');
   const el=$('findIn');if(el)el.focus();}

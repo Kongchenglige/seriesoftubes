@@ -1,11 +1,11 @@
 const portMo=v=>v?tr('common.price_mo',{price:fmt$(v)}):tr('common.free');
 function ixSection(c){const ids=ixIdsIn(c);if(ids.length<2)return ixBlock(c,false);
-  let h=`<section>${pnHead('ixs',tr('common.internet_exchanges'),`<p class="lead">${tr('link_panels.n_exchanges_compete_in_city_members',{n:ids.length,city:esc(CITY[c].name)})}</p>`)}</section>`;
+  let h=`<section>${pnHead('ixs',tr('common.internet_exchanges'),`<p class="lead">${tr('link_panels.n_exchanges_compete_in_city_members',{n:ids.length,city:esc(cityName(c))})}</p>`)}</section>`;
   for(const x of ids)h+=ixBlock(x,true);return h;}
 function ixBlock(c,multi){const city=ixCity(c),C=CITY[city],ix=ixName(c),X=XIXM[c];let h='';
     h+=`<section><h3>${multi?esc(ix)+' <span class="tag st">'+ixRole(c)+'</span>':tr('common.internet_exchange')}</h3>${ixwLine(c)}`;
     if(!ix&&C.cn){h+=`<p class="lead">${tr('link_panels.running_an_exchange_in_mainland')}</p>`;}
-    else if(!ix){h+=`<p class="lead">${tr('link_panels.there_s_no_ix_in_city',{city:C.name})}</p>${S.pops[city]?btn(tr('link_panels.found_your_own_ix_cost_mo',{cost:fmt$(MYIX_COST),mo:fmt$(MYIX_MO)}),'foundIx',{city:c},'pink',S.cash<MYIX_COST):'<p class="note">'+tr('link_panels.build_a_pop_here_first')+'</p>'}`;}
+    else if(!ix){h+=`<p class="lead">${tr('link_panels.there_s_no_ix_in_city',{city:cityName(city)})}</p>${S.pops[city]?btn(tr('link_panels.found_your_own_ix_cost_mo',{cost:fmt$(MYIX_COST),mo:fmt$(MYIX_MO)}),'foundIx',{city:c},'pink',S.cash<MYIX_COST):'<p class="note">'+tr('link_panels.build_a_pop_here_first')+'</p>'}`;}
     else if(S.ixp[c]===undefined){h+=`<p class="lead">${tr('link_panels.ix_is_a_shared_switch_one',{ix:esc(ix),list:(()=>{const m=ixMembers(c),big=m.filter(id=>!NET[id].tail),t=m.length-big.length;return (big.map(id=>esc(NET[id].name)).join(', ')||tr('common.nobody_yet'))+(t?trn('link_panels.plus_n_small_network',t):'');})()})}</p>${S.pops[city]?'':REMOTE_WARN}${X?`<p class="note">${esc(X.blurb)} ${X.freeTo!==undefined?tr('link_panels.ports_up_to_port_are_free',{port:PORT[X.freeTo].n}):tr('link_panels.ports_at_p_of_the_usual',{p:Math.round(ixMul(c)*100)})}</p>`:''}${CITY[city].ixCheap?`<p class="note">${tr('link_panels.run_by_a_nonprofit_public_prices')}</p>`:''}${isDk(c)?`<p class="note">${tr('link_panels.run_by_de_kicks_group_no')}</p>`:''}${modeOn('outcast')?`<p class="why">${tr('sold_out.outcast_blocks_public_ix_peering')} ${tr('link_panels.outcast_found_your_own')}</p>`:`<div class="btns">${PORT.map((P2,i)=>btn(isDk(c)?tr('link_panels.port_port_price_on_request',{port:P2.n}):tr('link_panels.port_port_price',{port:P2.n,price:portMo(ixPortMo(c,i))}),'buyIx',{city:c,tier:i},pnVet()?'sm':'',(!isDk(c)&&S.cash<ixPortMo(c,i))||(!!S.pops[city]&&!portOk(city,i))||(!S.pops[city]&&i>1))).join('')}</div>`}`;}
     else{const mine=!!S.myIx[c],u=R.useIx[c]||0,cap=ixCap(c),set=ixSessions(c),xdown=S.ev.ixdown&&S.ev.ixdown[c]>S.day;
       h+=`<div class="kv"><span>${mine?tr('link_panels.your_own_fabric_name',{name:myFab(c).n}):lagName(S.ixp[c],(S.ixn||{})[c])}${xdown?' · <b style="color:var(--bad)">FABRIC DOWN</b>':''}</span><b>${fmtG(u)}</b></div><div class="bar ${barCls(u/cap)}"><i style="width:${u/cap*100}%"></i></div>${prefCtl('ix',c,S.ixPref&&S.ixPref[c])}${S.pops[city]?siteCtl('ix',c,city):''}`;
@@ -36,7 +36,7 @@ function litSplit(l,load,cap){const lit=dfLit(l);if(!lit||!mwG(l))return '';cons
   return kv(tr('link_panels.lit_on_this_fiber'),fmtG(lit))+kv(tr('link_panels.sold_as_managed_waves'),'− '+fmtG(mwG(l)))+kv(tr('link_panels.yours_on_this_fiber'),fmtG(cap))
     +kv(tr('link_panels.used_by_your_traffic'),fmtG(load))+kv(tr('link_panels.left_for_your_traffic'),fmtG(Math.max(0,cap-load)));}
 const optShort=k=>OPT[k].n.split(' ').pop();
-const lkEnds=l=>[l.a,l.b].map(c=>cityOn(c)?btn(esc(CITY[c].name),'popGo',{city:c},'clink'):esc(CITY[c].name)).join(' ⇄ ');
+const lkEnds=l=>[l.a,l.b].map(c=>cityOn(c)?btn(esc(cityName(c)),'popGo',{city:c},'clink'):esc(cityName(c))).join(' ⇄ ');
 function vxcPanel(l){
   const load=R.load[l.id]||0,cap=VXC[l.vt].g,u=load/cap,down=linkDown(l),f=FAB[l.prov];
   let h=`<div class="ph lph"><div><div class="eyebrow">${tr('link_panels.virtual_circuit_name_km_km',{name:esc(f.name),km:l.km.toLocaleString()})}</div><h2>${lkEnds(l)}</h2></div><button class="x" data-act="closePanel" aria-label="${tr('common.close')}">×</button></div><div class="scroll">`;
@@ -57,14 +57,14 @@ function linkTrial(id){const save=S,live=R,hot=UI.hotMap,cache=TE_CACHE;
     const allowed=new Set(Object.keys(S.pops).filter(popUp).concat(remoteCities())),adj={};
     for(const x of S.links)if(!linkDown(x)&&allowed.has(x.a)&&allowed.has(x.b)){(adj[x.a]=adj[x.a]||[]).push(x.b);(adj[x.b]=adj[x.b]||[]).push(x.a);}
     const seen=new Set([l.a]),q=[l.a];for(let i=0;i<q.length;i++)for(const c of adj[q[i]]||[])if(!seen.has(c)){seen.add(c);q.push(c);}
-    const losses=[];for(const c in S.pops){const g=Math.max(0,(before.citySrv[c]||0)-(R.citySrv[c]||0));if(g>.01)losses.push({name:CITY[c].name,g});}
+    const losses=[];for(const c in S.pops){const g=Math.max(0,(before.citySrv[c]||0)-(R.citySrv[c]||0));if(g>.01)losses.push({name:cityName(c),g});}
     for(const b of S.biz)if(BIZ_T[b.type].l2){const g=Math.max(0,(before.l2[b.id]||0)-(R.l2[b.id]||0));if(g>.01)losses.push({name:b.name,g});}
-    const busy=S.links.filter(x=>x.id!==id&&!linkDown(x)&&capOf(x)>0&&(R.load[x.id]||0)/capOf(x)>=.995).map(x=>({name:CITY[x.a].name+' ⇄ '+CITY[x.b].name,g:R.load[x.id]||0,cap:capOf(x)}));
+    const busy=S.links.filter(x=>x.id!==id&&!linkDown(x)&&capOf(x)>0&&(R.load[x.id]||0)/capOf(x)>=.995).map(x=>({name:cityName(x.a)+' ⇄ '+cityName(x.b),g:R.load[x.id]||0,cap:capOf(x)}));
     return {split:!seen.has(l.b),loss:losses.reduce((a,x)=>a+x.g,0),losses,busy,day:S.day};
   }finally{S=save;R=live;UI.hotMap=hot;TE_CACHE=cache;}}
 function linkCheckModal(l){const t=linkTrial(l.id);if(!t)return;
   const title=t.split?tr('link_panels.this_backhoe_wins'):t.loss>.01?tr('link_panels.connected_but_tight'):tr('link_panels.one_backhoe_is_not_enough');
-  openModal(`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2>${tr('common.redundancy_check')}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div><p class="eyebrow">${esc(CITY[l.a].name)} ⇄ ${esc(CITY[l.b].name)} · ${dateStr(t.day)}</p><div class="inc" style="background:${t.split?'#FFE3E3':t.loss>.01?'#FFF6CF':'#EAF7EE'}"><div class="nm">${title}</div><p class="lead">${t.split?tr('link_panels.no_alternate_backbone_path_connects'):t.loss>.01?tr('link_panels.an_alternate_path_exists_but_current'):tr('link_panels.with_current_demand_and_routing_this')}</p><div class="kv"><span>${tr('link_panels.additional_traffic_lost')}</span><b>${fmtG(t.loss)}</b></div></div>${t.losses.length?`<h3>${tr('common.service_affected')}</h3>${t.losses.map(x=>`<div class="kv"><span>${esc(x.name)}</span><b>−${fmtG(x.g)}</b></div>`).join('')}`:''}${t.busy.length?`<h3>${tr('link_panels.full_links_during_the_test')}</h3>${t.busy.slice(0,6).map(x=>`<div class="kv"><span>${esc(x.name)}</span><b>${fmtG(x.g)} / ${fmtG(x.cap)}</b></div>`).join('')}`:''}<p class="note">${tr('link_panels.snapshot_only_one_selected_link')}</p><div class="btns">${btn(tr('common.close'),'closeModal',{},'ghost')}</div>`,'link-check');}
+  openModal(`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2>${tr('common.redundancy_check')}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div><p class="eyebrow">${esc(cityName(l.a))} ⇄ ${esc(cityName(l.b))} · ${dateStr(t.day)}</p><div class="inc" style="background:${t.split?'#FFE3E3':t.loss>.01?'#FFF6CF':'#EAF7EE'}"><div class="nm">${title}</div><p class="lead">${t.split?tr('link_panels.no_alternate_backbone_path_connects'):t.loss>.01?tr('link_panels.an_alternate_path_exists_but_current'):tr('link_panels.with_current_demand_and_routing_this')}</p><div class="kv"><span>${tr('link_panels.additional_traffic_lost')}</span><b>${fmtG(t.loss)}</b></div></div>${t.losses.length?`<h3>${tr('common.service_affected')}</h3>${t.losses.map(x=>`<div class="kv"><span>${esc(x.name)}</span><b>−${fmtG(x.g)}</b></div>`).join('')}`:''}${t.busy.length?`<h3>${tr('link_panels.full_links_during_the_test')}</h3>${t.busy.slice(0,6).map(x=>`<div class="kv"><span>${esc(x.name)}</span><b>${fmtG(x.g)} / ${fmtG(x.cap)}</b></div>`).join('')}`:''}<p class="note">${tr('link_panels.snapshot_only_one_selected_link')}</p><div class="btns">${btn(tr('common.close'),'closeModal',{},'ghost')}</div>`,'link-check');}
 const linkCheckBtn=l=>btn(tr('common.check_redundancy'),'linkCheck',{id:l.id},'ghost sm',linkDown(l),tr('link_panels.what_happens_if_this_link_fails'));
 // Early on (and in puzzles) the check is a section that says what it does; later it is one button.
 function linkCheckControl(l){return pnVet()?`<section><div class="btns" style="margin-top:0">${linkCheckBtn(l)}</div></section>`:`<section><h3>${tr('common.redundancy_check')}</h3><p class="note">${tr('link_panels.what_happens_if_this_link_fails')}</p>${btn(tr('common.check_redundancy'),'linkCheck',{id:l.id},'ghost sm',linkDown(l))}</section>`;}
@@ -81,14 +81,14 @@ function trafficSection(l,noCheck){
   const nets=Object.entries(rec.net).sort((a,b)=>b[1]-a[1]);
   const col=id=>id==='junk'?'#FF4D5E':id==='l2vpn'?'#7B61FF':id==='scrub'?'#22C47A':NET[id].col,nm=id=>id==='junk'?tr('common.ddos_junk'):id==='l2vpn'?tr('common.l2vpn_customers'):id==='scrub'?tr('common.scrubbed_traffic'):NET[id].name;
   const egs=Object.entries(rec.eg).sort((a,b)=>b[1]-a[1]),u=tot/pairLinks(l.a,l.b).filter(x=>!linkDown(x)).reduce((a,x)=>a+capOf(x),0);
-  const hot=()=>{if(u<0.8||!egs.length)return '';const d=R.egDesc[egs[0][0]];return `<p class="why">${tr('link_panels.biggest_feeder_egress_in_city_set',{egress:esc(d.lab),city:CITY[d.city].name})}</p>`;};
+  const hot=()=>{if(u<0.8||!egs.length)return '';const d=R.egDesc[egs[0][0]];return `<p class="why">${tr('link_panels.biggest_feeder_egress_in_city_set',{egress:esc(d.lab),city:cityName(d.city)})}</p>`;};
   return pre+pnSec('traf',T,{sum:`${fmtG(tot)}${nets.length?` · ${esc(nm(nets[0][0]))} ${pct(nets[0][1]/tot)}`:''}`,flags:u>=0.8&&egs.length?[['restrictive',pct(u)]]:[],tot:nets.length,body:m=>{if(m===1)return hot();
   let h=`${n>1?`<p class="note" style="margin-top:0">${tr('link_panels.totals_for_all_n_links_between',{n})}</p>`:''}<div class="stack">${nets.map(([id,v])=>`<i style="width:${v/tot*100}%;background:${col(id)}" title="${esc(nm(id))}"></i>`).join('')}</div>`;
   h+=`<h4 class="sub4">${tr('common.content_from')}</h4>`+nets.slice(0,more?6:3).map(([id,v])=>`<div class="kv"><span><span class="dot" style="background:${col(id)}"></span>${esc(nm(id))}</span><b>${fmtG(v)} · ${pct(v/tot)}</b></div>`).join('');
   h+=pnFold('tr',tr('panel_folds.more_where_it_enters'),()=>'');
-  if(more){h+=`<h4 class="sub4">${tr('link_panels.enters_your_network_at')}</h4>`+egs.slice(0,6).map(([k,v])=>{const d=R.egDesc[k];return `<div class="row"><div class="grow"><div class="nm">${esc(d.lab)}</div><div class="meta">${CITY[d.city].name} · ${fmtG(v)} · ${pct(v/tot)}</div></div>${btn(tr('common.open'),'goEgress',{city:d.city,k:d.k},'ghost sm')}</div>`;}).join('');
+  if(more){h+=`<h4 class="sub4">${tr('link_panels.enters_your_network_at')}</h4>`+egs.slice(0,6).map(([k,v])=>{const d=R.egDesc[k];return `<div class="row"><div class="grow"><div class="nm">${esc(d.lab)}</div><div class="meta">${cityName(d.city)} · ${fmtG(v)} · ${pct(v/tot)}</div></div>${btn(tr('common.open'),'goEgress',{city:d.city,k:d.k},'ghost sm')}</div>`;}).join('');
   const dst=Object.entries(rec.dst).sort((a,b)=>b[1]-a[1]);
-  h+=`<h4 class="sub4">${tr('link_panels.going_to_customers_in')}</h4>`+dst.slice(0,6).map(([c,v])=>`<div class="kv"><span>${CITY[c].name}</span><b>${fmtG(v)} · ${pct(v/tot)}</b></div>`).join('');}
+  h+=`<h4 class="sub4">${tr('link_panels.going_to_customers_in')}</h4>`+dst.slice(0,6).map(([c,v])=>`<div class="kv"><span>${cityName(c)}</span><b>${fmtG(v)} · ${pct(v/tot)}</b></div>`).join('');}
   return h+hot();}});
 }
 // Safari keeps the number field focused through a button tap, and renderPanel() skips a focused field: let go first (#131).
@@ -110,11 +110,24 @@ function metricSection(l){const m=linkMet(l),cm=typeof m==='object'?m:null,cur=c
     const st=!sb?tr('link_panels.a_link_on_standby_carries_traffic'):!busy?tr('link_panels.on_standby_idle_while_the_other'):alone?tr('link_panels.on_standby_but_carrying_the_traffic'):tr('link_panels.on_standby_taking_the_overflow');
     h+=`<h4 class="sub4">${tr('common.standby')}</h4><p class="note">${st}</p><div class="btns">${sb?btn(tr('link_panels.take_it_off_standby'),'setStandby',{id:l.id,on:0},'pink sm'):btn(tr('link_panels.put_this_link_on_standby'),'setStandby',{id:l.id,on:1},'ghost sm')}</div>`;}
   return h;}});}
+function cnFacts(c){
+  const labels=[];
+  if(isCnIgw(c))labels.push(tr('china.igw'));
+  if(landing(c))labels.push(tr('china.cls'));
+  if(['sha','hgh','szx','zhy'].includes(c))labels.push(tr('china.nix'));
+  if(cnPark(CITY[c]))labels.push(tr('china.hub'));
+  return labels.map(l=>`<span class="fact ixf">${l}</span>`).join('');}
+function cnChannelInfo(a,b){
+  return `<p class="lead"><b>${isCnIgw(cnEnd(a,b))?tr('china.public'):tr('china.physical')}</b></p><p class="note">${tr('china.backhaul')}</p>`;}
 function chinaSection(c){const st=S.cnLic?S.cnLic.state:'none',loss=gfwLoss(false,S.ev.gfw>S.day);
   let h=`<section><h3>${tr('link_panels.behind_the_great_firewall')}</h3><p class="lead">${tr('link_panels.mainland_china_plays_by_its_own',{list:CN_BLOCKED.slice(0,4).map(esc).join(', '),pct:pct(loss)})}</p>`;
+  if(isCnIgw(c)){const list=CN_IGW[c].map(id=>esc(NET[id].name)).join(' · ');
+    h+=`<p class="note">${isCnIgwExclusive(c)?tr('china.exclusive',{list}):tr('china.licensed',{list})}</p>`;}
+  else if(CN_CLS.includes(c)||landing(c)||S.pops[c])h+=`<p class="note">${tr('china.backhaul')}</p>`;
+  if(R.cnNoIgw?.[c])h+=`<p class="why">${tr('china.disconnected')}</p>`;
   if(st==='none')h+=`<p class="lead">${modeOn('autarky')?tr('link_panels.autarky_china_pops'):tr('link_panels.foreign_networks_run_pops_here')}</p>${btn(tr('link_panels.apply_for_a_license_price_mo_n_days',{price:fmt$(CN_LIC),mo:fmt$(CN_JV_MO),n:leadDays(CN_LIC_DAYS)}),'applyCn',{},'pink',S.cash<CN_LIC)}`;
   else if(st==='pending')h+=`<p class="note">${tr('link_panels.license_paperwork_in_progress_n_days',{n:Math.max(0,S.cnLic.ready-S.day)})}</p>`;
-  else h+=`<p class="note">${tr('link_panels.your_joint_venture_holds_an')}</p>`;
+  else h+=`<p class="note">${S.cnLic.native?tr('china.native'):tr('link_panels.your_joint_venture_holds_an')}</p>`;
   if(R.gfwCross>0.5)h+=`<div class="kv"><span>${tr('link_panels.your_traffic_crossing_the_border')}</span><b>${fmtG(R.gfwCross)}</b></div><div class="kv"><span>${tr('link_panels.lost_on_the_way')}</span><b style="color:var(--bad)">${fmtG(R.gfwLost)}</b></div>`;
   return h+`</section>`;}
 function subUpgradePanel(l){return `<h4 class="sub4">${tr('common.submarine_transmission')}</h4>${pnNote('opt',`<p class="note">${tr('common.better_terminals_and_optical_tuning')}</p>`)}`+subUps(l).map(k=>{const U=SUB_UPGRADES[k];
@@ -143,7 +156,7 @@ function layPanel(l){const d=S.day,st=layStart(l),q=layQuote(l),km=Math.round(la
 const dfLowLatRows=l=>{if(!l.straight&&!l.hc)return '';const ms=o=>linkLat({...l,...o}),f=v=>tr('link_panels.saves_ms_one_way',{ms:v<10?v.toFixed(2):v.toFixed(1)});
   return (l.straight?`<div class="kv"><span>${tr('link_panels.straight_build')}</span><b>${f(ms({straight:false})-ms({}))}</b></div>`:'')+(l.hc?`<div class="kv"><span>${tr('link_panels.hollow_core_fiber')}</span><b>${f(ms({hc:false})-ms({}))}</b></div>`:'');};
 function dfPanel(l){
-  const load=R.load[l.id]||0,cap=dfCap(l),u=cap?load/cap:0,bld=l.ready>S.day,A=CITY[l.a].name,B=CITY[l.b].name,inc=S.inc.find(i=>i.ref===l.id||cutHits(l,i.ref)),ah=linkAmps(l),amps=ah.n,sysD=DF_SYS[l.sys];
+  const load=R.load[l.id]||0,cap=dfCap(l),u=cap?load/cap:0,bld=l.ready>S.day,A=cityName(l.a),B=cityName(l.b),inc=S.inc.find(i=>i.ref===l.id||cutHits(l,i.ref)),ah=linkAmps(l),amps=ah.n,sysD=DF_SYS[l.sys];
   // Past the early game the latency is in the header, next to the length, instead of a row of its own.
   const v=pnVet(),rw=optRw(),lat=tr('common.ms_ms_one_way',{ms:linkLat(l).toFixed(1)});
   let h=`<div class="ph lph"><div><div class="eyebrow">${tr('link_panels.dark_fiber_kind_km_km',{kind:l.own?tr('link_panels.your_own_build'):tr('common.leased_iru'),km:l.km.toLocaleString()})}${v?` · ${linkLat(l).toFixed(1)} ms`:''}</div><h2>${lkEnds(l)}</h2></div><button class="x" data-act="closePanel" aria-label="${tr('common.close')}">×</button></div><div class="scroll">`;
@@ -210,7 +223,7 @@ function dfPanel(l){
 const offerWarn=o=>hsOfferNote(o)+(reachSolo()<0.99&&!BIZ_T[o.type].l2?`<div class="why">${tr('link_panels.they_need_the_full_internet_your',{pct:pct(reachSolo())})}</div>`:'')+(o.type==='scrub'&&!hasScrub()?`<div class="why">${tr('link_panels.needs_your_own_scrubbing_center')}</div>`:'');
 function offersHere(c){
   const os=S.offers.filter(o=>bCities(o).includes(c));if(!os.length)return '';
-  return `<section><h3>${tr('common.offers_here')}</h3>${os.map(o=>{const sky=pieOfferWhy(o);return `<div class="row${o.id===UI.offerAt?' on':''}"><div class="grow"><div class="nm">${esc(o.name)}</div><div class="meta">${esc(BIZ_T[o.type].l)}${o.city2?` ${CITY[o.city].name} ⇄ ${CITY[o.city2].name}`:''} · ${bTerms(o)} · ${tr('ui.n_d_left',{n:o.exp-S.day})}</div>${spotWhy(o)}${offerWarn(o)}${bRisk(o)}${reqList(o)}${reqFixHtml(o)}${bHas(o)?'':`<div class="why">${tr('link_panels.needs_a_pop_in_cities_too',{cities:bCities(o).filter(x=>!S.pops[x]).map(x=>CITY[x].name).join(', ')})}</div>`}${sky}</div>${bHas(o)&&!rvMust(o)?btn(tr('common.accept'),'accept',{id:o.id},sky?'ghost sm':'green sm'):''}${btn(tr('common.no'),'decline',{id:o.id},'ghost sm')}</div>`;}).join('')}</section>`;
+  return `<section><h3>${tr('common.offers_here')}</h3>${os.map(o=>{const sky=pieOfferWhy(o);return `<div class="row${o.id===UI.offerAt?' on':''}"><div class="grow"><div class="nm">${esc(o.name)}</div><div class="meta">${esc(BIZ_T[o.type].l)}${o.city2?` ${cityName(o.city)} ⇄ ${cityName(o.city2)}`:''} · ${bTerms(o)} · ${tr('ui.n_d_left',{n:o.exp-S.day})}</div>${spotWhy(o)}${offerWarn(o)}${bRisk(o)}${reqList(o)}${reqFixHtml(o)}${bHas(o)?'':`<div class="why">${tr('link_panels.needs_a_pop_in_cities_too',{cities:bCities(o).filter(x=>!S.pops[x]).map(x=>cityName(x)).join(', ')})}</div>`}${sky}</div>${bHas(o)&&!rvMust(o)?btn(tr('common.accept'),'accept',{id:o.id},sky?'ghost sm':'green sm'):''}${btn(tr('common.no'),'decline',{id:o.id},'ghost sm')}</div>`;}).join('')}</section>`;
 }
 function linkPanel(id){pnState();
   const l=S.links.find(x=>x.id===id);if(!l){UI.sel=null;return '';}
@@ -223,7 +236,7 @@ function linkPanel(id){pnState();
   if(cut)h+=`<section><h3 style="color:var(--bad)">${tr('common.cut_2e50')}</h3><p class="lead">${inc?esc(inc.msg):''} ${inc&&shipSea(inc)?'':tr('link_panels.back_in_n_days',{n:l.cut-S.day})}</p>${shipNote(inc)}${inc&&inc.cost?btn(`${esc(inc.fix||tr('common.rush_repair'))} ${fmt$(inc.cost)}`,'fixInc',{id:inc.id},'red',S.cash<inc.cost):''}</section>`;
   h+=borderSection(l);
   h+=`<section><h3>${tr('common.capacity')}</h3><div class="kv"><span>${tr('link_panels.name_wave',{name:LT[l.tier].n})}</span><b>${fmtG(load)} / ${fmtG(cap)}</b></div><div class="bar ${barCls(u)}"><i style="width:${Math.min(100,u*100)}%"></i></div>${routeTotal(l)}
-  <div class="kv"><span>${tr('common.latency')}</span><b>${tr('common.ms_ms_one_way',{ms:linkLat(l).toFixed(1)})}</b></div>${l.cable?`<div class="kv"><span>${tr('common.cable_system')}</span><b>${esc(CAB[l.cable].name)}</b></div>${cabViaNote(l.cable,l.a,l.b)}`:''}${l.border?`<div class="kv"><span>${tr('link_panels.china_border_crossing')}</span><b>${(x=>l.premium?tr('link_panels.premium_about_pct_loss',x):tr('link_panels.regular_about_pct_loss',x))({pct:Math.round(gfwLoss(l.premium,S.ev.gfw>S.day)*100)})}</b></div>`:''}
+  <div class="kv"><span>${tr('common.latency')}</span><b>${tr('common.ms_ms_one_way',{ms:linkLat(l).toFixed(1)})}</b></div>${l.cable?`<div class="kv"><span>${tr('common.cable_system')}</span><b>${esc(CAB[l.cable].name)}</b></div>${cabViaNote(l.cable,l.a,l.b)}`:''}${l.border?`${cnChannelInfo(l.a,l.b)}<div class="kv"><span>${tr('link_panels.china_border_crossing')}</span><b>${(x=>l.premium?tr('link_panels.premium_about_pct_loss',x):tr('link_panels.regular_about_pct_loss',x))({pct:Math.round(gfwLoss(l.premium,S.ev.gfw>S.day)*100)})}</b></div>`:''}
   ${fw?`<div class="kv"><span>${tr('fedplay.wave_from',{net:esc(fw.name)})}</span><b>${tr('common.price_mo',{price:fmt$(fw.terms.monthly)})}</b></div>`:`<div class="kv"><span>${tr('common.wave_lease')}</span><b>${tr('common.price_mo',{price:fmt$(l.mo)})}</b></div>`}${u>=0.9?cktFull(l)?`<p class="note">${tr('link_panels.full_with_circuits_route_has_room')}</p>`:`<p class="why">${tr('link_panels.congested_upgrade_it_or_add_a')}</p>`:''}
   <div class="btns">${fw||modeOn('autarky')?'':LT.map((T,i)=>{const d=Math.round(waveMo(l.km,l.sub,i)*(l.mult||1)),sw=subWaveWhy(i,l.km,l.sub),so=i>l.tier&&!sw&&soldOut(l.a,l.b,i,l.cable),ok=waveOk(l.a,l.b,i);return i>l.tier&&waveShown(i)?btn(`${T.n} <small>${sw?tr('common.too_far_for_this_cable'):so?tr('link_modal.sold_out_for_n_days',{n:Math.max(1,so.until-S.day)}):ok?tr('common.price_mo',{price:fmt$(d)}):tr('link_panels.needs_what',{what:esc(waveNeed(i))})}</small>`,'upLink',{id:l.id,tier:i},'sm',S.cash<d||!ok||!!sw||!!so):'';}).join('')}${l.sub&&(subMaxTier(l.km)<LT.length-1||waveCar(l.tier,l.km)<waveCar(l.tier))?`<p class="note">${tr('common.km_km_of_cable_carries_at',{km:Math.round(l.km).toLocaleString(),g:fmtCap(subCarrier(l.km))})}${l.tier>subMaxTier(l.km)?' '+tr('link_panels.your_wave_was_sold_before_the'):''}</p>`:''}</div></section>
   <section><h3>${tr('common.redundancy')}</h3><p class="lead">${mates.length?trn('link_panels.shares_a_trench_with_n_other',mates.length):sib.length?tr('link_panels.runs_on_its_own_route_a'):tr('link_panels.this_is_the_only_link_between')}</p>
@@ -255,17 +268,17 @@ function offTransitHint(id,city){const n=NET[id],out=modeOn('outcast'),has=x=>ix
   // Wholesale: a customer buys rather than peers; a network your policy refuses gets no session, so no route server either.
   const rf=txRefuses(id);if(rf&&txCust(id))return tr('sold_out.they_buy_transit_from_you');
   const ixc=Object.keys(S.pops).flatMap(ixIdsIn).filter(has),here=city&&ixIdsIn(city).find(has)||null,pick1=here||ixc.find(x=>S.ixp[x]!==undefined)||ixc[0];
-  if(n.pol==='open'&&!out&&!rf){if(pick1)return here||ixNamesCity(pick1)?tr('link_panels.open_peer_join_the_route_server',{ix:ixName(pick1)}):tr('link_panels.open_peer_join_the_route_server_01a1',{ix:ixName(pick1),city:CITY[ixCity(pick1)].name});const x=nearestSpot(id);return x?tr('link_panels.open_peer_but_not_on_any',{city:CITY[x.c].name}):tr('link_panels.open_peer_but_not_on_any_bfbb');}
+  if(n.pol==='open'&&!out&&!rf){if(pick1)return here||ixNamesCity(pick1)?tr('link_panels.open_peer_join_the_route_server',{ix:ixName(pick1)}):tr('link_panels.open_peer_join_the_route_server_01a1',{ix:ixName(pick1),city:CITY[ixCity(pick1)].name});const x=nearestSpot(id);return x?tr('link_panels.open_peer_but_not_on_any',{city:cityName(x.c)}):tr('link_panels.open_peer_but_not_on_any_bfbb');}
   if(n.pol==='paid')return paidFree(n)?tr('link_panels.peers_with_you_for_free_over'):n.freeLv?tr('link_panels.paid_peering_only_a_pni_costs',{price:fmt$(n.paidFee),n:n.freeLv}):tr('link_panels.paid_peering_only_a_pni_costs_921d',{price:fmt$(n.paidFee)});
   const pniC=Object.keys(S.pops).filter(c=>n.pops.includes(c));const ixOk=pick1?peerOk(id,'ix',pick1):null,pOk=pniC.length?peerOk(id,'pni',pniC.includes(city)?city:pniC[0]):null;
   if(pOk&&pOk.ok)return tr('link_panels.ready_for_a_pni_in_city',{city:CITY[pniC.includes(city)?city:pniC[0]].name});
   if(ixOk&&ixOk.ok)return tr('link_panels.will_peer_at_ix_request_a',{ix:ixName(pick1)});
   if(ixOk)return `${ixName(pick1)}: ${ixOk.why}`;
-  if(pniC.length)return tr('link_panels.pni_in_city_why',{city:CITY[pniC[0]].name,why:pOk.why});{const x=out?meetSpots(id).find(s=>s.pni&&!S.pops[s.c]):nearestSpot(id);return x?tr('link_panels.not_in_your_cities_yet_nearest',{city:CITY[x.c].name}):tr('link_panels.not_present_in_any_of_your');}}
+  if(pniC.length)return tr('link_panels.pni_in_city_why',{city:CITY[pniC[0]].name,why:pOk.why});{const x=out?meetSpots(id).find(s=>s.pni&&!S.pops[s.c]):nearestSpot(id);return x?tr('link_panels.not_in_your_cities_yet_nearest',{city:cityName(x.c)}):tr('link_panels.not_present_in_any_of_your');}}
 function transitTop(ids,k=5){const m={};for(const id of ids)for(const [n,v] of Object.entries(R.tNet[id]||{}))m[n]=(m[n]||0)+v;return Object.entries(m).filter(([,v])=>v>0.01).sort((a,b)=>b[1]-a[1]).slice(0,k);}
 // The broker: what is listed and how the route's market looks, or the buttons to list some (#203).
 function brListHtml(l,fc){if(osEnd(l))return `<p class="note">${osNoSale(l)}</p>`;const L=l.list,free=cmRoomSpec(l),pf=l.own&&pairFree(l)&&!(L&&L.p),cut=Math.round((1-cmCut())*100),go=`<div class="btns">${btn(tr('market.open'),'marketOpen',{k:edgeKey(l)},'ghost sm')}</div>`;
-  const mk=`<div class="kv"><span>${tr('broker.market',{a:CITY[l.a].name,b:CITY[l.b].name})}</span><b>${trn('broker.n_waves',free)}</b></div>`;
+  const mk=`<div class="kv"><span>${tr('broker.market',{a:cityName(l.a),b:cityName(l.b)})}</span><b>${trn('broker.n_waves',free)}</b></div>`;
   if(L)return mk+`<div class="row"><div class="grow"><div class="nm">${tr('broker.listed_title')}</div><div class="meta">${[L.w?trn('broker.n_waves_left',L.w):'',...CM_W.map(p=>L[CM_L[p]]?trn('market.n_g_left',L[CM_L[p]],{g:fmtCap(CM_G[p])}):''),L.p?trn('broker.n_pairs_left',L.p):''].filter(Boolean).join(' · ')} · ${tr('market.how',{n:cut})}</div></div>${btn(tr('broker.unlist'),'unlistFiber',{id:l.id},'ghost sm')}</div>`+
     (fc-L.w>=1?`<div class="btns">${btn(tr('broker.list_more',{n:Math.min(4,fc-L.w)}),'listFiber',{id:l.id,w:Math.min(4,fc-L.w)},'ghost sm')}${btn(tr('market.open'),'marketOpen',{k:edgeKey(l)},'ghost sm')}</div>`:go);
   if(fc<1&&!pf)return mk+`<p class="note">${tr('link_panels.nothing_spare_to_sell_on_this')}</p>`+go;
@@ -277,4 +290,4 @@ function brListHtml(l,fc){if(osEnd(l))return `<p class="note">${osNoSale(l)}</p>
 const sibUse=x=>{const c=capOf(x),ld=(R.load&&R.load[x.id])||0,d=linkDown(x),u=c?ld/c:0;return `<div class="meta">${tr('dashboard.used_of',{used:fmtG(ld),cap:fmtG(c)})}${d?'':' · '+pct(u)}</div><div class="bar ${d?'bad':barCls(u)}"><i style="width:${d?100:Math.min(100,u*100)}%"></i></div>`;};
 function routeTotal(l){const k=edgeKey(l),ls=pairLinks(l.a,l.b).filter(x=>x.kind!=='vxc').concat(lpOn()?lpIx().rt.filter(x=>edgeKey(x)===k):[]).filter(x=>!linkDown(x));if(ls.length<2)return '';
   let ld=0,cp=0;for(const x of ls){ld+=(R.load&&R.load[x.id])||0;cp+=capOf(x);}const u=cp?ld/cp:0;
-  return `<div class="kv" style="margin-top:6px"><span>${trn('link_panels.route_total',ls.length,{a:CITY[l.a].name,b:CITY[l.b].name})}</span><b>${fmtG(ld)} / ${fmtG(cp)}</b></div><div class="bar ${barCls(u)}"><i style="width:${Math.min(100,u*100)}%"></i></div>`;}
+  return `<div class="kv" style="margin-top:6px"><span>${trn('link_panels.route_total',ls.length,{a:cityName(l.a),b:cityName(l.b)})}</span><b>${fmtG(ld)} / ${fmtG(cp)}</b></div><div class="bar ${barCls(u)}"><i style="width:${Math.min(100,u*100)}%"></i></div>`;}

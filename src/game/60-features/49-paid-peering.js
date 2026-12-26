@@ -27,7 +27,7 @@ function txReach(n){const r=S.tx.pp.r;if(r===2)return true;if(r===1)return txNet
 const txPpAsked=n=>!!n&&!n.fed&&n.pol!=='paid'&&!txCust(n.id)&&!(S.tx.ovr[n.id]&&S.tx.ovr[n.id].k==='peer');
 // An exchange of yours the network could join: myIxCands()'s rule (in its city or region, never a Tier 1), room on the fabric.
 const txIxDoor=n=>Object.keys(S.myIx).find(x=>{const m=S.myIx[x],c=ixCity(x);
-  return n.type!=='t1'&&!m.members.includes(n.id)&&m.members.length<myFab(x).max&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg));})||null;
+  return !m.members.includes(n.id)&&m.members.length<myFab(x).max&&myIxReach(n,c);})||null;
 // The terms it would get: one never asked to pay gets cost shared where you charge; "join my exchange" without one it
 // could join is cost shared.
 function txPniT(n){const t=S.tx.pp.pni;if((t==='paid'||t==='ix')&&!txPpAsked(n))return 'share';return t==='ix'&&!txIxDoor(n)?'share':t;}
