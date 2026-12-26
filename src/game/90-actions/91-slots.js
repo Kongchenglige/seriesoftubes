@@ -14,7 +14,7 @@ Object.assign(ACT,{
    openModal(`<h2 style="font-size:26px">${tr('slots.delete_name',{name:esc(e.name||tr('common.unnamed_network'))})}</h2><p class="tagline">${tr('game_and_settings.name_and_everything_it_owns_will',{name:esc(e.name||tr('common.unnamed_network'))})}</p>${slotBusy(id)?`<p class="note" style="color:var(--bad)">${tr('slots.it_is_open_in_another_window')}</p>`:''}<div class="btns">${btn(tr('slots.delete_forever'),'slotDelGo',{id,back},'red big')}${btn(tr('slots.keep_it'),back==='space'?'slotSpace':'slotBack',{},'ghost big')}</div>`);},
  slotDelGo:({id,back})=>{if(!slotIdx().some(e=>e.id===id))return;
    if(id===UI.slot){ACT.newgame();return;}
-   slotDrop(id);try{BC&&BC.postMessage({t:'gone',id});}catch(e){}sfx('click');
+   rewindDrop(id);slotDrop(id);try{BC&&BC.postMessage({t:'gone',id});}catch(e){}sfx('click');
    if(back==='space')openModal(slotSpaceHtml());else showTitle();},
  slotSpace:()=>openModal(slotSpaceHtml()),
  // The other window cannot be brought forward from here; it says hello when the player gets there.

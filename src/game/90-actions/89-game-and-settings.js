@@ -26,7 +26,7 @@ Object.assign(ACT,{
  pickStart:({city})=>{if(!homeOk(city))return;UI.startCity=city;const s=$('homeSel');if(s)s.value=city;const w=$('homeWhat');if(w)w.innerHTML=homeWhat();},
  pickHome:({v})=>{if(v)ACT.pickStart({city:v});else ACT.pickStart({city:'fra'});},
  // Delete this window's network and go back to the title (the other networks stay).
- newgame:()=>{if(pzOn())pzLeave();const id=UI.slot;if(id){slotDrop(id);slotFree(id);}gameClear();showTitle();},
+ newgame:()=>{if(pzOn())pzLeave();if(UI.loseRewind&&UI.loseRewind.id){rewindDrop(UI.loseRewind.id);UI.loseRewind=null;}const id=UI.slot;if(id){rewindDrop(id);slotDrop(id);slotFree(id);}gameClear();showTitle();},
  keepPlaying:()=>{closeModal();},
  exportSave:()=>exportSave(),
  importPick:()=>{let f=$('importIn');if(!f){f=document.createElement('input');f.type='file';f.accept='.json,.txt,application/json,text/plain';f.id='importIn';f.hidden=true;document.body.appendChild(f);f.addEventListener('change',()=>{importFile(f.files[0]);f.value='';});}f.click();},
