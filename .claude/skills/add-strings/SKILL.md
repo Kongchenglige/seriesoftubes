@@ -94,6 +94,19 @@ engineers say them (피어링, 트랜짓, 다크 파이버, 백본, 라우터, �
 months are 1월…12월. Avoid 당신. Peering policies are 개방형 / 선별형 / 폐쇄형 / 제한형 / 유료형. A name before a particle
 can end in a vowel or not, so prefer forms that work for both (이(가), 씨:, 의).
 
+## Simplified Chinese style
+
+Natural, concise Simplified Chinese as BGP/ISP network engineers actually speak. Never add parenthetical English
+glosses (`中文 (English)`). Keep Transit, IP Transit, IX, PNI, NOC, RPKI, Flowspec, Tier 1/2, RouteScript syntax,
+`$100k`, `100G`/`1.6T`, and pun brand names in Latin. Core terms: `节点` (POP), `对等互联`/`对等` (peering),
+`路由服务器`/`RS` (route server), `端口聚合`/`聚合端口` (LAG/member), `波道` (wave), `暗光纤` (dark fiber), `纤芯对`
+(fiber pair), `管沟`/`同沟共缆`/`独立管沟` (trench/same trench/diverse route — avoid `异路由` on physical cables),
+`同城多机房` (metro diversity), `客户锥` (customer cone), `家宽用户`/`家宽` (eyeballs), `企业专线` (enterprise DIA),
+`云交换`/`虚拟电路` (NNI fabric/VXC), `路由黑洞`/`自动黑洞` (RTBH/auto-RTBH), `RPKI 无效` (RPKI invalid), `95 计费`
+(95th percentile). Peering policy tags: `开放` / `选择性` / `限制性` / `封闭` / `付费`. Pie in the Sky uses the
+`太空大饼` / `大饼` / `卫星锅` / `饼皮层` baking pun. Keep top-bar and tab-bar labels short for 360 px phones
+(`现金 · 银行`, `1月`…`12月`).
+
 ## Japanese and Korean: fitting and safety
 
 Kanji, kana and hangul are about twice as wide as Latin letters, so a short label has half the characters: check

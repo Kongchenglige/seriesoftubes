@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The project follows
 
 ## [Unreleased]
 
+- Series of Tubes now speaks Simplified Chinese.
+
 ## [5.20.0] — 2026-12-26
 
 - Customer levels now go up to 32. What the sixteen new ones ask of your network is for you to find out.
