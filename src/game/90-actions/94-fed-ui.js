@@ -7,7 +7,7 @@ Object.assign(ACT,{
  fuOpen:({v='home',id,key,back}={})=>{if(!['home','join','move','quit','opkey','boards','filters','glass','server','net','report'].includes(v))return;
    const was=UI.fu&&UI.fu.v;if(!UI.fu)UI.fu={};if(v!==was)FU.msg=null;if(v==='boards'&&was!=='filters')FU.facets=null;
    UI.fu.v=v;if(id!==undefined)UI.fu.id=id;if(key!==undefined)UI.fu.key=key;UI.fu.back=back||null;if(v==='server'&&id!==undefined)FU.chain=null;
-   fuRender();fuLoad();if(v==='join')fedCatalogLoad().catch(()=>false);},
+   fuRender();fuLoad();if(v==='join'||v==='glass'||v==='home')fedCatalogLoad().catch(()=>false);},
  fuClose:()=>{UI.fu=null;FU.msg=null;if(UI.setOpen){if(!S||!UI.started)showTitle();else ACT.settings();return;}if(!S||!UI.started)showTitle();else closeModal();},
  fuJoin:async({url}={})=>{if(FU.busy)return;const r=await fuDo(fedJoin(url).then(code=>code?{error:code}:{ok:true}));
    if(r&&r.ok){if(UI.fedInvite===url)UI.fedInvite=null;const s=fuSrvOf(url);FU.msg={html:tr('fedui.joined_server',{server:s?esc(s.name):esc(url)})};UI.fu.v='home';track('fed_join');fuDot();fuLoad();return;}
