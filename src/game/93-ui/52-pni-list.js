@@ -30,7 +30,7 @@ function pniListHtml(c,rows){const f=UI.pniF||'all',az=UI.pniSort==='az',open=UI
   const keep=r=>f==='all'||(f==='t'&&(r.s==='t'||r.s==='none'))||(f==='worth'&&r.v&&r.v.worth)||(f==='pni'&&(r.pn||r.s==='else'));
   const val=r=>r.v?r.v.val:-Infinity;
   rows.sort((a,b)=>az?a.n.name.localeCompare(b.n.name):(b.v&&b.v.worth)-(a.v&&a.v.worth)||val(b)-val(a)||a.n.name.localeCompare(b.n.name));
-  let h=`<div class="btns pnif">${[['all',tr('pni_list.f_all')],['t',tr('pni_list.f_transit')],['worth',tr('pni_list.f_worth')],['pni',tr('pni_list.f_pni')]].map(([k,l])=>btn(l,'pniFilter',{f:k},f===k?'sm':'ghost sm')).join('')}${btn(az?tr('pni_list.sort_az'):tr('pni_list.sort_worth'),'pniSort',{},'ghost sm')}</div>${pnNote('pni',`<p class="note">${tr('pni_list.worth_rule')}</p>`)}`;
+  let h=`<div class="btns pnif">${[['all',tr('pni_list.f_all')],['t',tr('pni_list.f_transit')],['worth',tr('pni_list.f_worth')],['pni',tr('pni_list.f_pni')]].map(([k,l])=>btn(l,'pniFilter',{f:k},f===k?'sm':'ghost sm')).join('')}${btn(az?tr('pni_list.sort_az'):tr('pni_list.sort_worth'),'pniSort',{},'ghost sm')}${btn((S.pniPref?'✓ ':'')+tr('pni_list.auto_prefer'),'pniAutoPref',{},S.pniPref?'pink sm':'ghost sm')}</div>${pnNote('pni',`<p class="note">${tr('pni_list.worth_rule')}</p>`)}`;
   const shown=rows.filter(keep);if(!shown.length)return h+`<p class="empty">${tr('pni_list.nothing_matches')}</p>`;
   // The PNIs you have come first, busiest on top, one short row each once there are several; then the networks you
   // could ask, by type. A group opens by itself when something in it is worth ordering (early on: can be ordered at all).

@@ -68,6 +68,7 @@ function settingsHtml(){const seg=(lab,act,cur,opts,note)=>`<div class="setline"
   ${S&&rvOn()?seg(tr('settings.show_rival_networks'),'prefSet',cur('rvNet'),onoff('rvNet'),tr('settings.rival_networks_note')):''}
   ${sec(tr('common.notifications'))}${ncHtml(seg)}
   ${seg(tr('settings.warn_when_a_customer_gets_unhappy'),'prefSet',cur('warnUnhappy'),onoff('warnUnhappy'),tr('settings.an_early_heads_up_below_60'))}
+  ${S&&UI.started?seg(tr('pni_list.auto_prefer'),'pniAutoPref',S.pniPref?'1':'0',[['1',tr('common.on')],['0',tr('common.off')]],tr('pni_list.auto_prefer_note')):''}
   ${fuSettingsRow()}
   ${sec(tr('settings.data_and_saves'))}<div class="setline"><div class="setl"><span>🔒 ${tr('fedui.privacy')}</span></div>${btn(tr('privacy.what_the_game_keeps'),'privacy',{from:'settings'},'ghost sm')}</div>${installRow()}
   ${sec(tr('settings.advanced'))}

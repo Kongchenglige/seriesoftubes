@@ -219,12 +219,12 @@ async function fedDepeerDrift(s){const P=s.fedp,f=s.fed;if(!P||!f||P.pol!=='sele
 // Exits for running deals, added to compute()'s list. Peering at an exchange joins that exchange's sessions instead.
 function fedExits(E){const f=S.fed;if(!f||!f.deals.length)return;const lk=S.ev.leak&&S.ev.leak.until>S.day?S.ev.leak.net:null;
   // An edge node hosted for a Hyperscaler is a rank-0 exit, like an embedded cache (89-fedplay-hyper.js).
-  for(const x of fedDealExits())E.push(x.k==='t'?mkEx('t',x.id,x.city,x.cap,3,'normal',x.lab,n=>n!==lk,null,x.net):x.k==='c'?mkEx('c',x.id,x.city,x.cap,0,'normal',x.lab,n=>n===x.net,[x.net]):mkEx('p',x.id,x.city,x.cap,2,'normal',x.lab,n=>x.set.has(n),[...x.set],x.net));}
+  for(const x of fedDealExits())E.push(x.k==='t'?mkEx('t',x.id,x.city,x.cap,3,'normal',x.lab,n=>n!==lk,null,x.net):x.k==='c'?mkEx('c',x.id,x.city,x.cap,0,'normal',x.lab,n=>n===x.net,[x.net]):mkEx('p',x.id,x.city,x.cap,2,x.pni&&S.pniPref?'high':'normal',x.lab,n=>x.set.has(n),[...x.set],x.net));}
 // The same exits as plain descriptions: {k ('t' transit, 'p' private), id, city, cap (Gbps), lab, net (the player), set (reached)}.
 function fedDealExits(){const out=[],f=S.fed;if(!f)return out;
   for(const d of f.deals){if(!d.on)continue;const n=fedNetOf(d.key);if(!n||n.fst==='dark')continue;const T=d.terms,id=n.id,one=new Set([id]),k='fed:'+d.id;
-    if(d.deal==='peering'&&T.via==='pni'){for(const c of T.at)if(popUp(c))out.push({k:'p',id:k+':'+c,city:c,cap:FEDP_PNI_G,lab:labOf(N_('common.pni_with_net'),'net',n.name),net:id,set:one});}
-    else if(d.deal==='pni'){if(popUp(T.at))out.push({k:'p',id:k,city:T.at,cap:T.mbps/1000,lab:labOf(N_('common.pni_with_net'),'net',n.name),net:id,set:one});}
+    if(d.deal==='peering'&&T.via==='pni'){for(const c of T.at)if(popUp(c))out.push({k:'p',pni:1,id:k+':'+c,city:c,cap:FEDP_PNI_G,lab:labOf(N_('common.pni_with_net'),'net',n.name),net:id,set:one});}
+    else if(d.deal==='pni'){if(popUp(T.at))out.push({k:'p',pni:1,id:k,city:T.at,cap:T.mbps/1000,lab:labOf(N_('common.pni_with_net'),'net',n.name),net:id,set:one});}
     else if(d.deal==='transit'){for(const c of T.at)if(popUp(c))out.push(d.role==='buy'?{k:'t',id:k+':'+c,city:c,cap:Math.max(1,T.mbps/1000*2),lab:labOf(N_('common.net_transit'),'net',n.name),net:id,set:null}
       :{k:'p',id:k+':'+c,city:c,cap:Math.max(1,T.mbps/1000*2),lab:labOf(N_('fedplay.ex_customer'),'net',n.name),net:id,set:one});}
     /* A port on a player's exchange (a co-founder's comes with its share) reaches the founder, the open players there
@@ -240,7 +240,7 @@ function fedIxSes(c,set){const f=S.fed;if(!f)return;for(const d of f.deals)if(d.
 function fedTrExits(net,out){if(!S.fed)return;const lk=S.ev.leak&&S.ev.leak.until>S.day?S.ev.leak.net:null;
   for(const x of fedDealExits()){if(x.k==='c'){if(x.net===net)out.push({k:'c',rank:0,city:x.city,pref:'normal',lab:x.lab,used:R.useCache[x.id]||0,cap:x.cap});}
     else if(x.k==='t'){if(net!==lk)out.push({k:'t',rank:3,city:x.city,pref:'normal',carry:false,lab:x.lab,tnet:x.net,used:R.useT[x.id]||0,cap:x.cap});}
-    else if(x.set.has(net))out.push({k:'p',rank:2,via:x.net===net?null:x.net,city:x.city,pref:'normal',lab:x.lab,used:R.usePni[x.id]||0,cap:x.cap});}}
+    else if(x.set.has(net))out.push({k:'p',rank:2,via:x.net===net?null:x.net,city:x.city,pref:x.pni&&S.pniPref?'high':'normal',lab:x.lab,used:R.usePni[x.id]||0,cap:x.cap});}}
 // Where a network is, for the traceroute's far end: a player network's own POPs.
 const trPops=N=>N.fpops&&N.fpops.length?N.fpops:N.pops;
 
