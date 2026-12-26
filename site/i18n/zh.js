@@ -876,7 +876,7 @@
 "chaos_monkey.one_day":"1 天",
 "chaos_monkey.outlasted":"<b>🐒 你扛住了混沌猴的折腾！</b><br>历经 {n} 次破坏，无一客户察觉。容灾奖金：{cash}。它下次来会更狠，奖金也更高。",
 "chaos_monkey.rank":"等级",
-"chaos_monkey.rank_1":"调皮",
+"chaos_monkey.rank_1":"捣蛋鬼",
 "chaos_monkey.rank_2":"狡黠",
 "chaos_monkey.rank_3":"老辣",
 "chaos_monkey.rank_4":"恶魔级",
