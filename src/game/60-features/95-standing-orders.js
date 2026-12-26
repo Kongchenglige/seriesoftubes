@@ -20,6 +20,7 @@ const OPS_AHEAD=1.1,opsIs=id=>!!S&&!!S.ops&&S.ops.intern===id,opsAhead=()=>OPS_W
 const OPS=[
  {k:'transit',i:'📈',pop:1,cap:50000,t:N_('ops.o_transit'),d:N_('ops.o_transit_d'),p:{x:{d:1.5,v:[1.25,1.5,2,3],l:N_('ops.p_x'),f:v=>v+'×'},prov:{d:'cheap',ok:v=>v==='cheap'||v==='have'||(isNet(v)&&!!NET[v].price),l:N_('ops.p_prov')}}},
  {k:'ports',i:'🔌',pop:1,cap:50000,t:N_('ops.o_ports'),d:N_('ops.o_ports_d'),p:{x:{d:1.5,v:[1.25,1.5,2,3],l:N_('ops.p_x'),f:v=>v+'×'}}},
+ {k:'vxcup',i:'🔗',pop:1,cap:50000,t:N_('ops.o_vxcup'),d:N_('ops.o_vxcup_d'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},add:{d:true,v:[true,false],l:N_('ops.p_vxc_add'),f:v=>v?tr('common.on'):tr('common.off')}}},
  {k:'routers',i:'🧠',pop:1,cap:250000,t:N_('ops.o_routers'),d:N_('ops.o_routers_desc'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},how:{d:'auto',v:['auto','add','swap'],l:N_('ops.p_how'),f:v=>tr({auto:N_('ops.how_auto'),add:N_('ops.how_add'),swap:N_('ops.how_swap')}[v])},
    // A model to standardize on: every POP on a smaller one is swapped to it, busiest first, within the budget.
    model:{d:'next',ok:v=>v==='next'||(Number.isInteger(v)&&!!RG[v]),l:N_('ops.p_model'),f:v=>v==='next'?tr('ops.model_next'):RG[v].n}}},
@@ -55,12 +56,12 @@ const OPSK=Object.fromEntries(OPS.map(o=>[o.k,o])),OPS_POP=OPS.filter(o=>o.pop).
 // Pie orders move to the pie staff once one is hired (99-pie-staff.js); the landing rights order only they run.
 const opsTeam=k=>!!OPSK[k].team&&optxOn(),opsPst=k=>!!OPSK[k].pst&&pstOn(),opsMine=k=>!OPSK[k].only&&!opsTeam(k)&&!opsPst(k);
 // Orders that belong to another charter, a disabled feature due to challenge modes, or a part of the game not reached yet neither show nor run (d.show).
-const opsModeOff=k=>(k==='waveup'||k==='hswave')&&modeOn('autarky')||k==='repair'&&modeOn('perseverance');
+const opsModeOff=k=>(k==='waveup'||k==='hswave'||k==='vxcup')&&modeOn('autarky')||k==='repair'&&modeOn('perseverance');
 const opsUse=k=>{const d=OPSK[k];return !opsModeOff(k)&&(!d.show||d.show());};
 const opsCtl=k=>own(OPSK,k)&&!opsModeOff(k)&&(opsTeam(k)||opsPst(k)?true:opsMine(k)&&opsHired());
 const OPS_TPL=['bb','transit','ix','kit'];
 // What the shift log can say. One line per day: "{name} did this, that and the other."
-const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze'),tpb:N_('ops.l_tpb'),tpc:N_('ops.l_tpc'),tpput:N_('ops.l_tpput'),tpcash:N_('ops.l_tpcash')};
+const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),vxcup:N_('ops.l_vxcup'),nniup:N_('ops.l_nniup'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze'),tpb:N_('ops.l_tpb'),tpc:N_('ops.l_tpc'),tpput:N_('ops.l_tpput'),tpcash:N_('ops.l_tpcash')};
 // Fat fingers: rare, visible, harmless. Only the LAG one costs anything, and only a little.
 const OPS_FF=[N_('ops.ff_desc'),N_('ops.ff_hostname'),N_('ops.ff_typo'),N_('ops.ff_lag'),N_('ops.ff_ping')];
 const OPS_FF_RATE={oncall:1/150,bgp:1/60};
@@ -150,11 +151,12 @@ function opsMoNow(){let m=cachesMo();
   if(realEco())m+=txBill(S.transit);else for(const t of S.transit)m+=transitMo(t,0);
   for(const p of S.pni){const q=p.up||p,N=NET[p.net],v=(q.g1?Math.round(PORT[0].pni/2):PORT[q.tier].pni)*(q.n||1)+(N.pol==='paid'&&!paidFree(N)?N.paidFee:0);m+=p.sh&&txOn()?Math.round(v*(1-p.sh)):v;}
   for(const c in S.ixp)if(!S.myIx[c])m+=ixPortMo(c,S.ixp[c])*((S.ixn||{})[c]||1);
+  for(const x of S.nni||[])m+=nniMo(x);
   return m;}
 const opsFFLine=e=>tr('ops.ff_line',{name:tr(INTERNS[e.i].s),what:tr(OPS_FF[e.f],{city:CITY[e.c].name})});
 // Mute what a click would show (toasts, sounds, floaters, the full redraw) and keep the player's selection.
-function opsQuiet(fn){const a=after,t=toast,s=sfx,f=floater,sel=UI.sel,cf=UI.confirm,tab=UI.tab;after=()=>{};toast=()=>{};sfx=()=>{};floater=()=>{};
-  try{return fn();}finally{after=a;toast=t;sfx=s;floater=f;UI.confirm=cf;UI.tab=tab;UI.sel=sel&&(sel.type!=='link'||S.links.some(l=>l.id===sel.id))&&(sel.type!=='city'||isCity(sel.id))?sel:null;}}
+function opsQuiet(fn){const a=after,t=toast,s=sfx,f=floater,cm=closeModal,sel=UI.sel,cf=UI.confirm,tab=UI.tab;after=()=>{};toast=()=>{};sfx=()=>{};floater=()=>{};closeModal=()=>{};
+  try{return fn();}finally{after=a;toast=t;sfx=s;floater=f;closeModal=cm;UI.confirm=cf;UI.tab=tab;UI.sel=sel&&(sel.type!=='link'||S.links.some(l=>l.id===sel.id))&&(sel.type!=='city'||isCity(sel.id))?sel:null;}}
 // One shift's bookkeeping: what got done, and whether a job had to wait for next month's budget.
 // dirty: a job changed the network, so R (loads, routing) is out of date until the next compute().
 // up/mo: what this shift paid up front and added to the monthly bill.
@@ -259,6 +261,72 @@ const OPS_RUN={
      const lag=o.lag(),wantLag=o.n()<2&&o.rt>1,ups=wantLag&&lag?null:o.ups(),fit=ups&&(ups.find(u=>u.cap>=N*o.use)||ups.at(-1)),job=wantLag?lag||fit:fit||lag,was=o.sig();
      if(!job||!X.can('ports',job.cost)||!X.pay('ports',()=>{job.go();return o.sig()!==was;})){KV.rv=null;KV.pu.clear();break;}
      KV.rv=null;KV.pu.clear();X.did('ports',o.at+' '+job.w);yield;}},
+ // Virtual circuits (VXCs) on cloud fabrics: step hot circuits up to 50G or 100G (growing fabric NNI ports to fit),
+ // and optionally add parallel 100G circuits on pure-VXC POP-to-POP routes once all existing circuits are at 100G.
+ *vxcup(X){if(modeOn('autarky'))return;
+   const at=opsP('vxcup','at')/100,add=opsP('vxcup','add'),top=VXC.length-1,VXC_PAR_MAX=8;
+   const glass=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey));
+   const okPop=c=>!S.pops[c]||(opsHere('vxcup',c)&&!homeCut(c));
+   const nniPlan=(c,prov,need)=>{if(!S.pops[c])return {ok:true,cost:0,mo:0};
+     const pt=nniPort(c,prov);if(!pt)return {ok:false};
+     if(nniCap(pt)+1e-9>=need)return {ok:true,cost:0,mo:0};
+     if(!opsHere('vxcup',c)||homeCut(c))return {ok:false};
+     let t=pt.tier,n=pt.n||1,used=portsUsed(c),max=portsMax(c),cost=0,mo=0;
+     for(let step=0;step<8&&lagCap(NNI[t].g,n)+1e-9<need;step++){
+       let up=-1;
+       for(let k=t+1;k<NNI.length;k++)if(portOk(c,k)&&used+(PORT_SLOT(k)-PORT_SLOT(t))*n<=max+1e-9){up=k;if(lagCap(NNI[k].g,n)+1e-9>=need)break;}
+       if(up>=0){used+=(PORT_SLOT(up)-PORT_SLOT(t))*n;cost+=NNI[up].mo*n;mo+=(NNI[up].mo-NNI[t].mo)*n;t=up;}
+       else if(n<LAG_MAX&&portOk(c,t)&&used+PORT_SLOT(t)<=max+1e-9){used+=PORT_SLOT(t);cost+=NNI[t].mo;mo+=NNI[t].mo;n++;}
+       else return {ok:false};}
+     return lagCap(NNI[t].g,n)+1e-9>=need?{ok:true,cost,mo}:{ok:false};};
+   function* nniGrow(c,prov,need){if(!S.pops[c])return true;
+     const pt=nniPort(c,prov);if(!pt)return false;
+     for(let step=0;step<8&&nniCap(pt)+1e-9<need;step++){
+       const t0=pt.tier,n=pt.n||1,room=portsMax(c)-portsUsed(c)+1e-9;
+       let up=-1;
+       for(let k=t0+1;k<NNI.length;k++)if(portOk(c,k)&&(PORT_SLOT(k)-PORT_SLOT(t0))*n<=room){up=k;if(lagCap(NNI[k].g,n)+1e-9>=need)break;}
+       if(up>=0){const cost=NNI[up].mo*n,dmo=(NNI[up].mo-NNI[t0].mo)*n;
+         if(!X.can('vxcup',cost,dmo)||!X.pay('vxcup',()=>{ACT.buyNni({city:c,prov,tier:up});return pt.tier===up;}))return false;
+         X.did('nniup',c+' '+NNI[t0].n+'→'+NNI[up].n);yield;}
+       else if(n<LAG_MAX&&portOk(c,t0)&&PORT_SLOT(t0)<=room){const cost=NNI[t0].mo;
+         if(!X.can('vxcup',cost,cost)||!X.pay('vxcup',()=>{ACT.lagNni({city:c,prov,d:1});return (pt.n||1)>n;}))return false;
+         X.did('nniup',c+' +1×'+NNI[t0].n);yield;}
+       else return false;}
+     return nniCap(pt)+1e-9>=need;}
+   // 1. Step hot VXCs up (10G → 50G → 100G), hottest first, expanding NNI ports at POP endpoints to fit.
+   const hotVxc=[];
+   for(const l of S.links){if(l.kind!=='vxc'||linkDown(l)||l.vt>=top||glass.has(edgeKey(l))||!okPop(l.a)||!okPop(l.b))continue;
+     const cap=capOf(l),load=((R.load&&R.load[l.id])||0)*opsAhead();if(!(cap>0)||load<cap*at)continue;
+     hotVxc.push({l,u:load/cap});}
+   for(const {l} of hotVxc.sort((a,b)=>b.u-a.u)){
+     const t0=l.vt,t=t0+1;if(!VXC[t])continue;
+     const extra=VXC[t].g-VXC[t0].g,nm=vxcMo(l.km,l.sub,t),dmo=nm-(l.mo||0);
+     const na=nniUsed(l.a,l.prov)+extra,nb=nniUsed(l.b,l.prov)+extra;
+     const pa=nniPlan(l.a,l.prov,na),pb=nniPlan(l.b,l.prov,nb);
+     if(!pa.ok||!pb.ok||!X.can('vxcup',pa.cost+pb.cost+nm,pa.mo+pb.mo+dmo))continue;
+     if(pa.cost>0&&!(yield* nniGrow(l.a,l.prov,na)))continue;
+     if(pb.cost>0&&!(yield* nniGrow(l.b,l.prov,nb)))continue;
+     if(X.pay('vxcup',()=>{ACT.upVxc({id:l.id,t});return l.vt===t;})){X.did('vxcup',l.a+'|'+l.b+' '+VXC[t0].n+'→'+VXC[t].n);yield;}}
+   // 2. When all VXCs on a pure-VXC POP-to-POP route are already 100G and still hot, optionally add a parallel 100G VXC.
+   if(!add)return;
+   const byEdge=new Map();
+   for(const l of S.links){const k=edgeKey(l);(byEdge.get(k)||byEdge.set(k,[]).get(k)).push(l);}
+   const hotPar=[];
+   for(const [k,ls] of byEdge){if(glass.has(k)||ls.some(l=>l.kind!=='vxc')||ls.length>=VXC_PAR_MAX)continue;
+     const live=ls.filter(l=>!linkDown(l));if(!live.length||live.some(l=>l.vt<top))continue;
+     const a=live[0].a,b=live[0].b;if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||!okPop(a)||!okPop(b))continue;
+     const cap=live.reduce((s,l)=>s+capOf(l),0),load=live.reduce((s,l)=>s+((R.load&&R.load[l.id])||0),0)*opsAhead();
+     if(!(cap>0)||load<cap*at)continue;
+     const prov=live.map(l=>l.prov).find(p=>nniPort(a,p)&&nniPort(b,p)&&!(S.ev.fab&&S.ev.fab[p]>S.day));
+     if(prov)hotPar.push({a,b,prov,u:load/cap});}
+   for(const {a,b,prov} of hotPar.sort((x,y)=>y.u-x.u)){
+     const extra=VXC[top].g,nm=vxcMo(linkKm(a,b),isSub(a,b),top);
+     const na=nniUsed(a,prov)+extra,nb=nniUsed(b,prov)+extra;
+     const pa=nniPlan(a,prov,na),pb=nniPlan(b,prov,nb);
+     if(!pa.ok||!pb.ok||!X.can('vxcup',pa.cost+pb.cost+nm,pa.mo+pb.mo+nm))continue;
+     if(pa.cost>0&&!(yield* nniGrow(a,prov,na)))continue;
+     if(pb.cost>0&&!(yield* nniGrow(b,prov,nb)))continue;
+     if(X.pay('vxcup',()=>{const n0=S.links.length;ACT.buyVxc({a,b,prov,t:top});return S.links.length>n0;})){X.did('vxcup',a+'|'+b+' +'+VXC[top].n);yield;}}},
  // The optics orders add up what is sold on each fiber once per run (fiberUse(), #533), not once per fiber: optics never
  // change what is sold, and ACT.setChCount() still checks for itself.
  *optics(X){const at=opsP('optics','at')/100,big=opsP('optics','pick')==='big',fresh=opsP('optics','fresh'),gpd=(o,l)=>optG(o,l)/optCost(o),fu=fiberUse();
@@ -433,7 +501,7 @@ function promiseCheck(){let dg=null,ti=null,lg=null;const dv=new Map(),ld=new Ma
 // The links between each pair of cities, VXCs left out.
 function opsPairs(){const by=new Map();for(const l of S.links)if(l.kind!=='vxc'){const k=edgeKey(l);(by.get(k)||by.set(k,[]).get(k)).push(l);}return by;}
 const opsDecomWaits=()=>[...opsPairs().values()].some(ls=>ls.length>1&&ls.some(l=>l.kind==='wave'));
-const OPS_ORDER=['repair','routers','transit','ports','fabric','optup','pair','optmod','optics','waveup','caches','ix','pni','decom'];
+const OPS_ORDER=['repair','routers','transit','ports','vxcup','fabric','optup','pair','optmod','optics','waveup','caches','ix','pni','decom'];
 // The shift: once per game day from dayTick, after outages and events have had their turn.
 // One shift. Like a day (dayRun()), it is a generator: each yield is a compute() it needs, answered by the route worker
 // in play, so the shift never routes on the page. opsDay() runs it in one go.
