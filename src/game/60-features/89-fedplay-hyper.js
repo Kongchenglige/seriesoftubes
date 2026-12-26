@@ -104,8 +104,8 @@ function hsfRampDay(){const f=S.fed;if(!f||hyper())return;
 /* ---------- the deals: exits, requests, the other side's checks ---------- */
 // Exits a running deal gives (fedDealExits): the host's node (rank 0), the on-ramp port on both sides.
 function hsfExit(d,n,out,k,one){const T=d.terms;
-  if(d.deal==='edge'){if(d.role==='sell')out.push({k:'c',id:k,city:T.at,cap:T.nodes*HSF_EDGE_G,lab:labOf(N_('hyper_fed.ex_edge'),'net',n.name),net:n.id,set:one});}
-  else out.push({k:'p',id:k,city:T.at,cap:T.mbps/1000,lab:labOf(d.role==='buy'?N_('hyper_fed.ex_ramp'):N_('hyper_fed.ex_ramp_sold'),'net',n.name),net:n.id,set:one});}
+  if(d.deal==='edge'){if(d.role==='sell')out.push({k:'c',id:k,city:T.at,cap:T.nodes*HSF_EDGE_G,lab:labOf(N_('hyper_fed.ex_edge'),'net',netName(n)),net:n.id,set:one});}
+  else out.push({k:'p',id:k,city:T.at,cap:T.mbps/1000,lab:labOf(d.role==='buy'?N_('hyper_fed.ex_ramp'):N_('hyper_fed.ex_ramp_sold'),'net',netName(n)),net:n.id,set:one});}
 // The host's game: networks whose static share may leave at an edge node it hosts (compute()): NET id -> share. Null: none.
 function hsfEdgeNets(){let M=null;for(const d of S.fed.deals){if(!d.on||d.deal!=='edge'||d.role!=='sell'||!popUp(d.terms.at))continue;const n=fedNetOf(d.key);if(!n||n.fst==='dark')continue;(M||(M=new Map())).set(n.id,HS_EDGE);}return M;}
 // Edge nodes already placed (or asked for) with host key at city c.
@@ -135,7 +135,7 @@ function hsfTheirMiss(s,b,from){const T=b.terms,P=fedP(s),miss=[];
 const hsfNpcHosts=c=>{const I=CITY[c]&&ccInfo(CITY[c].cc);return I?I.nets.filter(([j])=>!NETS[j].fed).sort((a,b)=>b[1]-a[1]||(NETS[a[0]].id<NETS[b[0]].id?-1:1)).slice(0,3).map(([j,w])=>[NETS[j].id,w]):[];};
 const hsfNpcN=(c,net)=>S.hs.ne.filter(x=>x.c===c&&x.net===net).length;
 // A day (CX_DAY): computer-run nodes switch on; on-ramp customers call.
-function hsfDay(d){for(const x of S.hs.ne)if(x.ready===d&&NET[x.net])toast(tr('hyper_fed.npc_live',{net:esc(NET[x.net].name),city:esc(CITY[x.c].name)}),'good',[],{a:'city',v:x.c});}
+function hsfDay(d){for(const x of S.hs.ne)if(x.ready===d&&NET[x.net])toast(tr('hyper_fed.npc_live',{net:esc(netName(x.net)),city:esc(CITY[x.c].name)}),'good',[],{a:'city',v:x.c});}
 CX_NEW.push(o=>{o.ne=[];});
 // Saves: every computer-run node a real city and a computer-run home ISP of its country, at most the cap each.
 CX_SAN.push((h0,o)=>{o.ne=[];const L=Array.isArray(h0.ne)?h0.ne:[];
@@ -198,7 +198,7 @@ function hsfEdgeBody(c){const H=S.hs,cc=CITY[c].cc;let h=`<p class="lead">${tr('
     // All the partner edge nodes there can be (HSF_NE_MAX): say so, and no Add button works until one goes.
     const full=H.ne.length>=HSF_NE_MAX;if(full&&hsfNpcHosts(c).length)h+=`<p class="meta">${tr('hyper_fed.ne_max',{n:HSF_NE_MAX})}</p>`;
     for(const [net,w] of hsfNpcHosts(c)){const N=NET[net],n=hsfNpcN(c,net),wait=H.ne.filter(x=>x.c===c&&x.net===net&&x.ready>S.day).length,g=fe['npc:'+c+'|'+net]||0;
-      h+=`<div class="row"><div class="grow"><div class="nm">${esc(N.name)}</div><div class="meta">${tr('hyper_fed.npc_meta',{p:pct(w),price:fmt$(HSF_NPC_MO),n:leadDays(HSF_NPC_DAYS)})}</div>${n?`<div class="meta">${trn('hyper_fed.n_nodes',n)}${wait?' · '+trn('hyper_fed.n_coming',wait):''}${g>0?' · '+tr('hyper_fed.serving',{g:fmtG(g)}):''}</div>`:''}</div>
+      h+=`<div class="row"><div class="grow"><div class="nm">${esc(netName(N))}</div><div class="meta">${tr('hyper_fed.npc_meta',{p:pct(w),price:fmt$(HSF_NPC_MO),n:leadDays(HSF_NPC_DAYS)})}</div>${n?`<div class="meta">${trn('hyper_fed.n_nodes',n)}${wait?' · '+trn('hyper_fed.n_coming',wait):''}${g>0?' · '+tr('hyper_fed.serving',{g:fmtG(g)}):''}</div>`:''}</div>
         <div class="btns">${n<HSF_NPC_CAP?btn(tr('hyper_fed.add_node'),'hsfNpcEdge',{city:c,net},'sm',S.cash<HSF_NPC_MO||full):''}${n?btn(tr('hyper_fed.remove_node'),'hsfNpcEdgeOff',{city:c,net},'ghost sm'):''}</div></div>`;}
     if(o&&o.nd>0)h+=`<p class="meta">✅ ${tr('hyper_fed.nodes_serve',{g:fmtG(o.nd)})}</p>`;
   return h;}

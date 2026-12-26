@@ -81,6 +81,44 @@ test('indexed routing matches the simple allocation loop across network changes'
 });
 
 
+// Two 10G gateway spurs off the same 400G crossing. Each walk visits Shenzhen twice, in both directions.
+// The capacity accounting visits each link and router once, while latency includes the return trip.
+test('indexed and reference routing agree on gateway detours and latency tiers in both directions', () => {
+  const { ev, dom, errors } = load();
+  try {
+    ev(`ACT.start({});S.day=500;S.pops={};S.links=[];S.biz=[];S.pni=[];S.caches=[];S.ixp={};
+      S.te={on:true,script:''};S.core={lv:2,run:2,legacy:true};
+      for(const c of ['ctu','szx','hkg','gzh','nng'])S.pops[c]={routers:2,rgen:RG_TOP,down:0};
+      for(const [id,a,b,tier,km] of [['inland','ctu','szx',2,1400],['border','szx','hkg',2,40],
+          ['main','szx','gzh',0,90],['backup','szx','nng',0,575]])
+        S.links.push({id,a,b,kind:'wave',tier,km,cut:0,mo:100});`);
+    reference(ev);
+    const check = (main, backup) => {
+      ev('window.priorR=JSON.stringify(R);referenceCompute();window.expectedR=JSON.stringify(R);R=JSON.parse(priorR);compute()');
+      assert.deepEqual(JSON.parse(ev('JSON.stringify(R)')), JSON.parse(ev('expectedR')));
+      for (const [key, expected] of Object.entries({
+        'load.main': main, 'load.backup': backup, 'nodeLoad.gzh': main, 'nodeLoad.nng': backup,
+        'load.border': main + backup, 'nodeLoad.szx': main + backup, gfwCross: main + backup, teMoved: backup,
+      })) {
+        const actual = ev(`R.${key}||0`);
+        assert.ok(Math.abs(actual - expected) < 1e-6, `${key}: expected ${expected}, got ${actual}`);
+      }
+    };
+    for (const [src, dst, net] of [['ctu','hkg','cog'], ['hkg','ctu','ctc']]) {
+      ev(`S.transit=[{id:'up',city:'${dst}',net:'${net}',tier:2}];S.pops.${dst}.bb=null;
+        S.pops.${src}.bb={d:100};S.te.script='';`);
+      check(10, 10);
+      ev(`S.pops.${src}.bb.d=9;S.te.script='spill at 80% within 10 ms'`);
+      check(8, 1);
+      check(8, 1); // use the cached exit orders, but today's paths and residual capacities
+      ev("S.te.script='spill at 80% within 5 ms'");
+      check(9, 0); // the backup spur adds 3.15 ms each way, so the full walk misses the budget
+      assert.ok(ev(`Math.abs(R.latFar.${src}.ms-2*(linkLat(S.links[0])+linkLat(S.links[1])+2*linkLat(S.links[2])))<1e-6`));
+    }
+    assert.deepEqual(errors, []);
+  } finally { dom.window.close(); }
+});
+
 // Islands: POPs no backbone joins. Exit lists are split per island (a flow only scans exits it can reach),
 // and must route exactly like the full scan, also when a cut splits an island or joins two.
 test('indexed routing matches the simple allocation loop on a network of islands', () => {

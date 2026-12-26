@@ -111,12 +111,12 @@ function myIxMonth(n,d){const id=n.id;if(merged(id))return;const X=Object.keys(S
   // network the monthly driver visits (txCands(), txCandOf()) joins only through txChoose(): one decider.
   if(txCandOf(n)||txAskOf(id)||S.offers.some(o=>o.net===id)||X.some(x=>S.myIx[x].j&&S.myIx[x].j[id]===d))return;const o=txIxBest(n,L);if(o&&txIxIn(o,id))myIxJoin(n,o.x,d);}
 function myIxJoin(n,x,d){const M=S.myIx[x],id=n.id;txIxLoss(x,id,d);M.members.push(id);(M.j||(M.j={}))[id]=d;if(M.lv)delete M.lv[id];myIxBust();
-  ntc('peer',tr('own_ix_market.joined',{net:esc(n.name),ix:esc(M.name),price:fmt$(myIxBills(x).v[id]||0)}),'good',[{l:tr('common.show_me'),act:'focusCity',args:{city:ixCity(x)}}]);}
+  ntc('peer',tr('own_ix_market.joined',{net:esc(netName(n)),ix:esc(M.name),price:fmt$(myIxBills(x).v[id]||0)}),'good',[{l:tr('common.show_me'),act:'focusCity',args:{city:ixCity(x)}}]);}
 /* A member leaves, saying why: nothing it does not meet elsewhere, the DE-KICKS bill (at the list price it would have
    stayed), or too dear. Its leaving day is kept a year (a quick return is no loss for the public exchange). */
 function myIxLeave(n,x,o,d){const M=S.myIx[x],id=n.id,P=S.tx.pp;M.members=M.members.filter(y=>y!==id);if(M.j){delete M.j[id];if(!M.members.length)delete M.j;}(M.lv||(M.lv={}))[id]=d;myIxBust();
   const list=Math.round(TX_IXL[P.mf]*txIxPort(ixCity(x),txIxG(n,x))[2]),why=!(o.V>0)?'none':P.ms==='dk'&&!txIxGo({g:(o.V-list)/o.pb},id)?'dk':'dear',
-    v={net:esc(n.name),ix:esc(M.name),price:fmt$(o.bill)};
+    v={net:esc(netName(n)),ix:esc(M.name),price:fmt$(o.bill)};
   toast(why==='none'?tr('own_ix_market.left_none',v):why==='dk'?tr('own_ix_market.left_dk',v):tr('own_ix_market.left_dear',v),'warn',[{l:tr('common.show_me'),act:'focusCity',args:{city:ixCity(x)}}]);}
 
 /* ---------- DE-KICKS style: harmonisation and add-ons by hash; back to the list drops them ---------- */

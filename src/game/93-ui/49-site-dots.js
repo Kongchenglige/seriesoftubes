@@ -20,9 +20,9 @@ function siteCtl(k,id,c){const p=S.pops[c];if(!p||!p.site2)return '';const {v,n}
   return `<div class="seg site"><span class="meta">${tr('common.site')}</span>${siteDots(k,id,c)}${n===1?btn(tr('site_plan.split_it'),'siteSet',{k,id,s:siteTwo(v,p)},'ghost sm'):''}</div><div class="meta sdn">${names.join(' + ')}${n===0?' · '+tr('site_plan.switch_each',{price:fmt$(Math.round(myFab(id).mo/2))}):''}</div>`;}
 // Everything plugged in at a POP, in the order of the list: {k, id, nm, n, v}, a CDN's boxes as one (k 'c').
 function siteUplinks(c){const L=[];
-  for(const t of S.transit)if(t.city===c)L.push({k:'t',id:t.id,nm:tr('common.net_transit',{net:NET[t.net].name})});
+  for(const t of S.transit)if(t.city===c)L.push({k:'t',id:t.id,nm:tr('common.net_transit',{net:netName(t.net)})});
   for(const x of ixIdsIn(c))if(S.ixp[x]!==undefined)L.push({k:'ix',id:x,nm:S.myIx[x]?tr('city_panel.ix_switch',{ix:ixName(x)}):tr('common.port_port',{port:ixName(x)})});
-  for(const p of S.pni)if(p.city===c)L.push({k:'p',id:p.id,nm:'PNI '+NET[p.net].name});
+  for(const p of S.pni)if(p.city===c)L.push({k:'p',id:p.id,nm:'PNI '+netName(p.net)});
   for(const x of L)Object.assign(x,siteState(x.k,x.id));
   const by=new Map();for(const b of cachesAt(c))by.set(b.net,siteIn((by.get(b.net)||'')+(b.site||'a'),S.pops[c]));
   for(const [net,v] of by)L.push({k:'c',id:net,nm:NET[net].cache.name,v,n:0});return L;}

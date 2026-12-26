@@ -93,9 +93,9 @@ function qxWatts(){let kw=0;for(const c in S.pops){const p=S.pops[c],m=RG[p.rgen
 // Every port you pay for at the edge, and how full it is today.
 // A port in an outage (a transit port down, an exchange with a loop in it) is not judged that day. Names only for the window.
 function qxPorts(named){const L=[],ixd=S.ev&&S.ev.ixdown||{},add=(nm,c,cap,g)=>{if(cap>0)L.push({nm:named?nm():'',c,cap,g,u:g/cap});};
-  for(const t of S.transit)if(!(t.down>S.day))add(()=>tr('hot_ports_and_rank.net_transit_lag',{net:NET[t.net].name,lag:lagName(t.tier,t.n)}),t.city,lagCap(PORT[t.tier].g,t.n),R.useT[t.id]||0);
+  for(const t of S.transit)if(!(t.down>S.day))add(()=>tr('hot_ports_and_rank.net_transit_lag',{net:netName(t.net),lag:lagName(t.tier,t.n)}),t.city,lagCap(PORT[t.tier].g,t.n),R.useT[t.id]||0);
   for(const c in S.ixp)if(!(ixd[c]>S.day))add(()=>tr('common.port_port',{port:ixName(c)}),ixCity(c),ixCap(c),R.useIx[c]||0);
-  for(const p of S.pni)if(pniOn(p))add(()=>tr('common.pni_with_net',{net:NET[p.net].name}),p.city,lagCap(pniG(p),p.n),R.usePni[p.id]||0);
+  for(const p of S.pni)if(pniOn(p))add(()=>tr('common.pni_with_net',{net:netName(p.net)}),p.city,lagCap(pniG(p),p.n),R.usePni[p.id]||0);
   return L;}
 const qxPortOut=x=>x.u>QX_PORT_HI;
 const qxPortUse=L=>{let g=0,c=0;for(const x of L){g+=x.g;c+=x.cap;}return c>0?g/c:0;};

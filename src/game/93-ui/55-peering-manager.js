@@ -18,7 +18,7 @@ function pmRows(){const ixs=Object.keys(S.ixp).filter(isIx),ses={},mem={};
     // The long tail only where it meets you: three hundred small networks you never see are no use here.
     if(n.tail&&!up&&!ready.length&&!why)continue;
     out.push({n,ix,ready,pni:pni[n.id]||0,deal,up,why,g:((R.netEg[n.id]||{}).t)||0});}
-  return out.sort((a,b)=>b.g-a.g||netShare(b.n.id)-netShare(a.n.id)||a.n.name.localeCompare(b.n.name));}
+  return out.sort((a,b)=>b.g-a.g||netShare(b.n.id)-netShare(a.n.id)||netName(a.n).localeCompare(netName(b.n)));}
 const pmIn=(r,f)=>f==='up'?r.up:f==='ready'?r.ready.length>0:f==='no'?!r.up&&!r.ready.length:f==='fed'?!!r.n.fed:true;
 function pmRow(r){const n=r.n,on=c=>S.pops[c],bits=[];
   if(r.ix.length)bits.push(trn('pm.n_ix',r.ix.length));if(r.pni)bits.push(trn('pm.n_pni',r.pni));if(r.deal)bits.push(tr('pm.deal'));
@@ -26,7 +26,7 @@ function pmRow(r){const n=r.n,on=c=>S.pops[c],bits=[];
   const st=bits.length?esc(bits.join(' · ')):r.why?esc(r.why):n.fed?tr('fedplay.by_request'):tr('pm.no_ix');
   const sv=r.g>=0.05?fedTransitSaved(r.g):0,g=r.g>=0.05?`<div class="meta">${sv>=1?tr('pm.over_transit',{g:fmtG(r.g),cash:fmt$(sv)}):tr('pm.over_transit_g',{g:fmtG(r.g)})}</div>`:'';
   const b=(r.ready.length?btn(tr('pm.request'),'pmReq',{id:n.id},'pink sm'):'')+(n.fed?btn(tr('fedplay.d_peering'),'fpNet',{key:n.fed},'sm'):n.pops.some(on)?btn(tr('pm.pni'),'pniAllOpen',{net:n.id},'ghost sm',false,tr('pni_all.peer_on_all_pops')):'');
-  return `<div class="row pmr"><div class="grow"><div class="nm">${n.fed?fedBot(n):''}${esc(n.name)} <span class="meta">AS${n.asn}</span> <span class="tag ${n.fed?n.fpol:n.pol}">${npolL(n.fed?n.fpol:n.pol)}</span></div><div class="${!bits.length&&r.why?'why':'meta'}">${st}</div>${g}</div>${b}</div>`;}
+  return `<div class="row pmr"><div class="grow"><div class="nm">${n.fed?fedBot(n):''}${esc(netName(n))} <span class="meta">AS${n.asn}</span> <span class="tag ${n.fed?n.fpol:n.pol}">${npolL(n.fed?n.fpol:n.pol)}</span></div><div class="${!bits.length&&r.why?'why':'meta'}">${st}</div>${g}</div>${b}</div>`;}
 /* Exchanges worth joining (at most PM_IX): exchanges in your POP cities you have no port on, by what their members that
    would peer with you today send over transit, less the port. The port is the smallest that carries it, as the panel sells. */
 const PM_IX=3;
@@ -38,7 +38,7 @@ function pmIxWorth(rows){if(modeOn('outcast'))return [];const by=new Map(rows.ma
     const mo=ixPortMo(x,t),saved=fedTransitSaved(g);out.push({x,c,ids,g,t,mo,net:saved-mo});}
   return out.sort((a,b)=>b.net-a.net||b.g-a.g).slice(0,PM_IX);}
 function pmIxHtml(rows){const l=pmIxWorth(rows);if(!l.length)return '';
-  return `<section><h3>${tr('pm.ix_worth')}</h3><p class="meta">${tr('pm.ix_worth_note')}</p>`+l.map(q=>{const who=q.ids.slice().sort((a,b)=>(R.netEg[b]||{t:0}).t-(R.netEg[a]||{t:0}).t).slice(0,3).map(id=>esc(NET[id].name)).join(', ')+(q.ids.length>3?' …':'');
+  return `<section><h3>${tr('pm.ix_worth')}</h3><p class="meta">${tr('pm.ix_worth_note')}</p>`+l.map(q=>{const who=q.ids.slice().sort((a,b)=>(R.netEg[b]||{t:0}).t-(R.netEg[a]||{t:0}).t).slice(0,3).map(id=>esc(netName(id))).join(', ')+(q.ids.length>3?' …':'');
     return `<div class="row pmx"><div class="grow"><div class="nm">${esc(ixName(q.x))} <span class="meta">${esc(CITY[q.c].name)}</span></div><div class="meta">${trn('pm.ix_reaches',q.ids.length,{list:who,g:fmtG(q.g)})}</div><div class="${q.net>=0?'meta':'why'}">${(q.net+q.mo>=1?tr('pm.ix_money',{saved:fmt$(q.net+q.mo),port:PORT[q.t].n,price:portMo(q.mo)}):tr('pm.ix_port',{port:PORT[q.t].n,price:portMo(q.mo)}))}</div></div>${btn(tr('pm.ix_join',{port:PORT[q.t].n}),'pmJoin',{x:q.x,tier:q.t},q.net>=0?'pink sm':'sm',S.cash<q.mo)}${btn(tr('common.open'),'pmIxGo',{city:q.c},'ghost sm')}</div>`;}).join('')+`</section>`;}
 // The bulk buttons on top (they used to be in Utilities), each exchange's counts and refusals at the end.
 function pmBulkHtml(rows){const n=rows.reduce((v,r)=>v+r.requests.length,0),rs=utilityRouteServers().length;
@@ -47,7 +47,7 @@ function pmBulkHtml(rows){const n=rows.reduce((v,r)=>v+r.requests.length,0),rs=u
     ${!rsPol()?`<p class="why">${tr('link_panels.off_while_your_peering_policy_is',{pol:tr(PPOL_N[ppol()])})}</p>${btn(tr('common.peering_policy'),'leftTab',{t:'nets'},'ghost sm')}`:''}</section>`;}
 function pmByIxHtml(rows){if(!rows.length)return '';
   return `<section><h3>${tr('utilities.ix_peering')}</h3>${rows.map(r=>`<details><summary>${esc(ixName(r.ix))} · ${tr('utilities.peer_counts',{ready:r.requests.length,existing:r.existing,blocked:r.blocked.length})}</summary>
-      ${r.blocked.map(b=>`<p class="meta"><b>${esc(NET[b.id].name)}</b>: ${esc(b.why)}</p>`).join('')}</details>`).join('')}</section>`;}
+      ${r.blocked.map(b=>`<p class="meta"><b>${esc(netName(b.id))}</b>: ${esc(b.why)}</p>`).join('')}</details>`).join('')}</section>`;}
 function peeringModal(message){if(!S)return;const rows=pmRows(),f=PM_F.includes(UI.pmF)&&(UI.pmF!=='fed'||S.fed)?UI.pmF:'all',n=UI.pmN||PM_PAGE;
   const list=rows.filter(r=>pmIn(r,f)),cnt=k=>rows.filter(r=>pmIn(r,k)).length,ux=utilityPeers();
   const L={all:tr('pm.f_all'),up:tr('pm.f_up'),ready:tr('pm.f_ready'),no:tr('pm.f_no'),fed:tr('pm.f_fed')};

@@ -284,7 +284,7 @@ const CN_CLS=['sha','qdo','swa','foc','xmn','hak','szx'];
 const isCnIgw=c=>Object.prototype.hasOwnProperty.call(CN_IGW,c),isCnIgwExclusive=c=>isCnIgw(c)&&CN_IGW[c].length===1;
 const cnGateOk=(a,b)=>cnCity(a)===cnCity(b)||cablesOk(a,b).length>0||(!isSub(a,b)&&landOk(CITY[a],CITY[b])&&!noTalk(a,b));
 const cnEnd=(a,b)=>cnCity(a)?a:b;
-const cnPremiumOk=(a,b)=>cnCity(a)!==cnCity(b)&&(isCnIgw(cnEnd(a,b))||a==='hkg'||b==='hkg');
+const cnPremiumOk=(a,b)=>cnCity(a)!==cnCity(b)&&isCnIgw(cnEnd(a,b));
 const cnRate=(a,b,prem)=>cnCity(a)===cnCity(b)?1:3*(isCnIgwExclusive(cnEnd(a,b))?1.15:1)*(prem&&cnPremiumOk(a,b)?1.75:1);
 const cnPark=C=>!!C.cn&&!!C.campus,cnOpen=CITIES.filter(c=>c.cn&&!c.off&&!cnPark(c)).map(c=>c.id);
 // Mean daily loss, including the evening peak. PNI or transit uses the carrier's profile,
@@ -301,7 +301,7 @@ function gfwLoss(prem,strict,netId){
   return strict?0.30:0.10;
 }
 // A domestic handoff to a carrier can still cross the wall upstream. A foreign-to-foreign tunnel does not.
-const gfwCrosses=(cf,ce,cn,transit)=>cf!==ce||(cf?!cn:cn&&transit);
+const gfwCrosses=(cf,ce,cn,transit,border=false)=>cf!==ce||((cf||ce)&&border)||(cf?!cn:cn&&transit);
 const BIGC=['man','edi','bcn','mil','rom','lis','ath','atn','den','phx','bos','hou','ruh','jed','doh','kyv','mel','bne','osa','kul','bkk','sgn','khi','dac','waw','prg','vie','bud','buh','ist','rio','bue','scl','bog','lim','del','maa','blr','hyd','tpe','cpt','auh','ber','zrh','nbo','cai','jkt','mnl','per','akl','dub','lax','tor','mex','dxb','cph','icn','sjc','dal','chi','ash','nyc','mia','sao','lon','ams','fra','par','mrs','mad','sto','bom','sin','hkg','tok','syd','jnb','lag','lys'];
 const MIDC=['man','bcn','mil','lis','atn','den','phx','bos','hou','mel','osa','kul','bkk','waw','vie','ist','rio','bue','scl','bog','del','maa','blr','tpe','auh','ber','zrh','jkt','mnl','dub','lax','tor','dxb','icn','sjc','ash','nyc','chi','dal','mia','lon','ams','fra','par','mad','sin','hkg','tok','syd','bom','sao','lys'];
 

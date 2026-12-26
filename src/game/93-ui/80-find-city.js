@@ -105,15 +105,15 @@ const findWords=s=>fold(s).split(/[\s\-.'()&,/]+/).filter(Boolean);
 // How well a key matches: 0 the same, 1 starts with it, 2 a word starts with it, 3 has it, -1 not at all.
 const findScore=(n,q)=>n===q?0:n.startsWith(q)?1:n.split(/[\s\-.'()&,/]+/).some(w=>w.startsWith(q))?2:n.includes(q)?3:-1;
 function findBuild(){const seen=new Set(),cust=[];
-  for(const b of S.biz||[]){const u=b.name+'|'+b.city+'|'+b.type;if(!b.name||!isCity(b.city)||seen.has(u))continue;seen.add(u);cust.push({k:'cust',id:b.id,o:b,key:fold(b.name)});}
-  for(const o of S.offers||[])if(o.name&&isCity(o.city))cust.push({k:'offer',id:o.id,o,key:fold(o.name)});
-  return {net:NETS.map(n=>({k:'net',id:n.id,o:n,key:fold(n.name),asn:String(n.asn),aliases:fold((NL_ALIASES[n.id]||'')+' '+(n.premName||''))})),cust,
+  for(const b of S.biz||[]){const u=b.name+'|'+b.city+'|'+b.type;if(!b.name||!isCity(b.city)||seen.has(u))continue;seen.add(u);cust.push({k:'cust',id:b.id,o:b,key:fold(bizName(b))});}
+  for(const o of S.offers||[])if(o.name&&isCity(o.city))cust.push({k:'offer',id:o.id,o,key:fold(bizName(o))});
+  return {net:NETS.map(n=>({k:'net',id:n.id,o:n,key:fold(n.name),asn:String(n.asn),aliases:fold(netAliases(n))})),cust,
     link:(S.links||[]).filter(l=>isCity(l.a)&&isCity(l.b)).map(l=>({k:'link',id:l.id,o:l,a:[l.a,...findWords(CITY[l.a].name+' '+(CITY_ZH[l.a]||'')+' '+(CITY_ALIAS[l.a]||''))],b:[l.b,...findWords(CITY[l.b].name+' '+(CITY_ZH[l.b]||'')+' '+(CITY_ALIAS[l.b]||''))],c:findWords(l.cname)})),
     go:FIND_GO.filter(g=>(g.pz||!pzOn())&&(!g.ok||g.ok())).map(g=>({k:'go',id:g.id,o:g,key:fold(g.l())}))};}
 // Every group's matches, best first, as [score,entry]; the groups come back with the best match's group on top.
 function findAll(q){q=fold(q);const ix=UI.findIx||(UI.findIx=findBuild()),G={};
   G.city=findCities(q).map(c=>{const s=c===q||(CITY_ALIAS[c]||'').split(' ').includes(q)||CITY_ZH[c]===q?0:findScore(fold(cityName(c)),q);return [s<0?4:s,{k:'city',id:c}];});
-  const asn=q.replace(/^as(?=\d)/,''),num=/^\d+$/.test(asn);
+  const asn=netQuery(q),num=/^\d+$/.test(asn);
   G.net=ix.net.map(e=>[num?(e.asn===asn||e.aliases.split(' ').includes(asn)?0:e.asn.startsWith(asn)?2:-1):e.aliases.includes(q)?1:findScore(e.key,q),e]).filter(r=>r[0]>=0).sort((a,b)=>a[0]-b[0]||(b[1].o.share||0)-(a[1].o.share||0));
   G.cust=ix.cust.map(e=>[findScore(e.key,q),e]).filter(r=>r[0]>=0).sort((a,b)=>a[0]-b[0]);
   // A link needs every word typed to start a word of one of its ends (or of its cable's name); words for both ends rank first.
@@ -128,8 +128,8 @@ function findAll(q){q=fold(q);const ix=UI.findIx||(UI.findIx=findBuild()),G={};
 function findObj(k,id){const o=k==='city'?(isCity(id)?CITY[id]:null):k==='net'?NET[id]:k==='cust'?(S.biz||[]).find(x=>x.id===id):k==='offer'?(S.offers||[]).find(x=>x.id===id):k==='link'?(S.links||[]).find(x=>x.id===id):k==='go'?FIND_GO.find(x=>x.id===id&&(x.pz||!pzOn())&&(!x.ok||x.ok())):null;return o?{k,id,o}:null;}
 function findRow(e,on,note){const {k,id}=e,o=e.o||CITY[id];let ic='',nm='',meta='',act='findPick',args={k,id};
   if(k==='city'){const p=S.pops&&S.pops[id],land=(findIndex().find(x=>x.id===id)||{}).land||'';ic=p?'📍':'';nm=cityName(id);meta=[land,o.ix,p?tr('find.your_pop'):''].filter(Boolean).join(' · ');}
-  else if(k==='net'){ic='🌐';nm=o.name;meta=['AS'+o.asn,TYPE_L[o.type]].filter(Boolean).join(' · ');}
-  else if(k==='cust'||k==='offer'){ic=k==='offer'?'🤝':'🏢';nm=o.name;meta=[k==='offer'?tr('common.offers'):'',BIZ_T[o.type]&&BIZ_T[o.type].l,cityName(o.city)].filter(Boolean).join(' · ');}
+  else if(k==='net'){ic='🌐';nm=netName(o);meta=['AS'+o.asn,TYPE_L[o.type]].filter(Boolean).join(' · ');}
+  else if(k==='cust'||k==='offer'){ic=k==='offer'?'🤝':'🏢';nm=bizName(o);meta=[k==='offer'?tr('common.offers'):'',BIZ_T[o.type]&&BIZ_T[o.type].l,cityName(o.city)].filter(Boolean).join(' · ');}
   else if(k==='link'){ic='🔗';nm=cityName(o.a)+' ↔ '+cityName(o.b);meta=[tr(LK_L[lkOf(o)]),o.cname].filter(Boolean).join(' · ');}
   else{ic=o.i;nm=o.l();meta=o.dt&&o.dt!=='overview'?tr('common.noc_dashboard'):'';if(o.act){act=o.act;args={};}}
   if(note)meta=[note,meta].filter(Boolean).join(' · ');

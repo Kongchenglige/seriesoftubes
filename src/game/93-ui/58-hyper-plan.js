@@ -70,7 +70,7 @@ function hpCalText(e){const x=e.x,c=e.c,city=c?hpCity(c):'';
     case 'up':return tr('hyper_plan.cal_up',{name:tr(HS_T[x.t].n),city});
     case 'az':return tr('hyper_plan.cal_az',{zone:hsAzName(c,x.i),city});
     case 'link':return tr('hyper_plan.cal_link',{a:hpCity(x.a),b:hpCity(x.b)});
-    case 'pni':return tr('hyper_plan.cal_pni',{net:esc(NET[x.net].name),city});
+    case 'pni':return tr('hyper_plan.cal_pni',{net:esc(netName(x.net)),city});
     case 'law':return tr('hyper_plan.cal_law',{country:esc(ccName(x.cc))});
     case 'mor':return tr('hyper_plan.cal_mor',{city});
     case 'morend':return tr('hyper_plan.cal_mor_end',{city});

@@ -17,7 +17,7 @@ function peerOk(id,via,city){
   const n=NET[id],dem=R.demTo[id]||0;
   if(n.fed)return {ok:false,why:tr('fedplay.by_request')};
   if(modeOn('outcast')&&via==='ix'&&!S.myIx[city])return {ok:false,why:tr('sold_out.outcast_blocks_public_ix_peering')};
-  if(merged(id)){const m=MERGERS.find(x=>x.id===id);return {ok:false,why:tr('mergers.now_part_of_net',{net:esc(NET[m.into].name)})};}
+  if(merged(id)){const m=MERGERS.find(x=>x.id===id);return {ok:false,why:tr('mergers.now_part_of_net',{net:esc(netName(m.into))})};}
   const sn=snub(id,city);if(sn&&(via==='ix'||sn.all))return {ok:false,snub:true,why:snubWhy(sn)};
   if(msfNope(id,city))return {ok:false,why:tr(MSF_NOPE[hstr(ixCity(city)+S.day)%MSF_NOPE.length])};
   if(via==='ix'&&city&&isRemote(city)&&noRemote(id))return {ok:false,remote:true,why:REMOTE_WHY[hstr(id)%REMOTE_WHY.length]};

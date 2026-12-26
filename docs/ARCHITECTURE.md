@@ -152,10 +152,13 @@ the multi-carrier price floor). Run the script after adding or moving a city or 
 current. Links keep the `km` they were built with.
 
 Cross-border mainland waves use catalogue cable pairs and the city pairs in `CN_BORDER_LAND`.
-For public IP, `cnIpRoutes()` follows live domestic links from active `CN_IGW` POPs and masks unreachable exits
-in a copy of the distance rows. Layer 2 circuits and traffic between foreign endpoints keep the original graph.
-A live legacy crossing on a route no longer sold keeps its mainland component connected to the public Internet.
-`compute()` prepares per-exit packet loss and per-edge premium flags before passing them to `routeCore()`.
+For public IP, `cnIpRoutes()` supplies separate distances and paths for mainland endpoints. Mainland pairs
+use domestic links only. A cross-border route combines a domestic path to a live gateway with an outward
+path that crosses once. The gateway can be a `CN_IGW` POP or the mainland end of a live legacy subsea wave
+on an uncatalogued pair. Both directions use the same gateway ordering. Auto-TE and public traceroute share
+these searches. A detour to a gateway and back counts twice for latency, once for link and router capacity.
+Physical traces, Layer 2 circuits, private hauls and foreign transit keep the original graph.
+`compute()` prepares per-exit packet loss and per-edge border and premium flags for `routeCore()`.
 
 The daily mood check asks "a path without subsea" for each customer that wants one: during that loop the land-connected
 islands are worked out once (`TERR`, `terrIslands()`), and two cities have a land path when they share one.

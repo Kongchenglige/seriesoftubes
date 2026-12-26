@@ -72,7 +72,7 @@ function mkAim(w,k0){const ks=MK_KINDS.filter(([k])=>k!==k0&&mkAims(k).length);i
 function mkBreak({k,o},dur,drill){const d=S.day+dur,bare=mkBare(k,o),add=x=>{x.type=x.type||k;x.until=d;if(drill){x.cost=0;x.id=uid();x.start=S.day;S.inc.push(x);}else addInc(x,'');return S.inc[S.inc.length-1];};
   if(k==='cut'){const trc=cutUnit(o),hit=S.links.filter(x=>cutHits(x,trc)),msg=tr(pick(MK_SNIPS),{a:CITY[o.a].name,b:CITY[o.b].name});hit.forEach(x=>x.cut=Math.max(x.cut||0,d));
     return {a:o.a,b:o.b,msg,h:bare?'path':'room',i:add({ref:trc,msg,cost:Math.max(4000,Math.round(hit.reduce((a,x)=>a+x.mo,0)*0.5))})};}
-  if(k==='transit'){const msg=tr('chaos_monkey.hit_transit',{net:NET[o.net].name,city:CITY[o.city].name});o.down=d;return {a:o.city,msg,h:bare?'transit':'room',i:add({ref:o.id,msg,cost:0})};}
+  if(k==='transit'){const msg=tr('chaos_monkey.hit_transit',{net:netName(o.net),city:CITY[o.city].name});o.down=d;return {a:o.city,msg,h:bare?'transit':'room',i:add({ref:o.id,msg,cost:0})};}
   if(k==='ixloop'){const msg=tr('chaos_monkey.hit_ix',{ix:ixName(o)});(S.ev.ixdown=S.ev.ixdown||{})[o]=d;return {a:ixCity(o),msg,h:'ix',i:add({ref:o,msg,cost:0})};}
   const p=S.pops[o],city=CITY[o].name;
   if(k==='crash'){const msg=tr('chaos_monkey.hit_router',{city});if(!bare){p.rdown=d;return {a:o,msg,h:'room',i:null};}

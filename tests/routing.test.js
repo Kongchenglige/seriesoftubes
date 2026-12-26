@@ -25,6 +25,124 @@ const got = (ev, id = 'c') => ev(`R.l2[${lit(id)}]`);
 const loadOn = (ev, id) => ev(`R.load[${lit(id)}]||0`);
 const signature = ev => ev('JSON.stringify({l2:R.l2,lat:R.l2lat,load:R.load,node:R.nodeLoad,routes:R.l2route,split:R.l2split})');
 
+function mainland(t, cities, links) {
+  return game(t, `S.pops={};S.links=[];for(const c of ${lit(cities)})S.pops[c]={routers:1,rgen:RG_TOP,down:0};` + links);
+}
+const traceHops = trace => Array.from(trace.text.matchAll(/\.cr1\.(\w+)\./g), m => m[1]);
+
+test('a Mainland POP cannot reach Shanghai transit by hairpinning through Hong Kong', t => {
+  const { ev, errors } = mainland(t, ['szx', 'hkg', 'sha'],
+    wave('border', 'szx', 'hkg', 2, 40) + wave('sea', 'hkg', 'sha', 2, 1500));
+  ev("S.pops.szx.bb={d:200};S.transit=[{id:'cn',city:'sha',net:'ctc',tier:2,carry:true}];compute();compute()");
+  assert.equal(ev('R.cnNoIgw.szx'), 1);
+  assert.ok(ev('R.cityDem.szx>0'));
+  assert.equal(ev('R.citySrv.szx'), 0);
+  assert.equal(ev('R.useT.cn'), 0);
+  assert.equal(ev("traceroute('szx',{net:'tcs'}).asPath"), null);
+  assert.deepEqual(traceHops(ev("traceroute('szx',{city:'sha'})")), ['szx', 'hkg', 'sha']);
+
+  // The domestic path is longer than the physical shortcut. Only IP must take it.
+  ev(wave('domestic', 'szx', 'sha', 2, 2000) + 'compute()');
+  assert.ok(loadOn(ev, 'domestic') > 0);
+  assert.equal(loadOn(ev, 'border'), 0);
+  assert.deepEqual(traceHops(ev("traceroute('szx',{net:'tcs'})")), ['szx', 'sha']);
+  assert.deepEqual(errors, []);
+});
+
+test('domestic Tencent traffic cannot use Hong Kong as a primary path or an Auto-TE detour', t => {
+  const { ev, errors } = mainland(t, ['swa', 'hkg', 'szx'],
+    wave('east', 'swa', 'hkg', 2, 300) + wave('west', 'szx', 'hkg', 2, 40));
+  for (const [src, dst] of [['swa', 'szx'], ['szx', 'swa']]) {
+    ev(`S.links=S.links.filter(l=>l.id!=='local');S.pops.${dst}.bb=null;S.pops.${src}.bb={d:200};
+      S.pni=[{id:'cloud',city:'${dst}',net:'tcs',tier:2}];compute()`);
+    assert.ok(ev('R.demTo.tcs>10'));
+    assert.equal(ev(`R.citySrv.${src}`), 0);
+    assert.equal(ev('R.usePni.cloud'), 0);
+    assert.equal(ev(`traceroute('${src}',{net:'tcs'}).asPath`), null);
+    assert.deepEqual(traceHops(ev(`traceroute('${src}',{city:'${dst}'})`)), [src, 'hkg', dst]);
+
+    // Domestic traffic works even without an IGW, up to the domestic link's capacity.
+    ev(wave('local', 'swa', 'szx', 0, 220));
+    for (const script of ['', 'spill at 80% within 5 ms']) {
+      ev(`S.te.script=${lit(script)};compute()`);
+      assert.equal(ev("R.ef['swa|szx'].net.tcs"), 10);
+      assert.equal(ev('R.usePni.cloud'), 10);
+      assert.equal(ev('R.gfwCross'), 0);
+      assert.equal(loadOn(ev, 'east') + loadOn(ev, 'west'), 0);
+      assert.deepEqual(traceHops(ev(`traceroute('${src}',{net:'tcs'})`)), [src, dst]);
+    }
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('a 10G IGW backhaul caps public IP in both directions but leaves the 100G L2 path alone', t => {
+  const { ev, errors } = mainland(t, ['ctu', 'szx', 'gzh', 'hkg'],
+    wave('main', 'ctu', 'szx', 2, 2000) + wave('border', 'szx', 'hkg', 2, 40) + wave('gateway', 'szx', 'gzh', 0, 90));
+  // Visit Guangzhou and return over the same span. Count the delay twice and the capacity once.
+  const rtt = ev('2*(linkLat(S.links[0])+linkLat(S.links[1])+2*linkLat(S.links[2]))');
+  for (const [src, dst, net] of [['ctu', 'hkg', 'cog'], ['hkg', 'ctu', 'ctc']]) {
+    ev(`S.pops.${dst}.bb=null;S.pops.${src}.bb={d:350};
+      S.transit=[{id:'exit',city:'${dst}',net:'${net}',tier:2,carry:true}]`);
+    for (const [on, script] of [[false, ''], [true, ''], [true, 'spill at 80% within 5 ms']]) {
+      ev(`S.te.on=${on};S.te.script=${lit(script)};compute()`);
+      assert.equal(ev('R.useT.exit'), 10);
+      assert.equal(ev('R.gfwCross'), 10);
+      assert.ok(ev(`R.citySrv.${src}>0&&R.citySrv.${src}<10`));
+      for (const id of ['main', 'border', 'gateway']) assert.equal(loadOn(ev, id), 10, id);
+      assert.equal(ev('R.nodeLoad.gzh'), 10);
+      assert.equal(ev('R.nodeLoad.szx'), 10);
+      assert.equal(ev('R.teMoved'), 0);
+      assert.ok(Math.abs(ev(`R.latFar.${src}.ms`) - rtt) < 1e-9);
+    }
+    assert.deepEqual(traceHops(ev(`traceroute('${src}',{net:'${net}'})`)), [src, 'szx', 'gzh', 'szx', dst]);
+    assert.deepEqual(traceHops(ev(`traceroute('${src}',{city:'${dst}'})`)), [src, 'szx', dst]);
+  }
+  ev(circuit('leased', 100, 'ctu', 'hkg') + 'S.te.l2=true;compute()');
+  assert.equal(got(ev, 'leased'), 100);
+  assert.equal(loadOn(ev, 'main'), 110);
+  assert.equal(loadOn(ev, 'border'), 110);
+  assert.equal(loadOn(ev, 'gateway'), 10);
+  assert.equal(ev('R.nodeLoad.gzh'), 10);
+  ev('S.transit=[];compute()');
+  assert.equal(got(ev, 'leased'), 100);
+  assert.equal(loadOn(ev, 'main'), 100);
+  assert.equal(loadOn(ev, 'border'), 100);
+  assert.equal(loadOn(ev, 'gateway'), 0);
+  assert.equal(ev('R.nodeLoad.gzh||0'), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('after crossing the border, a gateway route cannot re-enter the mainland on its way abroad', t => {
+  const { ev, errors } = mainland(t, ['gzh', 'szx', 'hkg', 'swa', 'tok'],
+    wave('inland', 'gzh', 'szx', 2, 90) + wave('border', 'szx', 'hkg', 2, 40) +
+    wave('return', 'hkg', 'swa', 2, 300) + wave('sea', 'swa', 'tok', 2, 3000));
+  ev("S.pops.gzh.bb={d:100};S.transit=[{id:'exit',city:'tok',net:'cog',tier:2}];compute()");
+  assert.equal(ev('R.citySrv.gzh'), 0);
+  assert.equal(ev("traceroute('gzh',{net:'cog'}).asPath"), null);
+  ev(wave('outside', 'hkg', 'tok', 0, 4000) + 'compute()');
+  assert.equal(ev('R.useT.exit'), 10);
+  assert.equal(loadOn(ev, 'return'), 0);
+  assert.deepEqual(traceHops(ev("traceroute('gzh',{net:'cog'})")), ['gzh', 'szx', 'hkg', 'tok']);
+  assert.deepEqual(traceHops(ev("traceroute('gzh',{city:'tok'})")), ['gzh', 'szx', 'hkg', 'swa', 'tok']);
+  assert.deepEqual(errors, []);
+});
+
+test('only a live legacy wave grants a gateway, even when the IGP graph stays identical', t => {
+  const { ev, errors } = mainland(t, ['szx', 'nyc'], wave('legacy', 'szx', 'nyc', 0, 13000));
+  ev("S.pops.szx.bb={d:100};S.transit=[{id:'exit',city:'nyc',net:'cog',tier:2}];compute()");
+  assert.equal(ev('R.useT.exit'), 10);
+  const graph = ev('RC.gk'), exits = ev('RC.xk');
+  ev("Object.assign(S.links[0],{kind:'vxc',prov:Object.keys(FAB)[0],vt:0});compute()");
+  assert.equal(ev('RC.gk'), graph);
+  assert.notEqual(ev('RC.xk'), exits);
+  assert.equal(ev('R.cnNoIgw.szx'), 1);
+  assert.equal(ev('R.useT.exit'), 0);
+  assert.equal(ev("traceroute('szx',{net:'cog'}).asPath"), null);
+  ev("S.links[0].kind='wave';compute()");
+  assert.equal(ev('R.useT.exit'), 10);
+  assert.deepEqual(errors, []);
+});
+
 test('a landing station carries private circuits and foreign transit, but needs a live domestic gateway for public IP', t => {
   const { ev, errors } = game(t);
   ev(`S.pops={};S.links=[];S.biz=[];

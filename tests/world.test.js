@@ -753,19 +753,23 @@ test('a mainland carrier starts licensed, keeps the licence on reload and sees a
   assert.deepEqual(errors, []);
 });
 
-test('the crossing quote matches the wave built, including the exclusive gateway and the Hong Kong exception', () => {
+test('the crossing quote matches the wave built, with low loss only at international gateways', () => {
   const { ev, errors } = load();
-  ev("UI.startCity='qdo';ACT.start({});S.cash=1e9;S.lvl=13;ACT.buildPop({city:'swa'})");
-  for (const [a, b, rate, low] of [['qdo', 'icn', 3.45, true], ['swa', 'tok', 3, false], ['swa', 'hkg', 3, true]]) {
+  ev("UI.startCity='qdo';ACT.start({});S.cash=1e9;S.lvl=13;for(const city of ['swa','szx','gzh'])ACT.buildPop({city})");
+  for (const [a, b, rate, low] of [['qdo', 'icn', 3.45, true], ['swa', 'tok', 3, false], ['swa', 'hkg', 3, false], ['szx', 'hkg', 3, false], ['gzh', 'hkg', 3, true]]) {
     ev(`UI.via=null;UI.cnPrem=true;openLinkModal('${a}','${b}')`);
-    assert.equal(ev("!!document.querySelector('#modalCard [data-act=cnPrem]')"), low);
+    assert.equal(ev("!!document.querySelector('#modalCard [data-act=cnPrem]')"), low, `${a} to ${b}`);
+    assert.equal(ev(`cnPremiumOk('${b}','${a}')`), low, `${b} to ${a}`);
     assert.ok(Math.abs(ev(`cnRate('${a}','${b}',true)`) - rate * (low ? 1.75 : 1)) < 1e-9);
     const quote = ev(`waveRoute('${a}','${b}').wm`);
     ev('ACT.buildLink({tier:0})');
+    assert.equal(ev('S.links.at(-1).a'), a);
     assert.equal(ev('S.links.at(-1).b'), b);
     assert.equal(ev('S.links.at(-1).premium'), low);
     assert.equal(ev('S.links.at(-1).mult'), quote);
   }
+  ev("S.links.find(l=>l.a==='szx'&&l.b==='hkg').premium=true;S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(ev("S.links.find(l=>l.a==='szx'&&l.b==='hkg').premium"), true, 'a saved low-loss wave keeps its contract');
   assert.deepEqual(errors, []);
 });
 })();

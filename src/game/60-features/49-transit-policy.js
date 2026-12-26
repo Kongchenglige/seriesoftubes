@@ -144,8 +144,8 @@ const t1Pc=v=>new Intl.NumberFormat(LANG,{style:'percent',maximumFractionDigits:
 const t1List=(l,n=3)=>l.slice(0,n).join(', ')+(l.length>n?' '+tr('hot_ports_and_rank.and_n_more',{n:l.length-n}):'');
 // Why not Tier 1 (or the grace left while it is), every part still missing with its numbers: clauses for "Because …".
 function t1WhyTx(){const t=S.tx.t1,out=[],miss=t1Need().filter(n=>!t1PniOk(n));
-  if(miss.length)out.push(tr('hot_ports_and_rank.no_pni_with_list',{list:miss.map(n=>esc(n.name)).join(', ')}));
-  if(!(R.reachNT>0.999))out.push(tr('tier1.only_transit_reaches',{list:t1List(ntLost().map(n=>esc(n.name)))}));
+  if(miss.length)out.push(tr('hot_ports_and_rank.no_pni_with_list',{list:miss.map(n=>esc(netName(n))).join(', ')}));
+  if(!(R.reachNT>0.999))out.push(tr('tier1.only_transit_reaches',{list:t1List(ntLost().map(n=>esc(netName(n))))}));
   const sh=txTShare();if(sh>T1_TX){const cs=t1Cities(),v={p:t1Pc(sh),g:fmtG(R.egT.t||0),max:t1Pc(T1_TX)};
     out.push(cs.length?trn('tier1.cities_left',cs.length,{...v,list:t1List(cs.map(x=>esc(CITY[x.c].name)))}):tr('tier1.share_left',v));}
   const sf=t1Sf();if(sf<T1_SF)out.push(tr('tier1.serves',{p:t1Pc(sf),need:pct(T1_SF)}));

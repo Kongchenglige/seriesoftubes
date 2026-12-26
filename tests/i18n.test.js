@@ -201,7 +201,42 @@ test('Chinese city labels and search keep the English names and the carrier alia
     assert.ok(ev(`nlHit(NET.${id},'${q}')`), q);
     assert.ok(ev(`findAll('${q}').find(g=>g.g==='net').rows.some(r=>r[1].id==='${id}')`), q);
   }
-  assert.match(ev("cnFacts('qdo')+chinaSection('qdo')"), /国际通信业务出入口局.*独家运营商.*China Unicom/);
+  assert.match(ev("cnFacts('qdo')+chinaSection('qdo')"), /国际通信业务出入口局.*独家运营商.*中国联通/);
   assert.match(ev("cnFacts('zhy')"), /国家新型互联网交换中心.*东数西算枢纽/);
+  assert.deepEqual(errors, []);
+});
+
+test('switching to Chinese rebuilds transit and PNI labels and keeps English RouteScript names', () => {
+  const en = load();
+  en.ev("ACT.pickStart({city:'qdo'});ACT.start({});S.cash=1e8;ACT.launchBB({city:'qdo'});ACT.buyTransit({city:'qdo',net:'cun',tier:1})");
+  en.ev("S.pni.push({id:'aliqdo',net:'abc',city:'qdo',tier:1});compute()");
+  const labels = "Object.values(R.egDesc).map(d=>d.lab).join('|')";
+  assert.equal(en.ev("netName('cun')"), 'China Unicom');
+  assert.match(en.ev(labels), /China Unicom/);
+  assert.match(en.ev(labels), /Alibaba Cloud China/);
+  assert.ok(en.ev('LABS.size') >= 2);
+  en.ev("ACT.langSet({v:'zh'})");
+  assert.equal(en.ev('LABS.size'), 0);
+  assert.deepEqual(en.errors, []);
+
+  // Switching languages reloads the page. Reopen the exact save written by langSet.
+  const { ev, errors } = load({ lang: en.ev("localStorage.getItem('sot-lang')"), storage: { 'sot-save-v1': en.ev('slotRaw(UI.slot)') } });
+  assert.equal(ev("netName('cun')"), '中国联通');
+  assert.equal(ev('netName(NET.ctc)'), '中国电信');
+  assert.equal(ev("netName({id:'ctc',fed:'player',name:'Alice ISP'})"), 'Alice ISP');
+  assert.equal(ev("NET.cun.name"), 'China Unicom');
+  assert.equal(ev("teParse('prefer transit China Unicom').up.cun"), 'prefer');
+  assert.match(ev(labels), /中国联通/);
+  assert.match(ev(labels), /阿里云（中国）/);
+  assert.doesNotMatch(ev("[...LABS.values()].join('|')"), /China Unicom|Alibaba Cloud China/);
+  assert.match(ev("pniListHtml('qdo')"), /阿里云（中国）/);
+  ev("selectCity('qdo');ACT.tab({t:'up'})");
+  assert.match(ev("document.getElementById('panelBody').textContent"), /中国电信/);
+  for (const q of ['中国联通', 'China Unicom', 'AS4837']) {
+    ev(`UI.netQ=UI.nlQ=${lit(q)}`);
+    assert.ok(ev("netKeep(NET.cun,true) && !netKeep(NET.ctc,true)"), q);
+    assert.match(ev('netsTab()'), /中国联通/, q);
+    assert.match(ev('findRows(UI.nlQ)'), /中国联通/, q);
+  }
   assert.deepEqual(errors, []);
 });

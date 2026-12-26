@@ -40,7 +40,7 @@ function taCust(cs){if(!cs.length)return `<div class="bz-empty"><div class="bz-e
   const k=taCone(cs),l=cs.slice().sort((a,b)=>bizMo(b)-bizMo(a)||(a.net<b.net?-1:1));
   let h=`<p class="bz-lead">${trn('transit_authority.cone_line',k.n,{p:taPct(k.sh)})}</p>`;
   h+=l.map(b=>{const n=NET[b.net],d=DOWN[b.net]?DOWN[b.net].length:0;
-    return `<div class="row ta-c"><div class="grow"><div class="nm">${esc(n?n.name:b.name)}${d?` <span class="tag st">${trn('transit_authority.plus_n_cone',d)}</span>`:''}</div>`
+    return `<div class="row ta-c"><div class="grow"><div class="nm">${esc(n?netName(n):b.name)}${d?` <span class="tag st">${trn('transit_authority.plus_n_cone',d)}</span>`:''}</div>`
       +`<div class="meta">${CITY[b.city]?CITY[b.city].name:''} · ${fmtG(b.bw)} · ${taPx(b.rate)} · <b>${tr('common.price_mo',{price:fmt$(bizMo(b))})}</b></div>`
       +`<div class="meta">${b.te>S.day?tr('transit_authority.until',{date:dateStr(b.te)}):tr('transit_authority.no_term')}</div></div>${btn(tr('common.go_there'),'taGo',{city:b.city},'ghost sm')}</div>`;}).join('');
   return h;}

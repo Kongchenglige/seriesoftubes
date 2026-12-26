@@ -36,7 +36,7 @@ function fnmSelHtml(m){const c=FNM.sel;if(!c||!m.pops.includes(c))return `<p cla
   const C=CITY[c],li=[];
   if(m.run.has(c)&&m.ixr){const ports=Array.isArray(m.ixr.ports)?m.ixr.ports:[],lo=ports.reduce((a,p)=>Math.min(a,p.monthly),Infinity),x=m.mem.get(c);
     li.push(`★ ${tr('netmap.runs_the_exchange_here')}${isFinite(lo)?' · '+tr('netmap.ports_from_price_mo',{price:fmt$(lo)}):''}`);
-    if(x){const nm=(x.nets||[]).map(id=>NET[id]?NET[id].name:null).filter(Boolean);
+    if(x){const nm=(x.nets||[]).map(id=>NET[id]?netName(id):null).filter(Boolean);
       const n=trn('netmap.n_members',nm.length+(x.players||0));li.push(nm.length?tr('netmap.members_list',{members:n,list:esc(nm.slice(0,6).join(', '))+(nm.length>6?'…':'')}):n);}}
   else if(m.ix.has(c))li.push(`IX · ${tr('netmap.at_the_exchange_here')}${ixName(c)?' ('+esc(ixName(c))+')':''}`);
   const ws=m.waves.filter(([a,b])=>a===c||b===c).map(([a,b])=>CITY[a===c?b:a].name);

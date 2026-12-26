@@ -37,7 +37,7 @@ function pniChip(id,c){const s=pniStat(id,c);let t;
   if(s.k==='here'){const p=s.p;t=!pniOn(p)?tr('pni_list.chip_pni_here_on_order'):tr('pni_list.chip_pni_here',{port:((p.n||1)>1?p.n+'×':'')+pniPN(p),p:pct(Math.min(1,(R.usePni[p.id]||0)/lagCap(pniG(p),p.n)))});}
   else if(s.k==='else'){const l=pniList(s.cities.map(x=>CITY[x].name));t=c?tr('pni_list.chip_pni_elsewhere',{list:l}):tr('pni_list.chip_pni_at',{list:l});}
   else if(s.k==='ix')t=tr('pni_list.chip_peers_at',{list:pniList(s.ixs)});
-  else if(s.k==='cone')t=s.by?tr('pni_list.chip_via_cone',{net:s.by.name}):tr('pni_list.chip_via_a_cone');
+  else if(s.k==='cone')t=s.by?tr('pni_list.chip_via_cone',{net:netName(s.by)}):tr('pni_list.chip_via_a_cone');
   else t=s.k==='t'?tr('pni_list.chip_via_transit'):tr('pni_list.chip_not_reached');
   return `<span class="pchip pk-${s.k}">${PNI_ICON[s.k]} ${esc(t)}</span>`;}
 /* What a new PNI with `id` at `c` would carry and save per month. It takes your users' traffic there that now

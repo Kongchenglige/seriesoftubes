@@ -58,18 +58,18 @@ function txOff(n,strict){const p=txPair(n),c=txCond(n,txPniLit(n.id)),h=strict?1
 // Step 3 of txDecide(): a big network that peers with you and finds the traffic off gives notice.
 function txDrift(n,L,d){const id=n.id;if(!txBigSel(n)||txDark(id)||txCust(id)||!txFreeOf(id))return;const w=txOff(n,false);if(!w)return;
   if(!txGrudgeStart(id,w,d+TX_NOTICE))return;
-  toast(tr('peering_disputes.notice',{net:esc(n.name),date:dateStr(d+TX_NOTICE),want:txWant(n,w)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);}
+  toast(tr('peering_disputes.notice',{net:esc(netName(n)),date:dateStr(d+TX_NOTICE),want:txWant(n,w)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);}
 // Step 2: a notice running and the traffic fits again: it is withdrawn.
 function txWithdraw(n,L,d){const e=S.tx.m[n.id];if(e&&(e.gw==='fee'||e.gw==='push'))return txPpBack(n,L,e,d);if(!e||!['ratio','vol'].includes(e.gw)||txOff(n,true))return;
-  txGrudgeEnd(n.id);toast(tr('peering_disputes.withdrawn',{net:esc(n.name)}),'good');}
+  txGrudgeEnd(n.id);toast(tr('peering_disputes.withdrawn',{net:esc(netName(n))}),'good');}
 // What it wants, for the notice: the ratio (out:in) under its limit, or the traffic over its minimum.
 function txWant(n,w){if(w==='fee'||w==='push')return w==='fee'?tr('paid_peering.want_fee'):tr('paid_peering.want_push');const c=txCond(n,txPniLit(n.id)),p=txPair(n);
   return w==='ratio'?tr('peering_disputes.want_ratio',{r:txRat(c.maxRatio),now:txRat(p.snd)}):tr('peering_disputes.want_vol',{g:fmtG(c.minMbps/1000),now:fmtG(p.in/1000)});}
 // From txDay(): a dispute that starts or ends today says so (they fall between decision days, so nothing else has
 // touched the entry yet). Sparse: only networks with an entry.
 function txDisputeDay(d){for(const id in S.tx.m){const e=S.tx.m[id],n=NET[id];if(!n||!txDisW(e.gw))continue;
-  if(e.ga===d)toast(tr('peering_disputes.depeered_you',{net:esc(n.name),date:dateStr(e.gu)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);
-  else if(e.gu===d&&!txDark(id))toast(tr('peering_disputes.peace',{net:esc(n.name)}),'good');}}
+  if(e.ga===d)toast(tr('peering_disputes.depeered_you',{net:esc(netName(n)),date:dateStr(e.gu)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id}}]);
+  else if(e.gu===d&&!txDark(id))toast(tr('peering_disputes.peace',{net:esc(netName(n))}),'good');}}
 
 // Why it will not peer (peerOk()): your depeer, or its dispute with the reason.
 function txDarkWhy(id){const o=S.tx.ovr[id],e=txGrudge(id);
@@ -84,7 +84,7 @@ const txDepCan=n=>txOn()&&txDepKind(n)&&!txCust(n.id)&&!txDark(n.id)&&txFreeOf(n
 // would hold a grudge (by txGrudgeStart()'s rule, after the mood falls).
 function txDepPreview(id){const o=S.tx.ovr,had=o[id],v=txPrev(()=>{o[id]={k:'cut',d:S.day};},()=>{if(had)o[id]=had;else delete o[id];});
   v.pni=S.pni.filter(p=>p.net===id).length;v.grudge=txPers(id).k==='touchy'||txMd(id)+TX_MOOD.dep<-50;return v;}
-function txDepModal(n,v){const nm=esc(n.name);
+function txDepModal(n,v){const nm=esc(netName(n));
   return `<div class="eyebrow">${tr('common.peering_policy')}</div><h2 style="font-size:26px">${tr('peering_disputes.depeer_net',{net:nm})}</h2>
   <div class="kv"><span>${tr('peering_desk.sessions_that_end')}</span><b>${v.end}</b></div>${v.pni?`<div class="kv"><span>${tr('peering_disputes.pnis_dark')}</span><b>${v.pni}</b></div>`:''}
   <div class="kv"><span>${tr('peering_disputes.to_transit')}</span><b>${fmtG(v.g)}</b></div>${v.mo!==null?`<div class="kv"><span>${tr('peering_desk.extra_transit_estimate')}</span><b>+${tr('common.price_mo',{price:fmt$(v.mo)})}</b></div>`:''}
@@ -93,10 +93,10 @@ function txDepModal(n,v){const nm=esc(n.name);
 // The depeer itself: an exception, the mood and maybe a grudge, then it decides at once (a price hunter whose gain wins
 // asks to buy the same day).
 function txDepGo(n){const id=n.id;S.tx.ovr[id]={k:'cut',d:S.day};const g=txHurt(id,'dep');txDecide(n,S.day);
-  const v={net:esc(n.name)};toast(g?tr('peering_disputes.you_depeered_grudge',v):tr('peering_disputes.you_depeered',v),'');}
+  const v={net:esc(netName(n))};toast(g?tr('peering_disputes.you_depeered_grudge',v):tr('peering_disputes.you_depeered',v),'');}
 // Taking an exception back: a network let in goes back to what the policy says (and minds it), one you depeered peers
 // again as the policy allows.
-function txExceptOff(id){const o=S.tx.ovr[id];if(!o)return;delete S.tx.ovr[id];const nm=esc(NET[id].name);
+function txExceptOff(id){const o=S.tx.ovr[id];if(!o)return;delete S.tx.ovr[id];const nm=esc(netName(id));
   if(o.k==='peer'){txMood(id,'back');toast(tr('peering_disputes.let_in_back',{net:nm}),'');}else toast(tr('peering_disputes.cut_back',{net:nm}),'good');}
 // Letting one network in that your policy turns away (requests do it when you say yes; the panel does it by hand, and
 // not while its request to peer waits there with the same answer).

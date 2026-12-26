@@ -25,28 +25,6 @@ function mkEx(k,id,city,cap,rank,pref,lab,ok,nets,net){return {k,net,id,city,lab
   ek:'',J:0,byC:null,desc:null,dup:false,told:false,hp:1,dt:0,ci:0,cn:false,ts:-1,ho:null,hoL:null,hoC:null,eve:0,xi:0,kx:EXK.indexOf(k),fac:undefined};}
 // The exit kinds by number (mkEx's kx), for what routing adds up per kind in typed arrays.
 const EXK=['t','ix','p','c'];
-/* Only public IP needs a live domestic path to an international gateway. Flood from the active gateway POPs
-   without traversing a foreign city, a dark link or an orbit path. Mask distances only for IP exit selection:
-   the underlying graph, circuits, paths between foreign endpoints and the cached IGP tables stay untouched. */
-function cnIpRoutes(pops,remote,adj,EA,SDi,R2){
-  if(!pops.some(cnCity)&&!remote.some(cnCity))return SDi;
-  const seen=new Uint8Array(CITIES.length),q=[];
-  const visit=i=>{if(!seen[i]&&(!S.pops[CITIES[i].id]||nodeCap(CITIES[i].id)>0)){seen[i]=1;q.push(i);}};
-  for(const c of pops)if(isCnIgw(c))visit(CIDX[c]);
-  // Legacy waves on routes no longer sold preserve public IP access for their domestic component
-  // only while such a wave is live. Temporary landing bans never turn a catalog route into one.
-  for(const e of EA)if(cnCity(e.a)!==cnCity(e.b)&&e.cap>0&&e.links.some(l=>l.kind==='wave')&&
-      isSub(e.a,e.b)&&!cablesFor(e.a,e.b).length)visit(cnCity(e.a)?e.ai:e.bi);
-  for(let k=0;k<q.length;k++)for(const [v,e] of adj[q[k]])if(!seen[v]&&e.cap>0&&e.w!==Infinity&&CITIES[v].cn)visit(v);
-  const blocked=[],abroad=[];
-  for(const c of pops.concat(remote)){const i=CIDX[c];if(!cnCity(c))abroad.push(i);else if(!seen[i])blocked.push(i);}
-  if(!blocked.length)return SDi;
-  R2.cnNoIgw={};for(const i of blocked)R2.cnNoIgw[CITIES[i].id]=1;
-  const D=SDi.slice();
-  for(const c of pops){const i=CIDX[c];if(seen[i])continue;const cut=cnCity(c)?abroad:blocked;
-    for(const v of cut)if(D[i][v]<Infinity){if(D[i]===SDi[i])D[i]=SDi[i].slice();D[i][v]=Infinity;}}
-  return D;
-}
 function compute(){RW.gen++;fedNetsSync();
   const day=S.day, R2=emptyR(), pops=Object.keys(S.pops).filter(popUp), NC=CITIES.length;
   // The graph works on city indices: adj[i] lists [neighbour, edge] in S.links order.
@@ -79,7 +57,7 @@ function compute(){RW.gen++;fedNetsSync();
   for(const t of S.transit){if(!popUp(t.city)||t.down>day||!liveN(t.city,t.site,t.n))continue;
     // AS-path prepending (#96) moves part of the port to a last-resort exit of its own.
     const cap=Math.min(liveCap(PORT[t.tier].g,t.city,t.site,t.n)*lagF(t),TRX&&TRX.cap[t.net]!==undefined?TRX.cap[t.net]:Infinity),pf=TRX&&TRX.prep[t.net]?PREPEND_F[TRX.prep[t.net]]:0;
-    const ex=mkEx('t',t.id,t.city,cap*(1-pf),3,t.pref||'normal',labOf(N_('common.net_transit'),'net',NET[t.net].name),n=>!(depeer&&t.net==='cog'&&n==='ggl')&&n!==leak&&!(snd&&NET[n].kr),null,t.net);
+    const ex=mkEx('t',t.id,t.city,cap*(1-pf),3,t.pref||'normal',labOf(N_('common.net_transit'),'net',netName(t.net)),n=>!(depeer&&t.net==='cog'&&n==='ggl')&&n!==leak&&!(snd&&NET[n].kr),null,t.net);
     ex.clean=!!t.clean;ex.prem=premOn(t);ex.carry=!!t.carry;E.push(ex);if(pf){const x=Object.assign(mkEx(),ex);x.cap=cap*pf;x.prep=true;E.push(x);}}
   // `nets`: every network ok() can say yes to, so it need not be asked about the other hundred.
   for(const c in S.ixp){const ct=ixCity(c);if(!(popUp(ct)||remote.includes(ct))||(S.ev.ixdown&&S.ev.ixdown[c]>day)||!(S.myIx[c]?myIxLive(c):liveN(ct,(S.ixSite||{})[c],(S.ixn||{})[c])))continue;const set=ixSessions(c);R2.sessions+=set.size;
@@ -88,7 +66,7 @@ function compute(){RW.gen++;fedNetsSync();
     const x=mkEx('ix',c,ct,ixCap(c),2,(S.ixPref&&S.ixPref[c])||'normal',labOf(N_('common.ix_peering'),'ix',ixName(c)),n=>all.has(n),all);x.dir=all===set?null:set;E.push(x);}
   const txd=txOn();// Wholesale: a PNI with a network dark to you (48-peering-disputes.js), or one it stopped using (49-paid-peering.js), carries nothing
   for(const p of S.pni){if(!pniOn(p)||txd&&!txPniUse(p)||!popUp(p.city)||!liveN(p.city,p.site,p.n))continue;R2.sessions++;
-    const x=mkEx('p',p.id,p.city,liveCap(pniG(p),p.city,p.site,p.n)*lagF(p)*(p.sacrif?0.5:1),2,p.pref||'normal',labOf(N_('common.pni_with_net'),'net',NET[p.net].name),n=>CONE_S[p.net].has(n),CONE[p.net],p.net);x.sac=!!p.sacrif;x.pnc=!!NET[p.net].cn;E.push(x);}
+    const x=mkEx('p',p.id,p.city,liveCap(pniG(p),p.city,p.site,p.n)*lagF(p)*(p.sacrif?0.5:1),2,p.pref||'normal',labOf(N_('common.pni_with_net'),'net',netName(p.net)),n=>CONE_S[p.net].has(n),CONE[p.net],p.net);x.sac=!!p.sacrif;x.pnc=!!NET[p.net].cn;E.push(x);}
   for(const c of S.caches){if(!popUp(c.city)||siteDown(c.city,c.site||'a'))continue;E.push(mkEx('c',c.id,c.city,cacheG(c),0,'normal',labOf(N_('common.name_cache'),'name',NET[c.net].cache.name),n=>n===c.net,[c.net]));}
   if(S.fed)fedExits(E);// deals with other players (89-fedplay-deals.js)
   if(txOn())txExits(E);// transit customers' ports (44-transit-exits.js)
@@ -99,9 +77,9 @@ function compute(){RW.gen++;fedNetsSync();
   const rp=ev.rpki&&ev.rpki.until>day?new Set(ev.rpki.nets):null;if(rp)for(const e of E){if(e.k==='c')continue;const o=e.ok;e.ok=n=>!rp.has(n)&&o(n);}
   // Who reaches whom and each network's exit lists, kept while the exits are the same (XC, 29-route-cache.js).
   // A backhaul through a dish changes a cut-off POP's distances: lists kept in order (29-route-cache.js) only for the same one.
-  const IPD=cnIpRoutes(pops,remote,adj,EA,SDi,R2);
+  const {IPD,IPP,IGWS,key:ipKey}=cnIpRoutes(pops,remote,adj,EA,SDi,R2,E,PX);
   // Even with identical IGP weights a dark domestic span may change which exits a POP can use.
-  const BHK=(PX&&PX.bh.length?PX.bh.map(e=>e.bh.city+'>'+e.bh.land).join(','):'')+(R2.cnNoIgw?'|'+Object.keys(R2.cnNoIgw).join(','):'');
+  const BHK=(PX&&PX.bh.length?PX.bh.map(e=>e.bh.city+'>'+e.bh.land).join(','):'')+ipKey;
   const XK=RCON?rcExitKey(GK,E,(depeer?1:0)+'|'+leak+'|'+(snd?1:0)+'|'+(rp?ev.rpki.nets.join(','):'')+'|'+(TRX?TRX.key:'')+'|'+BHK):null,XC=XK!==null&&RC.xk===XK?RC.x:null;
   // coneOf: does exit e reach network n only through a peer's customer cone (#85)?
   const coneOf=(e,n)=>e.k==='p'?e.net!==n:!!e.dir&&!e.dir.has(n);
@@ -112,8 +90,9 @@ function compute(){RW.gen++;fedNetsSync();
   // TSL: a slot per transit port id, for what it carries to each network (R.tNet, added up in TNA).
   // The hot path only reads numeric columns. Recompute even on a route-cache hit: a peak or premium change
   // affects loss, never the order of the exits. Virtual orbit edges retain the default zero.
-  const strict=ev.gfw>day,EXGFW=new Float64Array(E.length),PNIJ=new Int32Array(E.length),E_PREM=new Uint8Array(NE),PREM_LOSS=gfwLoss(true,strict);
-  for(const e of EA)if(e.links.some(l=>l.premium))E_PREM[e.i]=1;
+  const strict=ev.gfw>day,EXGFW=new Float64Array(E.length),PNIJ=new Int32Array(E.length),E_PREM=new Uint8Array(NE),E_BORDER=new Uint8Array(NE),PREM_LOSS=gfwLoss(true,strict);
+  for(const e of EA){if(e.links.some(l=>l.premium))E_PREM[e.i]=1;if(CN_MAINLAND[e.ai]!==CN_MAINLAND[e.bi])E_BORDER[e.i]=1;}
+  if(PX)for(const e of PX.bh)if(CN_MAINLAND[e.ai]!==CN_MAINLAND[e.bi])E_BORDER[e.i]=1;
   const ekN={},TSL=new Map();(()=>{for(const e of E){e.ek=e.k+':'+e.id;ekN[e.ek]=(ekN[e.ek]||0)+1;}
   // dup: shares its key with another exit (a hand-edited save), so R.egDesc shows whichever pushed last.
   // Real economics: carriers hand content over at the big hubs and fill up toward it every evening (22-handoff.js).
@@ -135,7 +114,7 @@ function compute(){RW.gen++;fedNetsSync();
   const viral=(ev.viral>day?1.25:1)*(ev.php&&ev.php>day?0.7:1);
   /* Flows are columns, not objects (tens of thousands of them on a big network): flow F starts in city FCI[F] for network
      index FNJ[F] and has FREM[F] left to place. Gathered in FLB here, then copied into this call's own columns below. */
-  FLB.n=0;const NN=NETS.length,CNB=[],NCN=NETS.map(n=>!!n.cn),flow=(ci,j,rem,cache,bz)=>{if(UT!==null&&UT[ci])return;const k=FLB.n;if(k===FLB.cap)flbGrow();FLB.rem[k]=rem;FLB.ci[k]=ci;FLB.nj[k]=j;FLB.ca[k]=cache?1:0;FLB.bz[k]=bz?1:0;FLB.n=k+1;};
+  FLB.n=0;const NN=NETS.length,CNB=CN_MAINLAND,NCN=NETS.map(n=>!!n.cn),flow=(ci,j,rem,cache,bz)=>{if(UT!==null&&UT[ci])return;const k=FLB.n;if(k===FLB.cap)flbGrow();FLB.rem[k]=rem;FLB.ci[k]=ci;FLB.nj[k]=j;FLB.ca[k]=cache?1:0;FLB.bz[k]=bz?1:0;FLB.n=k+1;};
   // Customer demand per city, added up in S.biz order (what filtering S.biz for each city would give).
   const bizBw={};for(const b of S.biz){const T=BIZ_T[b.type];if(!T.l2&&!T.fiber&&!T.cloud&&(!T.event||eventLive(b))){if(T.orbit){const g=PX&&PX.gs[b.id],gx=g&&PX.gx[b.id];if(gx)for(const [c,v] of gx)bizBw[c]=(bizBw[c]||0)+v;else if(g)bizBw[g]=(bizBw[g]||0)+PX.term[b.id];continue;}const v=bizBw[b.city];bizBw[b.city]=(v===undefined?0:v)+b.bw;}}
   // Traffic shares by network index, and their sums, for each share table (and with Russia's throttle).
@@ -150,7 +129,7 @@ function compute(){RW.gen++;fedNetsSync();
     const tt=sm[+ru]||(sm[+ru]=[NETS.reduce((t,n,j)=>t+sa[j]*thr(n.id),0),NETS.reduce((t,n,j)=>t+sa[j],0)]),lf=loc?NETS.reduce((t,n,j)=>t+(R2.reachable[n.id]?ls[j]*thr(n.id):0),0)/(tt[0]||1):1,d=d0*tt[0]/(tt[1]||1)*lf;
     R2.cityEye[c]=eye;R2.cityDem[c]=d;R2.citySrv[c]=0;R2.demand+=d;
     for(let j=0;j<NN;j++)DEMTO[j]=(DEMTO[j]||0)+d0*ls[j]*thr(NETS[j].id);
-    if(!popUp(c))continue;CNB[ci]=cn;
+    if(!popUp(c))continue;
     R2.cityBlocked=R2.cityBlocked||{};
     const mtuH=ev.pmtud&&ev.pmtud.until>day?ev.pmtud:null,kr=CITY[c].kr;
     for(let j=0;j<NN;j++){const n=NETS[j],a=(loc&&!R2.reachable[n.id]?0:d0)*ls[j]*thr(n.id)*(mtuH&&mtuH.net===n.id?mtuH.f:1)*(kr&&ev.krroute>day&&n.id==='fbk'?0.8:1);if(a<=0)continue;
@@ -281,8 +260,8 @@ function compute(){RW.gen++;fedNetsSync();
      where a sum by key would box every new value. EGO and NEO keep the order each first got traffic, which is the order
      R.egT and R.netEg list them in; both are written back after routing. NEG: each network's R.netEg record. */
   const EGT=new Float64Array(4),EGO=[],NEA=new Float64Array(NN*4),NEO=[],NEG=[];
-  ROUTE.run({E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,EXGFW,E_PREM,PREM_LOSS,PNIJ,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
-    TE,SPILL,TT,teCache,adj,CORE,OUT,REACH,DSEL,PREFC,BRJ,COMP,SDi:IPD,SPi,ALONE,TR,base,eff},PASSES,RANKS,RSET);
+  ROUTE.run({E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,IGWS,EXGFW,E_BORDER,E_PREM,PREM_LOSS,PNIJ,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
+    TE,SPILL,TT,teCache,adj,CORE,OUT,REACH,DSEL,PREFC,BRJ,COMP,SDi:IPD,SPi,IPP,ALONE,TR,base,eff},PASSES,RANKS,RSET);
   for(const i of NORD)R2.nodeLoad[CITIES[i].id]=NLOAD[i];
   for(const k of EGO)R2.egT[EXK[k]]=EGT[k];for(const j of NEO){const ne=NEG[j];for(let k=0;k<4;k++)ne[EXK[k]]=NEA[j*4+k];}
   // The charter reads what its hauls got (37-content-core.js).

@@ -43,5 +43,5 @@ Object.assign(ACT,{
  pmIxGo:({city})=>{if(!S||!S.pops[city])return;closeModal();ACT.focusCity({city});UI.tab='peer';renderPanel();},
  pmReq:({id})=>{if(!S||!NET[id]||NET[id].fed)return;let k=0;
    for(const x of Object.keys(S.ixp).filter(isIx)){if(S.peers[id+'@'+x]||ixSessions(x).has(id)||!ixMembers(x).includes(id)||!peerOk(id,'ix',x).ok)continue;S.peers[id+'@'+x]=true;k++;}
-   if(k){sfx('build');after();}peeringModal(trn('pm.requested',k,{net:NET[id].name}));},
+   if(k){sfx('build');after();}peeringModal(trn('pm.requested',k,{net:netName(id)}));},
 });
