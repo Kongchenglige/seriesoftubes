@@ -23,6 +23,7 @@ Object.assign(ACT,{
  opsPop:({k,city})=>{if(!opsHired()||!OPS_POP.includes(k)||!S.pops[city])return;const sk=S.ops.skip,a=sk[city]||[];sk[city]=a.includes(k)?a.filter(x=>x!==k):[...a,k];if(!sk[city].length)delete sk[city];
    UI.opsCity=city;sfx('click');after();opsModal();},
  opsTpl:({k})=>{if(!opsHired()||!OPS_TPL.includes(k))return;S.ops.tpl[k]=!S.ops.tpl[k];sfx('click');after();opsModal();},
+ opsBanT:({net,v}={})=>{if(!S)return;const id=net||v;if(!id||!isNet(id)||!NET[id].price)return;const O=opsO(),L=O.noTr||(O.noTr=[]),i=L.indexOf(id);if(i>=0)L.splice(i,1);else L.push(id);sfx('click');after();if(!$('modal').hidden&&$('modal').className==='ops')opsModal();},
  // One tap, a whole POP: the same clicks in the same order, all or nothing on the price.
  opsNewPop:({city})=>{if(!opsHired())return;const q=opsTplQuote(city);if(!q)return;if(S.cash<q.cost){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}
    opsQuiet(()=>{ACT.buildPop({city});if(!S.pops[city])return;if(S.ops.tpl.bb)ACT.launchBB({city});if(q.net)ACT.buyTransit({city,net:q.net,tier:0});if(q.ix)ACT.buyIx({city:q.ix,tier:0});

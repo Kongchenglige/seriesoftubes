@@ -39,7 +39,11 @@ function opsModal(){if(!S)return;const hired=opsHired();let h=`<div style="displ
     <div class="ops-p">${OPS_POP.filter(opsUse).map(k=>{const here=opsHere(k,c);return `<button class="b sm ${here?'green':'ghost'}" data-act="opsPop" data-args="${esc(JSON.stringify({k,city:c}))}" aria-pressed="${here}">${OPSK[k].i} ${tr(OPSK[k].t)}</button>`;}).join('')}</div>
     <p class="meta">${tr('ops.per_pop_note')}</p></section>`;
   h+=`<section><h3>${tr('ops.template')}</h3><p class="meta">${tr('ops.template_note',{name:opsName()})}</p><div class="ops-p">${OPS_TPL.filter(k=>(k!=='bb'||!hyper())&&(k!=='ix'||!modeOn('outcast'))).map(k=>`<button class="b sm ${O.tpl[k]?'green':'ghost'}" data-act="opsTpl" data-args='{"k":"${k}"}' aria-pressed="${O.tpl[k]}">${tr(OPS_TPL_L[k])}</button>`).join('')}</div></section>`;
+  h+=opsTrBanHtml(O);
   openModal(h,'ops');}
+function opsTrBanHtml(O){const ban=O.noTr||[],quick=[...new Set([...ban,...['cog','drz','lvl','ntt','tly','tat','att','skl','tng','gnt'].filter(id=>NET[id]&&NET[id].price)])];
+  const rest=NETS.filter(n=>n.price&&!quick.includes(n.id)).sort((a,b)=>(Object.keys(S.pops).some(c=>sellsAt(b,c))-Object.keys(S.pops).some(c=>sellsAt(a,c)))||a.name.localeCompare(b.name));
+  return `<section><h3>🚫 ${tr('ops.tr_ban_title')}</h3><p class="meta">${tr('ops.tr_ban_note')}</p><div class="ops-p">${quick.map(id=>{const on=ban.includes(id);return `<button class="b sm ${on?'red':'ghost'}" data-act="opsBanT" data-args="${esc(JSON.stringify({net:id}))}" aria-pressed="${on}">${on?'🚫 ':''}${esc(NET[id].name)}${on?' ×':''}</button>`;}).join('')}</div>${rest.length?`<div class="trsel" style="margin-top:6px"><select data-chg="opsBanT" aria-label="${esc(tr('ops.tr_ban_more'))}"><option value="">${esc(tr('ops.tr_ban_more'))}</option>${rest.map(n=>`<option value="${n.id}">${esc(n.name)}</option>`).join('')}</select></div>`:''}</section>`;}
 // Orders that come with a later level (a Hyperscaler's, d.lockLv()), named so the player knows they are coming.
 const opsLockedHtml=()=>{const L=OPS.filter(d=>d.lockLv&&!opsShow(d)&&d.lockLv()>lvl());return L.length?`<p class="meta">${L.map(d=>tr('ops.unlocks_at_level',{order:tr(d.t),lv:d.lockLv()})).join(' · ')}</p>`:'';};
 // The shift report: last week in one paragraph, and this week so far. The daily lines below are the detail.
@@ -47,5 +51,6 @@ function opsReportHtml(){const O=S.ops,w=Math.floor(S.day/7),cur=O.wk&&O.wk.w===
   const row=(t,x)=>`<div class="ops-rep"><div class="eyebrow">${t}</div><div>${esc(opsWeekLine(x))}</div></div>`;
   return (rep?row(tr('ops.report_last'),rep):'')+(cur?row(tr('ops.report_now'),cur):'');}
 // On a city without a POP: open it from the template in one tap.
-function opsTplHtml(c){if(!opsHired())return '';const q=opsTplQuote(c);if(!q)return '';
-  return `<section><h3>${tr('ops.template')}</h3><p class="meta">${esc(tr('ops.tpl_offer',{name:opsName(),list:[tr('ops.tpl_pop'),...q.parts].join(', ')}))}</p><div class="btns">${btn(tr('ops.tpl_open',{cost:fmt$(q.cost)}),'opsNewPop',{city:c},'pink',S.cash<q.cost)}</div></section>`;}
+function opsTplHtml(c){if(!opsHired())return '';const q=opsTplQuote(c);if(!q)return '';const tn=q.net&&NET[q.net]?NET[q.net].name:'';
+  const list=[tr('ops.tpl_pop'),...q.parts.map(p=>tn&&p===tr('ops.tpl_transit')?`${p} (${tn})`:p)].join(', ');
+  return `<section><h3>${tr('ops.template')}</h3><p class="meta">${esc(tr('ops.tpl_offer',{name:opsName(),list}))}</p><div class="btns">${btn(tr('ops.tpl_open',{cost:fmt$(q.cost)}),'opsNewPop',{city:c},'pink',S.cash<q.cost)}${tn?btn('🚫 '+esc(tn),'opsBanT',{net:q.net},'ghost sm'):''}</div></section>`;}
