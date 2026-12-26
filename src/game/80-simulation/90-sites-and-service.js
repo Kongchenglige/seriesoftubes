@@ -25,7 +25,25 @@ function routerModels(c){const p=S.pops[c],g=p.rgen||0,rt=p.routers||1,fo=rgFavO
 function portNote(c){const p=S.pops[c];if(!p)return '';const g=p.rgen||0;return RG[g].maxP<PORT.length-1?`<p class="note" style="margin-top:0">${tr('sites_and_service.your_model_here_tops_out_at',{model:esc(RG[g].n),pn:RG[g].pn})}</p>`:'';}
 // Service: what you deliver, times how it feels. Traffic backhauled far to transit is slow, and users notice.
 const latSlow=c=>!!(R&&R.latF&&R.latF[c]<0.97&&R.latFar[c]);
-function latNote(c){if(!latSlow(c))return '';const f=R.latFar[c];const v={p:pct(Math.min(1,f.share)),city:esc(CITY[c].name),to:esc(CITY[f.to].name),ms:Math.round(f.ms)};return `<div class="latwarn">🐢 ${CITY[c].kr&&scnRule('sender')?tr('sites_and_service.p_of_city_s_traffic_comes_from_kr',v):f.ho?tr('sites_and_service.p_of_city_s_content_comes_from',v):tr('sites_and_service.p_of_city_s_traffic_is',v)}</div>`;}
+function latTopNets(c,f,k=3){const fc=R&&R.flc,ci=CIDX[c];if(!fc||ci===undefined)return {top:[],more:0};
+  const {NF,FCI,FNJ,FGT,FTI,E}=fc,tCity=new Map();
+  for(const t of S.transit)tCity.set(t.id,t.city);
+  if(S.fed&&typeof fedDealExits==='function')for(const x of fedDealExits())if(x.k==='t')tCity.set(x.id,x.city);
+  const mTo=new Map(),mRem=new Map(),mAll=new Map(),add=(m,id,v)=>m.set(id,(m.get(id)||0)+v);
+  for(let i=0;i<NF;i++){if(FCI[i]!==ci||!(FGT[i]>1e-4))continue;
+    const id=NET_IDS[FNJ[i]];if(!NET[id])continue;
+    if(f&&f.ho){if(NET[id].type==='cdn')add(mAll,id,FGT[i]);continue;}
+    add(mAll,id,FGT[i]);
+    const eid=FTI[i]>=0&&E[FTI[i]]?E[FTI[i]].id:null,ec=eid?tCity.get(eid):null;
+    if(ec&&ec!==c){add(mRem,id,FGT[i]);if(f&&ec===f.to)add(mTo,id,FGT[i]);}}
+  const m=f&&f.ho?mAll:mTo.size?mTo:mRem.size?mRem:mAll;
+  const all=[...m.entries()].filter(([,v])=>v>1e-4).sort((a,b)=>b[1]-a[1]);
+  return {top:all.slice(0,k),more:Math.max(0,all.length-k)};}
+function latNote(c){if(!latSlow(c))return '';const f=R.latFar[c],kr=CITY[c].kr&&scnRule('sender');
+  const v={p:pct(Math.min(1,f.share)),city:esc(CITY[c].name),to:esc(CITY[f.to].name),ms:Math.round(f.ms)};
+  const {top,more}=kr?{top:[],more:0}:latTopNets(c,f,3);
+  const who=top.length?`<div class="latnets"><div class="meta"><b>${tr('sites_and_service.top_transit_nets')}</b>${more?` (+${more})`:''}</div><div class="btns">${top.map(([id,g])=>btn(`${esc(NET[id].name)} <small>AS${NET[id].asn} · ${fmtG(g)}</small>`,'netFocus',{id},'ghost sm')).join('')}${btn(`🤝 ${tr('pm.title')}`,'pmOpen',{},'pink sm')}</div></div>`:'';
+  return `<div class="latwarn">🐢 ${kr?tr('sites_and_service.p_of_city_s_traffic_comes_from_kr',v):f.ho?tr('sites_and_service.p_of_city_s_content_comes_from',v):tr('sites_and_service.p_of_city_s_traffic_is',v)}${who}</div>`;}
 // Evening congestion on transit toward the big content networks (22-handoff.js), once it costs a percent and a half of service.
 const eveNote=c=>R&&R.eve&&R.eve[c]>=0.015?`<div class="latwarn">🌆 ${tr('sites_and_service.at_peak_hours_your_carriers_ports',{p:pct(R.eve[c])})}</div>`:'';
 const LAT_OK=20,LAT_BAD=50,latLoss=rtt=>rtt<=LAT_OK?0:rtt<=LAT_BAD?0.2*(rtt-LAT_OK)/(LAT_BAD-LAT_OK):0.5;

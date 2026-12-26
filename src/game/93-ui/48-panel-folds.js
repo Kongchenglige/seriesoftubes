@@ -35,7 +35,7 @@ const pnN=(k,tot,first=6)=>tot<=first+2?tot:pnState().n[k]||first;
 const pnMore=(k,tot,lab,first=6)=>tot>pnN(k,tot,first)?`<div class="btns pnmore">${btn(lab(tot-pnN(k,tot,first)),'panelMore',{k,n:pnN(k,tot,first)},'ghost sm')}</div>`:'';
 const pnOpen=k=>{const v=pnState().open[k];return v!==undefined?!!v:pnStuck(k);};
 // Past the early game: four POPs. Puzzles and the architect keep every explanation.
-const pnVet=()=>!!S&&!pzOn()&&!S.ar&&Object.keys(S.pops).length>=4;
+const pnVet=()=>!!S&&!pzOn()&&!S.ar&&!pref('unfoldPanels')&&Object.keys(S.pops).length>=4;
 // A section heading and its explanation. `lead` is the finished HTML of the paragraph(s).
 const pnQ=k=>{const o=pnOpen('h:'+k);return `<button class="hb${o?' on':''}" data-act="panelFold" data-args='{"k":"h:${k}"}' aria-expanded="${o}" aria-label="${esc(tr('panel_folds.what_is_this'))}" title="${esc(tr('panel_folds.what_is_this'))}">?</button>`;};
 function pnHead(k,title,lead){const v=pnVet(),o=v&&pnOpen('h:'+k);
@@ -62,4 +62,4 @@ function pnSec(k,title,s){const fl=s.flags||[],m=pnSecMode(k,fl.length>0,s.hit),
 // A use bar and its number on one line: what a folded port shows.
 const pnUse=(u,cap)=>`<div class="cuse"><div class="bar ${barCls(cap?u/cap:0)}"><i style="width:${cap?Math.min(100,u/cap*100):0}%"></i></div><b>${fmtG(u)}</b></div>`;
 // nm: what it changes, so a screen reader hears "Change: Level Tree" and not a row of "Change".
-const pnChg=(k,o,nm)=>foldB(tr('connections.change'),'panelFold',{k},o,'ghost sm',nm?tr('common.change_name',{name:nm}):'');
+const pnChg=(k,o,nm)=>foldB(tr('connections.change'),'panelFold',{k},o,(o?'chg on':'chg')+' sm',nm?tr('common.change_name',{name:nm}):'');

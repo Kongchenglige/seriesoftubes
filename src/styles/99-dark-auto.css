@@ -39,22 +39,26 @@
 :where(:root.dark) .hb{background:var(--paper);color:var(--ink2)}
 :where(:root.dark) .hb.on{background:var(--on);color:var(--paper)}
 :where(:root.dark) .pnjump{background:var(--paper);color:var(--ink)}
-:where(:root.dark) .psb{color:var(--ink)}
+:where(:root.dark) .psb{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .pss{color:var(--ink2)}
 :where(:root.dark) .crow .nm small{color:var(--ink2)}
 :where(:root.dark) .b.quiet{color:var(--ink2)}
 :where(:root.dark) .fact.bad{background:#3C2020;color:var(--ink)}
 :where(:root.dark) .latwarn{background:#371D1D;border:2px solid #FF5A5F;color:var(--ink)}
+:where(:root.dark) .latnets{border-top:1px dashed rgba(255,90,95,.45)}
 :where(:root.dark) .fact.ixf{background:#474026;color:var(--ink)}
 :where(:root.dark) .fact.mine{background:var(--me);color:#fff}
 :where(:root.dark) .fact.down{background:var(--bad);color:#fff}
 :where(:root.dark) .lead{color:var(--ink2)}
 :where(:root.dark) .note{color:var(--ink2)}
 :where(:root.dark) .row.hi{background:var(--soft);color:var(--ink)}
+:where(:root.dark) .row.chg-open{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .row .meta{color:var(--ink2)}
 :where(:root.dark) .why{color:#D7848E}
 :where(:root.dark) .b{background:var(--sun);color:var(--on)}
 :where(:root.dark) .b.ghost{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .b.chg{background:var(--sand);color:var(--on)}
+:where(:root.dark) .b.chg.on{background:var(--t2);color:#fff}
 :where(:root.dark) .b.pink{background:var(--me);color:#fff}
 :where(:root.dark) .b.red{background:var(--bad);color:#fff}
 :where(:root.dark) .b.green{background:var(--ok);color:#fff}

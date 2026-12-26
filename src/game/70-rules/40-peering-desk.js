@@ -34,7 +34,7 @@ function pdeskLine(x){const pol=tr(PPOL_N[x.p]||PPOL_N.open),own=x.n?' '+trn('pe
 // In a Wholesale game the card unfolds into its rows (txPolRows(), 49-paid-peering.js): public exchanges (Selective's
 // bar, Only on my exchange's reach), PNI requests, your exchanges, PearingDB and the rows other settings add.
 function pdeskCard(){const p=ppol(),r=S.pdeskRep,open=leftFolded('ppol'),tx=txOn();
-  return `<div class="row ppolr"><div class="grow"><div class="nm">🤝 ${tr('common.peering_policy')}: ${tr(PPOL_N[p])}${tx&&p==='selective'?` · ${txBarL(S.tx.bar)}`:''}</div>${r&&r.w>=Math.floor(S.day/7)-1&&(r.a||r.d||r.n)?`<div class="meta">${esc(pdeskLine(r))}</div>`:''}</div>${foldB(tr('connections.change'),'leftFold',{k:'ppol'},open,'ghost sm',tr('common.change_name',{name:tr('common.peering_policy')}))}</div>${open?ppolPick():''}`;}
+  return `<div class="row ppolr"><div class="grow"><div class="nm">🤝 ${tr('common.peering_policy')}: ${tr(PPOL_N[p])}${tx&&p==='selective'?` · ${txBarL(S.tx.bar)}`:''}</div>${r&&r.w>=Math.floor(S.day/7)-1&&(r.a||r.d||r.n)?`<div class="meta">${esc(pdeskLine(r))}</div>`:''}</div>${foldB(tr('connections.change'),'leftFold',{k:'ppol'},open,(open?'chg on':'chg')+' sm',tr('common.change_name',{name:tr('common.peering_policy')}))}</div>${open?ppolPick():''}`;}
 // The three choices, the bar and what the chosen one does; also in Transit Authority (ta: its buttons come back to it).
 function ppolPick(ta){const p=ppol(),tx=txOn(),a=x=>ta?{...x,ta:1}:x;if(tx)return `<div class="ppolx">${txPolRows(ta)}</div>`;
   return `<div class="ppolx"><div class="seg">${PPOL.map(x=>btn(tr(PPOL_N[x]),'peerPol',a({p:x}),p===x?'sm':'ghost sm')).join('')}</div>
