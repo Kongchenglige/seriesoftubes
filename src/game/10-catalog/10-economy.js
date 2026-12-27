@@ -1,5 +1,5 @@
 /* ================= CONSTANTS ================= */
-const W=2000, H=1000, KM=14;
+const W=2000, H=1080, KM=14;
 const POP_COST=20000, POP_MO=1500, EYE_RATE=150, CACHE_CAP=100, CACHE_MO=400, CACHE_BIG=400, CACHE_BIG_MO=1000;
 /* Real economics (realEco()): the challenge's prices, held against real ones (2025-26; $ a month).
    - Transit is one contract per carrier: its volume is the sum of what your ports with that carrier bill, its commit is a

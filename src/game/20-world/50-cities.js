@@ -500,6 +500,12 @@ const CITIES=[
  {id:'gya',name:"Gui'an",x:0,y:0,land:'eu',reg:'AS',cc:'CN',P:20,cn:true,arpu:0.6,ix:'',dc:'Karst Cave Cloud',campus:true,note:tr('cities.karst_hills_cool_air_and_cheap')},
  {id:'zhy',name:"Zhongwei",x:0,y:0,land:'eu',reg:'AS',cc:'CN',P:15,cn:true,arpu:0.6,ix:'',dc:'Dune Data Oasis',campus:true,note:tr('cities.desert_sun_cheap_power_and_a')},
  {id:'zjk',name:"Zhangjiakou",x:0,y:0,land:'eu',reg:'AS',cc:'CN',P:40,cn:true,arpu:0.6,ix:'',dc:'Windfarm Server Steppe',campus:true,note:tr('cities.wind_farms_and_cold_air_north')},
+ // Antarctica research hubs
+ {id:'mcm',name:'McMurdo Station',x:0,y:0,land:'an',reg:'AN',cc:'AQ',P:18,beach:true,ix:'Penguin-IX',dc:'Ross Ice Shelf DC',note:tr('cities.ant_mcm')},
+ {id:'kgi',name:'Great Wall Station',x:0,y:0,land:'an',reg:'AN',cc:'AQ',P:14,beach:true,ix:'Drake-IX',dc:'Fildes Peninsula Hut',note:tr('cities.ant_kgi')},
+ {id:'zhs',name:'Zhongshan Station',x:0,y:0,land:'an',reg:'AN',cc:'AQ',P:10,beach:true,ix:'',dc:'Larsemann Hills Rack',note:tr('cities.ant_zhs')},
+ {id:'nzl',name:'Troll Station',x:0,y:0,land:'an',reg:'AN',cc:'AQ',P:8,beach:true,ix:'',dc:'Queen Maud Downlink',note:tr('cities.ant_nzl')},
+ {id:'spl',name:'South Pole Station',x:0,y:0,land:'an',reg:'AN',cc:'AQ',P:5,ix:'',dc:'IceCube Neutrino Bunker',note:tr('cities.ant_spl')},
  // Asia: 48-cities-asia.js
  ...CITIES_ASIA,
 ];

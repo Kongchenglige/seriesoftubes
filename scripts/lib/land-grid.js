@@ -12,7 +12,7 @@
 // - The path to each other city is pulled tight: from each corner, the furthest point further along that a straight
 //   segment reaches over land only. A route that is land all the way is the straight line itself.
 // - Its length is the sum of the segments' great-circle lengths, never less than the straight line.
-const LG_D = 0.5, LG_K = 3, LG_N = 84, LG_S = -60;
+const LG_D = 0.5, LG_K = 3, LG_N = 84, LG_S = -85;
 // Beyond this many times the straight line, a route is written as none: the game never sells one that long.
 const LG_MAX = 2;
 // Narrow water the grid would get wrong at its size, as [lon, lat] lines. Joins: real fibre crosses there, so the land
