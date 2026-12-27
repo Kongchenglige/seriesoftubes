@@ -800,13 +800,13 @@ const OPS_RUN={
        (byE.get(k)||byE.set(k,[]).get(k)).push(l);
        eLoad.set(k,(eLoad.get(k)||0)+ld);
        if(!l.standby){deg.set(l.a,(deg.get(l.a)||0)+1);deg.set(l.b,(deg.get(l.b)||0)+1);
-         eActCap.set(k,(eActCap.get(k)||0)+c);if(ld>=c*0.70)eHot.add(k);}}
+         eActCap.set(k,(eActCap.get(k)||0)+c);if(ld>=c*0.70&&!cktFull(l,0.70))eHot.add(k);}}
      // 1a. Wake standby links only on hot active pairs (>82%) or when a fully-parked pair actually carries overflow / isolates a city.
      let woke=0;const wokeSet=new Set();
      for(const [k,ls] of byE){const act=ls.filter(l=>!l.standby),sb=ls.filter(l=>l.standby).sort((a,b)=>capOf(b)-capOf(a));if(!sb.length)continue;
        const a=ls[0].a,b=ls[0].b,el=eLoad.get(k)||0;
        const hot=(!act.length&&(el>0||!(deg.get(a)||0)||!(deg.get(b)||0)))
-         ||act.some(l=>((R.load&&R.load[l.id])||0)>=capOf(l)*0.82)
+         ||act.some(l=>((R.load&&R.load[l.id])||0)>=capOf(l)*0.82&&!cktFull(l,0.82))
          ||(act.length>0&&el>=(eActCap.get(k)||0)*0.85);
        if(hot&&woke<32){const l=sb[0];if(X.pay('lean',()=>{ACT.setStandby({id:l.id,on:false});return !l.standby;})){
          wokeSet.add(l.id);deg.set(l.a,(deg.get(l.a)||0)+1);deg.set(l.b,(deg.get(l.b)||0)+1);eActCap.set(k,(eActCap.get(k)||0)+capOf(l));eHot.add(k);
