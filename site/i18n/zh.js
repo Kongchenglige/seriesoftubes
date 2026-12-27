@@ -6354,6 +6354,7 @@
 "optx.salary":"{price}/月（{yr}）· 自 {d} 起",
 "optx.size":"团队规模",
 "optx.size_meta":"{price}/月（{yr}）· 同时推进 {n} 条 · 约每 {err} 天出错一次",
+"optx.spec":"投机新路由",
 "optx.spent":"今年路由建设已支出：{price}",
 "optx.title":"光传输工程",
 "own_cable.a_and_b":"{a}与{b}",

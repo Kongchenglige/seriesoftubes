@@ -613,6 +613,8 @@ test('on their own: they build within the year\'s budget and the cash floor, as 
   const { ev, errors } = game(t);
   hire(ev, 'm');
   ev("ACT.optxMode({v:'auto'});S.optx.bud=1e6;S.day+=(9-S.day%7)%7");
+  assert.equal(ev('optxPlan().length'), 0, 'speculative routes off by default');
+  ev('ACT.optxSpec()');
   const plan = JSON.parse(ev('JSON.stringify(optxPlan())'));
   assert.ok(plan.length >= 3, 'enough routes worth building');
   teamDay(ev);

@@ -6354,6 +6354,7 @@
 "optx.salary":"{price}/mes ({yr}) · desde {d}",
 "optx.size":"Tamaño del equipo",
 "optx.size_meta":"{price}/mes ({yr}) · {n} a la vez · más o menos un error cada {err} días",
+"optx.spec":"Rutas especulativas",
 "optx.spent":"Gastado en rutas este año: {price}",
 "optx.title":"Ingeniería óptica",
 "own_cable.a_and_b":"{a} y {b}",

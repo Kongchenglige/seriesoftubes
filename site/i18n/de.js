@@ -6356,6 +6356,7 @@
 "optx.salary":"{price}/Monat ({yr}) · seit {d}",
 "optx.size":"Teamgröße",
 "optx.size_meta":"{price}/Monat ({yr}) · {n} gleichzeitig · etwa ein Fehler alle {err} Tage",
+"optx.spec":"Spekulative Routen",
 "optx.spent":"Dieses Jahr für Strecken ausgegeben: {price}",
 "optx.title":"Optical Engineering",
 "own_cable.a_and_b":"{a} und {b}",
