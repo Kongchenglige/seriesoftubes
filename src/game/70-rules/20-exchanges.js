@@ -37,7 +37,7 @@ function lagCap(g,n){n=n||1;return g*n*(n>1?0.95:1);}
 function lagName(tier,n){return (n||1)>1?`${n}×${PORT[tier].n} LAG`:tr('common.port_port',{port:PORT[tier].n});}
 // Networks that would join an exchange you run: in the city or its region, not yet members, never a Tier 1.
 // A rival exchange (22-rival-ix.js) gets the big content networks only once RIVIX_BIG_AT others have joined.
-function myIxCands(x){const m=S.myIx[x],c=ixCity(x),big=ixRiv(x)&&!!m&&m.members.length<RIVIX_BIG_AT;return m?NETS.filter(n=>n.type!=='t1'&&!m.members.includes(n.id)&&!(big&&n.share>=RIVIX_BIG)&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg))):[];}
+function myIxCands(x){const m=S.myIx[x],c=ixCity(x),big=ixRiv(x)&&!!m&&(m.members.length+(typeof myIxAnchorCount==='function'?myIxAnchorCount(x):0))<RIVIX_BIG_AT;return m?NETS.filter(n=>n.type!=='t1'&&!m.members.includes(n.id)&&!(big&&n.share>=RIVIX_BIG)&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg))):[];}
 function ixCap(c){return ixLagF(c)*(S.myIx[c]?myFab(c).g*(myIxLive(c)?1:0):liveCap(PORT[S.ixp[c]].g,ixCity(c),(S.ixSite||{})[c],(S.ixn||{})[c])*(isRemote(c)?REMOTE_CAP:1));}
 /* Wholesale: who the policy turns away at exchange x (none: at a public one, for the paths that do not ask about one).
    A transit customer buys, so it does not peer; Closed refuses every network that buys transit from someone, Selective
@@ -56,7 +56,7 @@ const txRefuses=(id,x)=>{if(!txOn())return false;const n=NET[id];if(!n)return fa
 const rsPol=()=>ppol()==='open'||(ppol()==='selective'||ppol()==='mine')&&txOn();
 // One member's session with you at an exchange. tx and rs are the exchange's: txOn(), and its route server under your policy.
 function ixSes(c,id,tx,rs){const n=NET[id];if(tx&&txRefuses(id,c))return false;
-  return !!(S.peers[id+'@'+c]&&!snub(id,c)&&!(isRemote(c)&&noRemote(id))||rs&&n.pol==='open'||S.myIx[c]&&(n.pol==='open'||n.pol==='selective'));}
+  return !!(S.peers[id+'@'+c]&&!snub(id,c)&&!(isRemote(c)&&noRemote(id))||rs&&n.pol==='open'||S.myIx[c]&&(n.pol==='open'||n.pol==='selective'||myIxIsBl(S.myIx[c],id)));}
 function ixSessions(c){
   const s=new Set(); if(S.ixp[c]===undefined)return s;
   const tx=txOn(),rs=S.rs[c]&&rsPol();

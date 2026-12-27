@@ -7,6 +7,7 @@ const BIZ_T={
  l2vpn:{l:tr('common.l2vpn_circuit'),opts:[1,10,40,100],rate:0,l2:true,km:1,lv:1},
  fabip:{l:tr('businesses.customer_on_a_fabric_transit_over'),opts:[1,5,10,25],rate:110,nni:true,lv:2},
  fabl2:{l:tr('businesses.fabric_circuit_to_one_of_your'),opts:[1,5,10],rate:0,l2:true,nni:true,km:0.8,lv:2},
+ ownvxc:{l:tr('own_fab.biz_name'),opts:[10,50,100,400],max:400,rate:0,l2:true,ownFab:true,km:1.05,lv:3},
  stream:{l:tr('common.streaming_startup'),opts:[50,100,200],rate:80,lv:2},
  edu:{l:tr('common.university_network'),opts:[20,50,100],rate:90,lv:2},
  gpu:{l:tr('businesses.ai_gpu_data_center'),opts:[200,400,800],rate:70,lv:3,names:['Neural Noodles AI','GPUs R Us','Hallucination Labs','Transformers & Sons','Token Burners Inc.','Very Large Language Co.','Prompt Engineering Ltd','DeepThought Farms','Parameter Pastures','Gradient Descent Diner','Attention Is All We Need LLC','Overfit Analytics']},

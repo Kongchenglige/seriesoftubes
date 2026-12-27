@@ -31,8 +31,8 @@ const dkq=n=>0.95+0.45*Math.min(1,(n.share||0)/0.03);
 /* An older save's member keeps the flat MYIX_FEE and stays, as in a classic game, until you first move the price off
    market at the list (f on the exchange, set when the save is first loaded; a member without a join day is one too). */
 const myIxFlat=(M,id)=>S.tx.pp.mf===1&&S.tx.pp.ms==='list'&&M.members.includes(id)&&(!(M.j&&id in M.j)||!!M.f&&M.f.includes(id));
-function txIxBill(id,x,G){const n=NET[id],M=S.myIx[x],P=S.tx.pp;if(!n||!M)return 0;if(myIxFlat(M,id))return MYIX_FEE;const g=txIxPort(ixCity(x),G??txIxG(n,x))[2],l=Math.round(TX_IXL[P.mf]*g);
-  if(P.ms!=='dk')return l;const k=M.dk||{h:1,add:[]};return Math.max(l,Math.round(TX_IXL[P.mf]*g*k.h*dkq(n)))+k.add.reduce((a,b)=>a+b.mo,0);}
+function txIxBill(id,x,G){const n=NET[id],M=S.myIx[x],P=S.tx.pp;if(!n||!M)return 0;const dm=myIxDisc(M,id);if(dm<=0)return 0;if(myIxFlat(M,id))return Math.round(MYIX_FEE*dm);const g=txIxPort(ixCity(x),G??txIxG(n,x))[2],l=Math.round(TX_IXL[P.mf]*g);
+  if(P.ms!=='dk')return Math.round(l*dm);const k=M.dk||{h:1,add:[]};return Math.round((Math.max(l,Math.round(TX_IXL[P.mf]*g*k.h*dkq(n)))+k.add.reduce((a,b)=>a+b.mo,0))*dm);}
 /* Every exchange's members' bills, once a day and setting; a join, a leave, a cut or a DE-KICKS change starts over
    (myIxBust()). v: each member's bill, t: their sum. */
 let MYIXB=null,MYIXS=null;
