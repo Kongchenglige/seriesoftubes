@@ -1,6 +1,7 @@
 // Overland routes already dug between two cities, in the order they were built (#77). The first is the
 // main route; every other one was a diverse route and keeps that price when you add waves to it.
-function landTrenches(a,b){const out=[];for(const l of pairLinks(a,b)){if(l.kind==='vxc'||l.cable||l.sub)continue;const k=l.trench||l.id;let t=out.find(x=>x.k===k);if(!t)out.push(t={k,n:0,caps:[]});t.n++;t.caps.push(capName(l));}return out;}
+// A joined fiber runs through several trenches by way of other cities, so no wave between its ends can join it.
+function landTrenches(a,b){const out=[];for(const l of pairLinks(a,b)){if(l.kind==='vxc'||l.cable||l.sub||l.spans)continue;const k=l.trench||l.id;let t=out.find(x=>x.k===k);if(!t)out.push(t={k,n:0,caps:[]});t.n++;t.caps.push(capName(l));}return out;}
 // Which route a new wave joins: null = a new diverse route. 'same' is the old two-way choice (the main route).
 function routeJoin(a,b){const ts=landTrenches(a,b),r=UI.route||'';if(r==='same')return ts[0]||null;if(r.startsWith('t:'))return ts.find(t=>t.k===r.slice(2))||null;return null;}
 function pairLinks(a,b){return S.links.filter(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));}
@@ -48,7 +49,7 @@ function chCost(l,o){const r=REGEN_CH*(l.regen|0);return Math.round(optCost(o)*(
 function optCost(o){return Math.round(OPT[o].cost*techMul(OPT[o].lvl)*hwMul('opt')*(S&&S.ev&&S.ev.tariff>S.day?1.4:1)*(optRw()&&glassLvl()>=PAIRS_LV?OPT_BULK:1));}
 // Line systems upgrade in place: Rainbow → ROADMaster → C+L. Every lit pair gets the new gear.
 const sysNext=l=>l.sys==='lite'?'roadm':l.sys==='roadm'?'cl':null,sysUpCost=l=>{const t=sysNext(l);return t?sysCost(t)*(t==='cl'&&l.own?Math.max(1,l.pairs|0):1):0;};
-function pairBtn(l){if(!l.own||!(isRdm(l.sys)||optRw()&&!l.sub)||l.ready>S.day)return '';const n=Math.max(1,l.pairs|0);if(n>=pairsMax(l)){const s=l.cs&&sysOf(l),mine=s&&Array.isArray(l.cg)&&n<Math.min(...l.cg.map(i=>s.segs[i].cap));
+function pairBtn(l){if(!l.own||!(isRdm(l.sys)||optRw()&&!l.sub)||l.ready>S.day)return '';const n=Math.max(1,l.pairs|0);if(n>=pairTop(l)){const s=l.cs&&sysOf(l),mine=trPart(l)||s&&Array.isArray(l.cg)&&n<Math.min(...l.cg.map(i=>s.segs[i].cap));
   return `<span class="meta" style="align-self:center">${mine?trn('action_helpers.n_fiber_pairs_lit_all_this_route_has',n):tr('action_helpers.n_fiber_pairs_lit_the_trench',{n})}</span>`;}
   // Real optics: the next pair's line system is chosen from the menu under it (pairRows()).
   if(optRw()&&!l.sub){const o=UI.pairSys&&UI.pairSys.id===l.id&&UI.pairSys.p===n;return btn(tr('action_helpers.light_fiber_pair_n_price',{n:n+1,price:fmt$(pairCost(l,pSys(l,n-1)))}),'pairSysOpen',{id:l.id,p:n},o?'pink sm':'ghost sm',!dfFull(l));}
@@ -76,13 +77,15 @@ function after(){if(pzOn()){pzAfter();return;}NOC.dirty=true;if(S)purgeInc();rou
 function afterOff(){if(pzOn()||!S){after();return;}const s=S;if(!rwRouteOff(()=>{if(S===s)after();}))after();}
 const isTablet=()=>innerWidth>760&&innerWidth<=1200;
 function selectLink(id){UI.sel={type:'link',id};if(R&&R.efLite)compute(true);UI.confirm=null;if(isTablet()||isPhone())UI.leftOpen=false;$('panel').classList.remove('full');renderPanel();renderLeft();}
+// The part of the map the side panel leaves free, above a phone's bottom sheet or left of the panel: [left, right, top, bottom].
+function mapFree(){const P=$('panel'),r=P&&!P.hidden&&P.getBoundingClientRect(),F=[0,CW,70,CH];
+  if(r&&r.width>0){if(r.width>CW*0.6)F[3]=Math.min(F[3],r.top);else F[1]=Math.min(F[1],r.left);}return F;}
 // Frame the whole drawn line (cables bend far from the straight one) in the part of the map the panel leaves free:
 // above a phone's bottom sheet, left of the side panel. Long links zoom out to fit; short ones zoom in like a city.
 // A puzzle keeps its own framing beside the puzzle card (pzCam).
 function focusLink(id){if(pzOn())return;const l=S.links.find(x=>x.id===id);if(!l||!CITY[l.a]||!CITY[l.b])return;const pts=linkGeom(l).pts;
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const [x,y] of pts){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  const P=$('panel'),r=P&&!P.hidden&&P.getBoundingClientRect();let fl=0,fr=CW,ft=70,fb=CH;
-  if(r&&r.width>0){if(r.width>CW*0.6)fb=Math.min(fb,r.top);else fr=Math.min(fr,r.left);}
+  const [fl,fr,ft,fb]=mapFree();
   // Phones leave a thin strip above the sheet: a fixed margin would eat most of it.
   const m=(a,b)=>Math.max(40,b-a-Math.min(100,(b-a)*0.3)),fw=m(fl,fr),fh=m(ft,fb),z=clamp(Math.min(fw/Math.max(1,x1-x0),fh/Math.max(1,y1-y0),Math.max(cam.z,1.2)),ZMIN,ZMAX);
   cam.z=z;cam.x=(x0+x1)/2-((fl+fr)/2-CW/2)/z;cam.y=(y0+y1)/2-((ft+fb)/2-CH/2)/z;wrapCam();}

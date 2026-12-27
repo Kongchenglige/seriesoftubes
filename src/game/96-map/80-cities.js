@@ -40,7 +40,7 @@ function drawCityFar(C,sx,sy,sc,now,lyOverride){
   stamp(m.k,36,36,18,18,1,sx,sy,()=>cityFarStatic(C,p,down,sel,hov,ph,cm));
   if(CM.dish&&CM.dish.has(C.id))dishBadge(sx+(p?10:6),sy+(p?6:5),CM.dish.get(C.id),CM.dl&&CM.dl[C.id]);
   if(CM.rv){const rk=CM.rv.get(C.id);if(rk)rvBadge(sx-(p?10:6),sy+(p?7:5),rk,0.8*clamp(cam.z/0.6,1,1.4));} // the rivals in this city (Rival ISPs)
-  if(lyOverride!==null&&(p||sel||hov)){ctx.font=`800 ${p?(cm?11:12):11}px "Baloo 2", sans-serif`;const t=C.name,wk=C.id+(p?(cm?2:1):0);let tw=LBLF.get(wk);if(tw===undefined)LBLF.set(wk,tw=ctx.measureText(t).width+(cm?10:12));const ly=lyOverride==null?sy+15:lyOverride;
+  if(lyOverride!==null&&(p||sel||hov||spStop(C.id))){ctx.font=`800 ${p?(cm?11:12):11}px "Baloo 2", sans-serif`;const t=C.name,wk=C.id+(p?(cm?2:1):0);let tw=LBLF.get(wk);if(tw===undefined)LBLF.set(wk,tw=ctx.measureText(t).width+(cm?10:12));const ly=lyOverride==null?sy+15:lyOverride;
     pill(t,ctx.font,tw,cm?15:16,8,p?(cm?'rgba(30,38,64,.86)':'#FF4F9A'):'#FFFFFF',p?'#FFFFFF':'#1E2640',p&&cm?'#FF4F9A':'#1E2640',1.4,sx,ly,1);}
 }
 function cityFarStatic(C,p,down,sel,hov,ph,cm){ctx.strokeStyle='#1E2640';

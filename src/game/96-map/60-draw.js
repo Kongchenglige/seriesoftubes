@@ -91,6 +91,8 @@ function drawFrame(now){
   // express waves along their spans (39-optical-grid.js)
   lpDraw(ML,lk,sc,far);
   sysDrawBus(lk,selId,ML.sys);
+  // the cable system being planned (53-planned-system.js)
+  if(SPM)spDrawLines(G);
   // drag preview: the line under the cities, its length and price (tip) over everything, drawn last (#454)
   let tip=null;if(UI.drag&&UI.drag.mode==='link'){
     const A=CITY[UI.drag.from];let tx=UI.drag.cx,ty=UI.drag.cy;
@@ -113,9 +115,9 @@ function drawFrame(now){
   CM.inc=new Set(S.inc.filter(i=>i.type!=='leak').map(i=>i.ref));CM.far=farL;CM.dish=pieDishMap();CM.rv=rvMapGet();CM.dl=CM.dish&&R&&R.pie?R.pie.load:null;
   // Place labels: your POPs and the selected city first, then others; a label that would overlap moves above its city or hides.
   const vis=[];for(const C of CITIES){const sy=(C.y-cam.y)*cam.z+CH/2;if(sy<-60||sy>CH+60)continue;if((C.off||cnPark(C))&&!cityOn(C.id))continue;if(pzHide(C.id))continue;
-    if(cmClean&&cam.z<1.3&&!S.pops[C.id]&&cTier(C.id)<3&&C.id!==selCid&&C.id!==UI.hover&&!CM.off.has(C.id)&&!CM.inc.has(C.id))continue;
+    if(cmClean&&cam.z<1.3&&!S.pops[C.id]&&cTier(C.id)<3&&C.id!==selCid&&C.id!==UI.hover&&!spStop(C.id)&&!CM.off.has(C.id)&&!CM.inc.has(C.id))continue;
     for(const k of ks){const sx=(C.x+k*W-cam.x)*cam.z+CW/2;if(sx<-60||sx>CW+60)continue;vis.push({C,sx,sy});}}
-  const prio=v=>(selCid===v.C.id?0:S.pops[v.C.id]?1:2);vis.sort((a,b)=>prio(a)-prio(b)||b.C.P-a.C.P);
+  const prio=v=>(selCid===v.C.id||spStop(v.C.id)?0:S.pops[v.C.id]?1:2);vis.sort((a,b)=>prio(a)-prio(b)||b.C.P-a.C.P);
   const rects=new RGrid(),labs=new RGrid(),dots=new RGrid(),hit=(r)=>rects.hits(r);
   // Zoomed in, crowded small cities give way to bigger ones and become dots (75-city-size.js).
   const csc=cityScale(sc);if(farL)for(const v of vis)v.dem=false;else cityRoom(vis,csc);
@@ -133,11 +135,13 @@ function drawFrame(now){
     if(ly===null&&prio(v)===1&&!(cmClean&&farL))for(const y of [below,above]){const r={x:v.sx-tw/2,y:y-10,w:tw,h:21};if(!labs.hits(r)){ly=y;rects.push(r);labs.push(r);break;}}
     if(ly===null&&(prio(v)===0||(prio(v)===1&&(v.C.id===S.home||UI.hover===v.C.id)))){ly=below;const r={x:v.sx-tw/2,y:below-10,w:tw,h:21};rects.push(r);labs.push(r);}
     v.ly=ly;}
+  if(SPM)spDrawPads(vis,csc,farL);
   // a Hyperscaler's users under the cities, its regions and troubled metros over them (87-hyper-layer.js)
   if(S.hs)hsMapRings(ks,now);
   // Scrub Shift: the POPs a flood enters at pulse under their cities (86-war-room-glow.js)
   if(S.wr)wrMapGlow(ks,now);
   if(pzOn()){for(let i=vis.length-1;i>=0;i--)pzDrawCity(vis[i],csc,now);pzDrawMarks(ks,now);}else for(let i=vis.length-1;i>=0;i--){const v=vis[i];drawCity(v.C,v.sx,v.sy,csc,now,v.ly,v.dem);}
+  if(SPM)spDrawNums(vis,csc,farL);
   if(S.hs)hsMapBadges(ks,csc,farL);
   if(S.roadm)lpDrawSites(ks);
   // cable ships at sea (88-cable-ships.js), over the city labels so a ship leaving port stays in sight

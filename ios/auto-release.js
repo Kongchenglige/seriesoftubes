@@ -3,6 +3,7 @@
 //   node ios/auto-release.js            check, build, upload, submit (launchd runs this daily; see ios/README.md)
 //   node ios/auto-release.js --dry-run  same checks and build, but no upload and no change in App Store Connect
 //   node ios/auto-release.js --force    ignore the two-day wait
+//   node ios/auto-release.js --replace  ignore it too, and take a version Apple hasn't approved yet out of review for this one
 //
 // What it does, and why each step can stop it:
 //  1. App Store Connect: wait while a version is in review or waiting to go out; stop for a rejection (that needs
@@ -12,10 +13,11 @@
 //     the iPhone/iPad app" are allowed, so game work that isn't released yet never reaches the app first. Nothing is
 //     pushed and the checkout you work in is not touched.
 //  3. npm ci, npm test in that worktree.
-//  4. xcodegen, archive, sign and upload. Version = the tag, build number = the time (YYYY.MMDD.HHMM), so no file
+//  4. xcodegen, archive (unsigned), sign for the store and upload. Version = the tag, build number = the time (YYYY.MMDD.HHMM), so no file
 //     has to be bumped or committed.
 //  5. Wait for Apple to process the build, create (or reuse) the App Store version set to release automatically on
-//     approval, attach the build, fill "What's new" from CHANGELOG.md, and submit it for review.
+//     approval, attach the build, fill "What's new" from CHANGELOG.md, and submit it for review. With --replace the
+//     pending version leaves the queue only now, when the new build is ready to take its place.
 // Every outcome is a line in the log and a macOS notification.
 //
 // Credentials: an App Store Connect API key (Users and Access → Integrations → App Store Connect API, role App
@@ -36,12 +38,14 @@ const REPO = path.resolve(__dirname, '..');
 const WT = path.join(REPO, 'build', 'app-release');
 const args = new Set(process.argv.slice(2));
 const DRY = args.has('--dry-run');
-const FORCE = args.has('--force');
+const REPLACE = args.has('--replace');
+const FORCE = REPLACE || args.has('--force');
 const ALLOWED = [/^iOS app:/, /^iPhone and iPad app \(ios\/\)/, /^Game support for the iPhone\/iPad app/];
 
 const LIVE = ['READY_FOR_SALE', 'READY_FOR_DISTRIBUTION'];
 const BUSY = ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE', 'PENDING_APPLE_RELEASE', 'ACCEPTED',
   'PROCESSING_FOR_APP_STORE', 'PROCESSING_FOR_DISTRIBUTION', 'WAITING_FOR_EXPORT_COMPLIANCE', 'READY_FOR_REVIEW'];
+const PENDING = ['WAITING_FOR_REVIEW', 'IN_REVIEW']; // what --replace may take back; anything later is approved
 const STUCK = ['REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'];
 const DRAFT = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED'];
 
@@ -52,8 +56,15 @@ function notify(msg) {
 }
 function done(msg) { notify(msg); process.exit(0); }
 function fail(msg) { notify('Stopped: ' + msg); process.exit(1); }
-const run = (cmd, argv, cwd = REPO, quiet = false) =>
-  execFileSync(cmd, argv, { cwd, encoding: 'utf8', stdio: quiet ? ['ignore', 'pipe', 'pipe'] : ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28 }).trim();
+function run(cmd, argv, cwd = REPO, quiet = false) {
+  try {
+    return execFileSync(cmd, argv, { cwd, encoding: 'utf8', stdio: quiet ? ['ignore', 'pipe', 'pipe'] : ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28 }).trim();
+  } catch (e) {
+    // xcodebuild and npm test explain a failure on stdout, which would be lost with the exception.
+    if (e.stdout) log(`${cmd} failed:\n${e.stdout.trim().split('\n').slice(-60).join('\n')}`);
+    throw e;
+  }
+}
 
 const semver = v => v.split('.').map(Number);
 const newer = (a, b) => { const x = semver(a), y = semver(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
@@ -97,7 +108,33 @@ async function api(method, p, data) {
   if (!r.ok) throw new Error(`${method} ${p}: HTTP ${r.status} ${t.slice(0, 800)}`);
   return t ? JSON.parse(t) : null;
 }
+const sleep = s => new Promise(r => setTimeout(r, s * 1e3));
+const versionsOf = async app => (await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=50`)).data;
 const stateOf = v => v.attributes.appVersionState || v.attributes.appStoreState;
+
+// Takes a version out of review and returns it as the draft to reuse, or null if Apple approved it meanwhile.
+async function takeBack(app, id) {
+  const now = async () => (await versionsOf(app)).find(v => v.id === id);
+  let v = await now();
+  if (PENDING.includes(stateOf(v))) {
+    const subs = (await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=${PENDING.join(',')}`)).data;
+    if (subs.length !== 1) fail(`expected one submission in review, found ${subs.length}: see App Store Connect`);
+    await api('PATCH', `/v1/reviewSubmissions/${subs[0].id}`, { type: 'reviewSubmissions', id: subs[0].id, attributes: { canceled: true } });
+    log(`taking ${v.attributes.versionString} out of review`);
+    // Both have to settle: the version is a draft again, and its old submission is closed so a new one can open.
+    for (let i = 0, sub = null; i < 60 && !(DRAFT.includes(stateOf(v)) && sub === 'COMPLETE'); i++) {
+      await sleep(10);
+      // The old version has already left the queue, so a hiccup at Apple must not end the run here.
+      try {
+        v = await now();
+        sub = (await api('GET', `/v1/reviewSubmissions/${subs[0].id}`)).data.attributes.state;
+      } catch (e) { log(`still waiting: ${e.message}`); }
+    }
+  }
+  if (DRAFT.includes(stateOf(v))) return v;
+  if (LIVE.includes(stateOf(v))) { log(`${v.attributes.versionString} was approved meanwhile`); return null; }
+  return fail(`${v.attributes.versionString} is ${stateOf(v)}, so it can't be replaced: see App Store Connect`);
+}
 
 // ---------- What's new, from CHANGELOG.md ----------
 function whatsNew(changelog, from, to) {
@@ -126,9 +163,9 @@ function whatsNew(changelog, from, to) {
     const apps = await api('GET', `/v1/apps?filter[bundleId]=${BUNDLE_ID}`);
     app = apps.data[0];
     if (!app) fail(`no app ${BUNDLE_ID} in App Store Connect`);
-    versions = (await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=50`)).data;
+    versions = await versionsOf(app);
     for (const v of versions) log(`  ${v.attributes.versionString}: ${stateOf(v)}`);
-    const busy = versions.find(v => BUSY.includes(stateOf(v)));
+    const busy = versions.find(v => BUSY.includes(stateOf(v)) && !(REPLACE && PENDING.includes(stateOf(v))));
     if (busy) done(`${busy.attributes.versionString} is ${stateOf(busy).toLowerCase().replace(/_/g, ' ')}; trying again tomorrow`);
     const stuck = versions.find(v => STUCK.includes(stateOf(v)));
     if (stuck) fail(`${stuck.attributes.versionString} was rejected (${stateOf(stuck)}): see App Store Connect`);
@@ -145,6 +182,8 @@ function whatsNew(changelog, from, to) {
   const tag = run('git', ['tag', '--list', 'v*.*.*', '--sort=-v:refname']).split('\n').find(t => /^v\d+\.\d+\.\d+$/.test(t));
   const version = tag.slice(1);
   if (live && !newer(version, live)) done(`${version} is already on the App Store; nothing new`);
+  const pending = versions.find(v => PENDING.includes(stateOf(v)));
+  if (pending && !newer(version, pending.attributes.versionString)) done(`${pending.attributes.versionString} is already in review; nothing newer to replace it with`);
   log(`shipping ${tag}${live ? ` (App Store has ${live})` : ''}`);
 
   // Once the app is public, ios/ is part of every release tag: build the tag as it is. Until then the app lives in
@@ -183,9 +222,12 @@ function whatsNew(changelog, from, to) {
   const auth = KEY ? ['-authenticationKeyPath', KEY.p8, '-authenticationKeyID', KEY.id, '-authenticationKeyIssuerID', KEY.iss] : [];
   run('xcodegen', ['generate', '--quiet'], ios);
   log(`archiving ${version} (${build})`);
+  // The archive stays unsigned; the export signs it for the store. A signed archive needs a development certificate, and
+  // every fresh CI runner would create another one until Apple's limit per account is reached and nothing builds. If the
+  // app ever gets entitlements, they have to be signed in here.
   run('xcodebuild', ['-project', 'SeriesOfTubes.xcodeproj', '-scheme', 'SeriesOfTubes', '-configuration', 'Release',
     '-destination', 'generic/platform=iOS', '-archivePath', path.join(out, 'SeriesOfTubes.xcarchive'),
-    `MARKETING_VERSION=${version}`, `CURRENT_PROJECT_VERSION=${build}`, '-allowProvisioningUpdates', ...auth, '-quiet', 'archive'], ios);
+    `MARKETING_VERSION=${version}`, `CURRENT_PROJECT_VERSION=${build}`, 'CODE_SIGNING_ALLOWED=NO', '-quiet', 'archive'], ios);
   let opts = path.join(ios, 'ExportOptions.plist');
   if (DRY) { const o = path.join(out, 'ExportOptions.plist'); fs.writeFileSync(o, fs.readFileSync(opts, 'utf8').replace('<string>upload</string>', '<string>export</string>')); opts = o; }
   run('xcodebuild', ['-exportArchive', '-archivePath', path.join(out, 'SeriesOfTubes.xcarchive'), '-exportOptionsPlist', opts,
@@ -200,7 +242,7 @@ function whatsNew(changelog, from, to) {
   // 5. App Store Connect: build, version, what's new, submit
   let b = null;
   for (let i = 0; i < 90; i++) {
-    await new Promise(r => setTimeout(r, 60e3));
+    await sleep(60);
     const r = await api('GET', `/v1/builds?filter[app]=${app.id}&filter[version]=${build}&filter[preReleaseVersion.version]=${version}`);
     b = r.data[0];
     const st = b && b.attributes.processingState;
@@ -209,6 +251,8 @@ function whatsNew(changelog, from, to) {
     b = null;
   }
   if (!b) fail(`build ${build} still not processed after 90 minutes; submit it by hand`);
+
+  if (pending) draft = await takeBack(app, pending.id);
 
   let v;
   if (draft) {
