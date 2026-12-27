@@ -15,6 +15,7 @@ Object.assign(ACT,{
  optxFire:()=>{if(!optxOn())return;if(UI.confirm!=='optxFire'){UI.confirm='optxFire';optxModal();return;}UI.confirm=null;S.optx.size=null;delete S.optx.n;S.optx.prop=[];S.optx.jobs=[];
    toast(tr('optx.fired'),'');after();optxModal();},
  optxMode:({v})=>{if(!optxOn()||(v!=='ask'&&v!=='auto'))return;S.optx.mode=v;sfx('click');after();optxModal();},
+ optxRush:()=>{if(!optxOn())return;if(S.optx.rush)delete S.optx.rush;else S.optx.rush=true;sfx('click');after();optxModal();},
  optxBud:({v})=>{if(!optxOn())return;const x=opsPick(OPTX_BUD,S.optx.bud,v);if(x===undefined)return;S.optx.bud=x;sfx('click');after();opsRedraw('optxBud',{});},
  optxPay:({v})=>{if(!optxOn())return;const x=opsPick(OPTX_PAY,S.optx.pay,v);if(x===undefined)return;S.optx.pay=x;sfx('click');after();opsRedraw('optxPay',{});},
  // Your yes: priced again now (the market and your network have moved since the plan), then the same order a click places.

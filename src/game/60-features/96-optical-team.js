@@ -144,6 +144,20 @@ function optxOops(d){const T=S.optx,P=OPTX[T.size];if(optxR(d+'|e')>=1/P.err)ret
 const optxMissLine=m=>tr({dark:N_('optx.m_dark'),slip:N_('optx.m_slip'),over:N_('optx.m_over')}[m.k],{where:opsWhere(m.w,m.k),n:m.n||0,cost:fmt$(m.c||0)});
 const optxLine=e=>{const parts=e.r.map(([k,n,w])=>trn(OPS_SAY[k],n,{where:w.map(x=>opsWhere(x,k)).join(', ')}));
   return (parts.length?tr('optx.l_line',{list:parts.join(', ')}):e.m?'':tr('optx.l_quiet'))+(e.m?(parts.length?' ':'')+optxMissLine(e.m):'')+opsPaid(e);};
+// Automatically rush under-construction own land fibers (extra crews) and subsea cables (night shift + 2nd lay ship),
+// paying full real costs within the yearly build budget and cash floor.
+function optxRush(X){const T=S.optx;if(!T||!T.rush)return;
+  for(const l of S.links){if(l.kind!=='df'||!l.own||!(l.ready>S.day))continue;
+    if(!l.sub){const k=crewSteps(l);if(k>0){const unit=crewCost(l),c0=S.cash,allCost=k*unit;
+      if(allCost<=optxLeft()&&S.cash-allCost>=S.ops.floor){opsQuiet(()=>ACT.crews({id:l.id,all:true}));}
+      else{for(let i=0;i<k;i++){if(unit>optxLeft()||S.cash-unit<S.ops.floor)break;opsQuiet(()=>ACT.crews({id:l.id}));}}
+      const spent=Math.max(0,c0-S.cash);if(spent>0){T.spent+=spent;X.up+=spent;X.did('rush',l.a+'|'+l.b);}}}
+    else{const k=prepSteps(l);if(k>0){const unit=prepCost(l),c0=S.cash,allCost=k*unit;
+        if(allCost<=optxLeft()&&S.cash-allCost>=S.ops.floor){opsQuiet(()=>ACT.seaRush({id:l.id,all:true}));}
+        else{for(let i=0;i<k;i++){if(unit>optxLeft()||S.cash-unit<S.ops.floor)break;opsQuiet(()=>ACT.seaRush({id:l.id}));}}
+        const spent=Math.max(0,c0-S.cash);if(spent>0){T.spent+=spent;X.up+=spent;X.did('rush',l.a+'|'+l.b);}}
+      const q=layQuote(l);if(q&&q.cost<=optxLeft()&&S.cash-q.cost>=S.ops.floor){const c0=S.cash;opsQuiet(()=>ACT.layShip({id:l.id}));
+        const spent=Math.max(0,c0-S.cash);if(spent>0){T.spent+=spent;X.up+=spent;X.did('rush',l.a+'|'+l.b);}}}}}
 // The team's day, after the intern's: its orders, the week's plan on Wednesdays (built or proposed), and a mistake now and then.
 function* optxRun(d){if(!optxOn())return;const T=S.optx;opsMonth(d);const y=Math.floor(d/365);if(y!==T.yr){T.yr=y;T.spent=0;}
   T.jobs=T.jobs.filter(id=>S.links.some(l=>l.id===id&&l.ready>d));
@@ -152,6 +166,7 @@ function* optxRun(d){if(!optxOn())return;const T=S.optx;opsMonth(d);const y=Math
     if(T.mode==='auto'){for(const q of plan){if(optxBusy())break;if(q.cost>optxLeft()||S.cash-q.cost<S.ops.floor)continue;const c0=S.cash,m0=opsMoNow();if(optxBuild(q)){X.did('build',q.a+'|'+q.b);X.up+=c0-S.cash;X.mo+=opsMoNow()-m0;X.dirty=true;}}}
     else{const old=new Set(T.prop.map(p=>p.k));T.prop=plan.slice(0,OPTX_PROPS);const nw=T.prop.find(p=>!old.has(p.k));
       if(nw)toast(esc(tr('optx.prop_new',{route:cmRouteName(nw),n:nw.pb})),'info',[{l:tr('optx.title'),act:'optxOpen',args:{}}]);}}
+  if(T.rush)optxRush(X);
   const m=optxOops(d);if(m){X.dirty=true;toast(esc(optxMissLine(m)),'warn',[{l:tr('optx.title'),act:'optxOpen',args:{}}]);logNote(esc(optxMissLine(m)),'',[],{a:'optx'});}
   if(X.dirty&&!(!window.__TUBES_TEST__&&UI.speed>=4&&S.links.length>=200))yield;
   const e={d,r:[]};for(const [k,x] of X.r)e.r.push([k,x.n,x.w]);if(X.broke.size)e.r.push(['broke',X.broke.size,[...X.broke]]);if(m)e.m=m;
@@ -159,7 +174,7 @@ function* optxRun(d){if(!optxOn())return;const T=S.optx;opsMonth(d);const y=Math
   if(e.r.length||e.m){T.log.unshift(e);T.log.length=Math.min(T.log.length,OPTX_LOG);}}
 // Saves are untrusted: a known size, values from the lists, jobs that are links, proposals priced again when they are next planned.
 function optxFix(s){const o=s.optx&&typeof s.optx==='object'&&!Array.isArray(s.optx)?s.optx:{},n=optxNew(),ids=new Set(s.links.map(l=>l.id));
-  n.size=typeof o.size==='string'&&own(OPTX,o.size)?o.size:null;if(n.size&&OPTX_NS.includes(o.n)&&o.n>1)n.n=o.n;n.hired=int(o.hired,0,1e7,0);n.mode=o.mode==='auto'?'auto':'ask';
+  n.size=typeof o.size==='string'&&own(OPTX,o.size)?o.size:null;if(n.size&&OPTX_NS.includes(o.n)&&o.n>1)n.n=o.n;if(o.rush===true)n.rush=true;n.hired=int(o.hired,0,1e7,0);n.mode=o.mode==='auto'?'auto':'ask';
   n.bud=OPTX_BUD.includes(o.bud)?o.bud:n.bud;n.pay=OPTX_PAY.includes(o.pay)?o.pay:n.pay;n.yr=int(o.yr,0,1e5,0);n.spent=Math.max(0,num(o.spent,0));
   if(Array.isArray(o.jobs))n.jobs=[...new Set(o.jobs.filter(id=>typeof id==='string'&&ids.has(id)))].slice(0,64);
   if(Array.isArray(o.prop))n.prop=o.prop.filter(p=>p&&isCity(p.a)&&isCity(p.b)&&p.a<p.b).slice(0,OPTX_PROPS).map(p=>({k:p.a+'|'+p.b,a:p.a,b:p.b,sub:!!p.sub,...(p.iru?{iru:true,rg:int(p.rg,0,REGEN_MAX,0)}:{}),km:int(p.km,0,1e5,0),cost:int(p.cost,0,1e12,0),days:int(p.days,0,1e4,0),mo:int(p.mo,0,1e10,0),pb:int(p.pb,0,1e4,0)}));
