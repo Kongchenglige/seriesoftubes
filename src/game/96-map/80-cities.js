@@ -32,30 +32,35 @@ function hatPaint(y,s){const w=s/2;ctx.save();ctx.strokeStyle='#1E2640';ctx.line
   ctx.beginPath();ctx.arc(w*0.5,y-s*0.5,s*0.13,0,7);ctx.fill();ctx.stroke();ctx.restore();}
 // Zoomed out a city is a small picture (a dot, or your POP's box), kept as a sprite; a POP in trouble glows under it.
 function drawCityFar(C,sx,sy,sc,now,lyOverride){
-  const p=S.pops[C.id],down=p&&p.down>S.day,sel=UI.sel&&UI.sel.type==='city'&&UI.sel.id===C.id,hov=UI.hover===C.id||(UI.snap&&UI.snap.id===C.id);
-  if(p&&!down&&R.cityDem[C.id]>0&&sfOf(R,C.id)<0.9)dot(sx,sy,12,'rgba(255,77,94,1)',.35+.25*Math.sin(now/200));
-  const t=cTier(C.id),ph=sel?Math.floor(now/40)%8:-1,f=(p?1:0)|(down?2:0)|(p&&p.site2?4:0)|(p&&(p.routers||1)>=2?8:0)|(hov?16:0)|(hasIxAt(C.id)?32:0)|(CM.off.has(C.id)?64:0)|(CM.inc.has(C.id)?128:0)|(p&&HAT?256:0);
+  const p=S.pops[C.id],down=p&&p.down>S.day,sel=UI.sel&&UI.sel.type==='city'&&UI.sel.id===C.id,hov=UI.hover===C.id||(UI.snap&&UI.snap.id===C.id),cm=cleanMapOn();
+  if(p&&!down&&R.cityDem[C.id]>0&&sfOf(R,C.id)<0.9)dot(sx,sy,cm?9:12,'rgba(255,77,94,1)',.35+.25*Math.sin(now/200));
+  const t=cTier(C.id),ph=sel?Math.floor(now/40)%8:-1,f=(p?1:0)|(down?2:0)|(p&&p.site2?4:0)|(p&&(p.routers||1)>=2?8:0)|(hov?16:0)|(hasIxAt(C.id)?32:0)|(CM.off.has(C.id)?64:0)|(CM.inc.has(C.id)?128:0)|(p&&HAT?256:0)|(cm?512:0);
   // The key, kept per city and built again only when the picture changes.
   let m=FKEY.get(C.id);if(!m||m.f!==f||m.t!==t||m.ph!==ph)FKEY.set(C.id,m={f,t,ph,k:'far|'+t+'|'+f+'|'+ph});
-  stamp(m.k,36,36,18,18,1,sx,sy,()=>cityFarStatic(C,p,down,sel,hov,ph));
+  stamp(m.k,36,36,18,18,1,sx,sy,()=>cityFarStatic(C,p,down,sel,hov,ph,cm));
   if(CM.dish&&CM.dish.has(C.id))dishBadge(sx+(p?10:6),sy+(p?6:5),CM.dish.get(C.id),CM.dl&&CM.dl[C.id]);
   if(CM.rv){const rk=CM.rv.get(C.id);if(rk)rvBadge(sx-(p?10:6),sy+(p?7:5),rk,0.8*clamp(cam.z/0.6,1,1.4));} // the rivals in this city (Rival ISPs)
-  if(lyOverride!==null&&(p||sel||hov)){ctx.font=`800 ${p?12:11}px "Baloo 2", sans-serif`;const t=C.name,wk=C.id+(p?1:0);let tw=LBLF.get(wk);if(tw===undefined)LBLF.set(wk,tw=ctx.measureText(t).width+12);const ly=lyOverride==null?sy+15:lyOverride;
-    pill(t,ctx.font,tw,16,8,p?'#FF4F9A':'#FFFFFF',p?'#FFFFFF':'#1E2640','#1E2640',1.6,sx,ly,1);}
+  if(lyOverride!==null&&(p||sel||hov)){ctx.font=`800 ${p?(cm?11:12):11}px "Baloo 2", sans-serif`;const t=C.name,wk=C.id+(p?(cm?2:1):0);let tw=LBLF.get(wk);if(tw===undefined)LBLF.set(wk,tw=ctx.measureText(t).width+(cm?10:12));const ly=lyOverride==null?sy+15:lyOverride;
+    pill(t,ctx.font,tw,cm?15:16,8,p?(cm?'rgba(30,38,64,.86)':'#FF4F9A'):'#FFFFFF',p?'#FFFFFF':'#1E2640',p&&cm?'#FF4F9A':'#1E2640',1.4,sx,ly,1);}
 }
-function cityFarStatic(C,p,down,sel,hov,ph){ctx.strokeStyle='#1E2640';
-  if(sel){ctx.strokeStyle='#FF4F9A';ctx.lineWidth=2.5;ctx.setLineDash([4,4]);ctx.lineDashOffset=-ph;ctx.beginPath();ctx.arc(0,0,p?14:9,0,7);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;ctx.strokeStyle='#1E2640';}
+function cityFarStatic(C,p,down,sel,hov,ph,cm){ctx.strokeStyle='#1E2640';
+  if(sel){ctx.strokeStyle='#FF4F9A';ctx.lineWidth=2.5;ctx.setLineDash([4,4]);ctx.lineDashOffset=-ph;ctx.beginPath();ctx.arc(0,0,p?(cm?11:14):9,0,7);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;ctx.strokeStyle='#1E2640';}
   if(p){
-    const col=down?'#8A91A8':'#FF4F9A';ctx.lineWidth=1.8;
-    if(p.site2){ctx.setLineDash([2,2]);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(9,6);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=col;rr(5,3,9,7,3);ctx.fill();ctx.stroke();}
-    if((p.routers||1)>=2){ctx.fillStyle=down?'#6E7590':'#D63B7F';rr(-6,-7,15,10,4);ctx.fill();ctx.stroke();}
-    ctx.fillStyle=col;rr(-8,-5,16,10,4);ctx.fill();ctx.stroke();
-    if(HAT)hatPaint(-5,12);
+    if(cm){
+      const t=cTier(C.id),r=(t>=3?6:4.5)*(hov?1.25:1);
+      ctx.fillStyle=down?'#8A91A8':'#E84B8A';ctx.strokeStyle=hasIxAt(C.id)?'#FFD23F':'#1E2640';ctx.lineWidth=hasIxAt(C.id)?2:1.5;
+      ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='#1E2640';
+    }else{
+      const col=down?'#8A91A8':'#FF4F9A';ctx.lineWidth=1.8;
+      if(p.site2){ctx.setLineDash([2,2]);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(9,6);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=col;rr(5,3,9,7,3);ctx.fill();ctx.stroke();}
+      if((p.routers||1)>=2){ctx.fillStyle=down?'#6E7590':'#D63B7F';rr(-6,-7,15,10,4);ctx.fill();ctx.stroke();}
+      ctx.fillStyle=col;rr(-8,-5,16,10,4);ctx.fill();ctx.stroke();
+      if(HAT)hatPaint(-5,12);}
   }else{// The dot grows with the city's eyeballs; a megacity glows a little (75-city-size.js).
-    const t=cTier(C.id),r=FAR_R[t]*(hov?1.3:1);if(t===4){ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(0,0,r+4.5,0,7);ctx.fill();}
+    const t=cTier(C.id),r=FAR_R[t]*(hov?1.3:1);if(t===4&&!cm){ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(0,0,r+4.5,0,7);ctx.fill();}
     ctx.fillStyle=hasIxAt(C.id)?'#FFD23F':'#FFFFFF';ctx.lineWidth=t>=3?1.6:1.3;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.stroke();}
-  if(CM.off.has(C.id)){ctx.fillStyle='#16A866';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(p?9:5,p?-7:-5,3,0,7);ctx.fill();ctx.stroke();}
-  if(CM.inc.has(C.id)){ctx.fillStyle='#FF4D5E';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(p?-9:-5,p?-7:-5,3.4,0,7);ctx.fill();ctx.stroke();}}
+  if(CM.off.has(C.id)){ctx.fillStyle='#16A866';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(p?(cm?6:9):5,p?(cm?-5:-7):-5,2.8,0,7);ctx.fill();ctx.stroke();}
+  if(CM.inc.has(C.id)){ctx.fillStyle='#FF4D5E';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(p?(cm?-6:-9):-5,p?(cm?-5:-7):-5,3.2,0,7);ctx.fill();ctx.stroke();}}
 // A city's picture is painted once per state and kept as a sprite (citySprite). What moves every frame is painted on top
 // (cityMoving): the lights, the steam, a flashing IX, the hot badges and the offer bubble. The rings and the glow move too,
 // but in steps (cityPhase), so their sprite changes only at a step; so does its scale (sprQ(), 59-gl-sprites.js).

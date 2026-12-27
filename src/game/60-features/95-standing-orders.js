@@ -649,10 +649,25 @@ const OPS_RUN={
    for(const q0 of b.orders.filter(q=>opsHere('pni',q.city)&&loc(q)>=g&&(paid||NET[q.net].pol!=='paid'||paidFree(NET[q.net]))).sort((a,b)=>loc(b)-loc(a))){
      const q=pniRequote(q0);if(!q)continue;if(!X.can('pni',q.cost))break;if(X.pay('pni',()=>{if(!spend(q.cost))return false;pniPlace(q);return true;}))X.did('pni',q.city+' '+q.net);yield;}},
  // Step hot leased waves up (jumping multiple sizes at once when saturated for headroom), hottest first,
- // and add a parallel max-tier wave when all waves on a non-DF route (e.g. China) are maxed out and still hot.
+ // also upgrading idle backup waves on Safe-Metro N-1 escape corridors, and adding a parallel max-tier wave
+ // when all waves on a non-DF route (e.g. China) are maxed out and still hot or under failover need.
  *waveup(X){if(modeOn('autarky'))return;const at=opsP('waveup','at')/100,glass=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey));
+   const edgeCap=new Map(),qlNeed=new Map(),adjW=new Map();
+   for(const l of S.links){if(linkDown(l))continue;const k=edgeKey(l),c=capOf(l);if(c>0)edgeCap.set(k,(edgeCap.get(k)||0)+c);
+     if(l.kind==='wave'&&!l.fwv&&!glass.has(k)){(adjW.get(l.a)||adjW.set(l.a,new Set()).get(l.a)).add(l.b);(adjW.get(l.b)||adjW.set(l.b,new Set()).get(l.b)).add(l.a);}}
+   if(S.ql&&S.ql.m){const bump=(a,b,need)=>{const k=a<b?a+'|'+b:b+'|'+a;if(!glass.has(k)&&need>(qlNeed.get(k)||0))qlNeed.set(k,need);};
+     for(const m of Object.keys(S.ql.m)){const rec=S.ql.m[m];if(!qlFresh(m)||!rec||!rec.b||!rec.b.length)continue;
+       for(const x of rec.b){const need=Math.max((R.cityDem&&R.cityDem[x])||0,200)*1.5;
+         const nbs=adjW.get(x);if(!nbs)continue;
+         for(const o of nbs){if(o===m)continue;bump(x,o,need);
+           const n2=adjW.get(o);if(n2&&n2.size<=4)for(const z of n2)if(z!==m&&z!==x)bump(o,z,need);}}}}
    const hot=[];
-   for(const l of S.links){if(l.kind!=='wave'||l.fwv||linkDown(l)||glass.has(edgeKey(l)))continue;const cap=capOf(l),load=((R.load&&R.load[l.id])||0)*opsAhead();if(!(cap>0)||load<cap*at||cktFull(l,at))continue;hot.push({l,cap,load,u:load/cap});}
+   for(const l of S.links){if(l.kind!=='wave'||l.fwv||linkDown(l))continue;const k=edgeKey(l);if(glass.has(k))continue;
+     const cap=capOf(l),rawLoad=((R.load&&R.load[l.id])||0)*opsAhead(),qNeed=qlNeed.get(k)||0,ec=edgeCap.get(k)||0;
+     const qlHot=qNeed>0&&ec<qNeed;
+     if(!(cap>0)||(!qlHot&&(rawLoad<cap*at||cktFull(l,at))))continue;
+     const load=qlHot?Math.max(rawLoad,Math.min(qNeed,qNeed-ec+cap)):rawLoad;
+     hot.push({l,cap,load,u:qlHot?Math.max(load/cap,1.2):load/cap});}
    for(const {l,cap,load} of hot.sort((a,b)=>b.u-a.u)){
      const ups=[];for(let t=l.tier+1;t<LT.length;t++)if(!subWaveWhy(t,l.km,l.sub)&&!soldOut(l.a,l.b,t,l.cable)&&waveOk(l.a,l.b,t))ups.push(t);
      if(!ups.length)continue;
@@ -663,15 +678,16 @@ const OPS_RUN={
        const ok=ups.filter(t=>X.can('waveup',price(t),price(t)-(l.mo||0),true));
        pickT=ok.length?ok.at(-1):ups[0];}
      const nm=price(pickT);if(!X.can('waveup',nm,nm-(l.mo||0)))continue;
-     if(X.pay('waveup',()=>{const t0=l.tier;ACT.upLink({id:l.id,tier:pickT});return l.tier!==t0;})){X.did('waveup',l.a+'|'+l.b+' '+LT[pickT].n);yield;}}
-   // If all waves on a non-DF route are already at max tier and combined load >= at, add a parallel wave (up to 8).
+     if(X.pay('waveup',()=>{const t0=l.tier;ACT.upLink({id:l.id,tier:pickT});return l.tier!==t0;})){
+       const k=edgeKey(l);edgeCap.set(k,(edgeCap.get(k)||0)+capOf(l)-cap);X.did('waveup',l.a+'|'+l.b+' '+LT[pickT].n);yield;}}
+   // If all waves on a non-DF route are already at max tier and combined load >= at (or under Safe-Metro failover need), add a parallel wave (up to 8).
    const byEdge=new Map();
    for(const l of S.links){if(l.kind!=='wave'||l.fwv||linkDown(l))continue;const k=edgeKey(l);if(glass.has(k))continue;(byEdge.get(k)||byEdge.set(k,[]).get(k)).push(l);}
    for(const [k,ls] of byEdge){if(ls.length>=8)continue;
      const a=ls[0].a,b=ls[0].b;if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||!cnGateOk(a,b))continue;
      if(ls.some(l=>{for(let t=l.tier+1;t<LT.length;t++)if(!subWaveWhy(t,l.km,l.sub)&&!soldOut(l.a,l.b,t,l.cable)&&waveOk(l.a,l.b,t))return true;return false;}))continue;
-     const cap=ls.reduce((s,l)=>s+capOf(l),0),load=ls.reduce((s,l)=>s+((R.load&&R.load[l.id])||0),0)*opsAhead();
-     if(!(cap>0)||load<cap*at||portsMax(a)-portsUsed(a)<1-1e-9||portsMax(b)-portsUsed(b)<1-1e-9)continue;
+     const cap=ls.reduce((s,l)=>s+capOf(l),0),load=ls.reduce((s,l)=>s+((R.load&&R.load[l.id])||0),0)*opsAhead(),qNeed=qlNeed.get(k)||0;
+     if(!(cap>0)||(load<cap*at&&!(qNeed>0&&(edgeCap.get(k)||cap)<qNeed))||portsMax(a)-portsUsed(a)<1-1e-9||portsMax(b)-portsUsed(b)<1-1e-9)continue;
      const ui={p:UI.pending,v:UI.via,c:UI.cnPrem,r:UI.route};
      try{UI.pending={a,b};UI.via='';UI.cnPrem=false;UI.route='';
        const border=cnCity(a)!==cnCity(b),jn=routeJoin(a,b),mult=(!(jn&&jn.k===(landTrenches(a,b)[0]||{}).k)?DIVERSE:1)*(border?3:1),wr=waveRoute(a,b,mult,border);

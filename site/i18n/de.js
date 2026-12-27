@@ -8334,6 +8334,8 @@
 "settings.always_2d":"Immer 2D",
 "settings.an_early_heads_up_below_60":"Eine frühe Warnung unter 60 % Zufriedenheit, lange bevor sie wütend sind.",
 "settings.anim_auto_follows":"Auto folgt der Einstellung „Bewegung reduzieren“ deines Geräts. Aus friert die Karte ein.",
+"settings.clean_map":"Kompakte Stadtansicht",
+"settings.clean_map_note":"Zeigt POPs in großen Netzen als kompakte Punkte und blendet dichte Namen aus, bis du nah heranzoomst.",
 "settings.cust_pause_min":"Kunden-Pausenschwelle",
 "settings.cust_pause_min_note":"Nur pausieren, wenn der Kunde mindestens diesen Anteil am Monatsumsatz zahlt (kleine bleiben im Log).",
 "settings.data_and_saves":"Daten und Spielstände",

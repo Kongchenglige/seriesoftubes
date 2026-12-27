@@ -69,7 +69,7 @@ function drawFrame(now){
       // a route of your own cable system: its segments are already drawn (sysDraw)
       if(!sl){
       if(sel){ctx.strokeStyle='rgba(255,79,154,.35)';ctx.lineWidth=w+14;path();ctx.stroke();}
-      if(fast2d&&!sel&&!pz){ctx.strokeStyle=col;ctx.lineWidth=w+1;ctx.setLineDash(LDASH[dash]);path();ctx.stroke();ctx.setLineDash([]);}
+      if(fast2d&&!sel&&!pz){ctx.strokeStyle=col;ctx.lineWidth=w+1;if(dash)ctx.setLineDash(LDASH[dash]);path();ctx.stroke();if(dash)ctx.setLineDash([]);}
       else{ctx.strokeStyle='#1E2640';ctx.lineWidth=w+4;ctx.setLineDash(LDASH[dash]);path();ctx.stroke();
       ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([]);}
       // Architect runs: tubes sharing one trench are drawn as strands of one bundle (one snip takes them all).
@@ -107,27 +107,30 @@ function drawFrame(now){
   }
   // cities
   UI.feed=null;if(UI.sel&&UI.sel.type==='link'){const sl=S.links.find(x=>x.id===UI.sel.id);const rec=sl&&R.ef[edgeKey(sl)];if(rec){UI.feed=new Set(Object.keys(rec.eg).map(k=>R.egDesc[k].city));UI.dest=new Set(Object.keys(rec.dst));}}
-  // Place labels: your POPs and the selected city first, then others; a label that would overlap moves above its city or hides.
-  const vis=[];for(const C of CITIES){const sy=(C.y-cam.y)*cam.z+CH/2;if(sy<-60||sy>CH+60)continue;if((C.off||cnPark(C))&&!cityOn(C.id))continue;if(pzHide(C.id))continue;for(const k of ks){const sx=(C.x+k*W-cam.x)*cam.z+CW/2;if(sx<-60||sx>CW+60)continue;vis.push({C,sx,sy});}}
-  const prio=v=>(UI.sel&&UI.sel.type==='city'&&UI.sel.id===v.C.id?0:S.pops[v.C.id]?1:2);vis.sort((a,b)=>prio(a)-prio(b)||b.C.P-a.C.P);
-  const rects=new RGrid(),labs=new RGrid(),dots=new RGrid(),hit=(r)=>rects.hits(r);
-  const farL=lodFar();
   // Which cities show an offer bubble (a big one?) or an incident marker, worked out once for all of them.
+  const farL=lodFar(),cmClean=cleanMapOn(),selCid=UI.sel&&UI.sel.type==='city'?UI.sel.id:null;
   CM.off=new Set();CM.big=new Set();for(const o of S.offers){const big=BIZ_T[o.type].lv>=3||BIZ_T[o.type].event;for(const c of bCities(o)){CM.off.add(c);if(big)CM.big.add(c);}}
   CM.inc=new Set(S.inc.filter(i=>i.type!=='leak').map(i=>i.ref));CM.far=farL;CM.dish=pieDishMap();CM.rv=rvMapGet();CM.dl=CM.dish&&R&&R.pie?R.pie.load:null;
+  // Place labels: your POPs and the selected city first, then others; a label that would overlap moves above its city or hides.
+  const vis=[];for(const C of CITIES){const sy=(C.y-cam.y)*cam.z+CH/2;if(sy<-60||sy>CH+60)continue;if((C.off||cnPark(C))&&!cityOn(C.id))continue;if(pzHide(C.id))continue;
+    if(cmClean&&cam.z<1.3&&!S.pops[C.id]&&cTier(C.id)<3&&C.id!==selCid&&C.id!==UI.hover&&!CM.off.has(C.id)&&!CM.inc.has(C.id))continue;
+    for(const k of ks){const sx=(C.x+k*W-cam.x)*cam.z+CW/2;if(sx<-60||sx>CW+60)continue;vis.push({C,sx,sy});}}
+  const prio=v=>(selCid===v.C.id?0:S.pops[v.C.id]?1:2);vis.sort((a,b)=>prio(a)-prio(b)||b.C.P-a.C.P);
+  const rects=new RGrid(),labs=new RGrid(),dots=new RGrid(),hit=(r)=>rects.hits(r);
   // Zoomed in, crowded small cities give way to bigger ones and become dots (75-city-size.js).
   const csc=cityScale(sc);if(farL)for(const v of vis)v.dem=false;else cityRoom(vis,csc);
   if(pzOn()&&!farL)for(const v of vis)if(pzQuiet(v.C.id))v.dem=true;
-  for(const v of vis){if(farL){const r=FAR_R[cTier(v.C.id)]+3;rects.push({x:v.sx-r,y:v.sy-r,w:2*r,h:2*r});continue;}
+  for(const v of vis){if(farL){const r=(cmClean&&S.pops[v.C.id]?(cTier(v.C.id)>=3?8:6):FAR_R[cTier(v.C.id)]+3);rects.push({x:v.sx-r,y:v.sy-r,w:2*r,h:2*r});continue;}
     if(v.dem){dots.push({x:v.sx-5*csc,y:v.sy-5*csc,w:10*csc,h:10*csc});continue;}const h=cityTop(v.C.id,S.pops[v.C.id])*csc;rects.push({x:v.sx-v.r,y:v.sy-h,w:2*v.r,h:h+10*csc});}
+  const lPadX=cmClean&&farL?14:2,lPadH=cmClean&&farL?28:21;
   for(const v of vis){const p=S.pops[v.C.id];ctx.font=`800 ${p?13:12}px "Baloo 2", sans-serif`;const tw=(LBLW[v.C.id+(p?1:0)]||(LBLW[v.C.id+(p?1:0)]=ctx.measureText(v.C.name).width+14));
     if((farL&&prio(v)>1&&UI.hover!==v.C.id)||v.dem){v.ly=null;continue;}
     const h=farL?6:cityTop(v.C.id,p);const below=farL?v.sy+15:v.sy+16*csc+8,above=farL?v.sy-15:v.sy-h*csc-17*csc;let ly=null;
-    for(const y of [below,above]){const r={x:v.sx-tw/2-2,y:y-10,w:tw+4,h:21};if(!hit(r)&&!dots.hits(r)){ly=y;rects.push(r);labs.push(r);break;}}
+    for(const y of [below,above]){const r={x:v.sx-tw/2-lPadX,y:y-lPadH/2,w:tw+lPadX*2,h:lPadH};if(!hit(r)&&!dots.hits(r)){ly=y;rects.push(r);labs.push(r);break;}}
     // A big city keeps its name even where that covers the dots of small ones around it (Moscow, Los Angeles).
     if(ly===null&&!farL&&cTier(v.C.id)>=3)for(const y of [below,above]){const r={x:v.sx-tw/2-2,y:y-10,w:tw+4,h:21};if(!hit(r)){ly=y;rects.push(r);labs.push(r);break;}}
     // Your POPs may sit over a city icon, but not over another name: that one waits until you zoom in.
-    if(ly===null&&prio(v)===1)for(const y of [below,above]){const r={x:v.sx-tw/2,y:y-10,w:tw,h:21};if(!labs.hits(r)){ly=y;rects.push(r);labs.push(r);break;}}
+    if(ly===null&&prio(v)===1&&!(cmClean&&farL))for(const y of [below,above]){const r={x:v.sx-tw/2,y:y-10,w:tw,h:21};if(!labs.hits(r)){ly=y;rects.push(r);labs.push(r);break;}}
     if(ly===null&&(prio(v)===0||(prio(v)===1&&(v.C.id===S.home||UI.hover===v.C.id)))){ly=below;const r={x:v.sx-tw/2,y:below-10,w:tw,h:21};rects.push(r);labs.push(r);}
     v.ly=ly;}
   // a Hyperscaler's users under the cities, its regions and troubled metros over them (87-hyper-layer.js)

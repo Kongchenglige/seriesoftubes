@@ -8332,6 +8332,8 @@
 "settings.always_2d":"Sempre 2D",
 "settings.an_early_heads_up_below_60":"Un avviso in anticipo sotto il 60% di soddisfazione, molto prima che siano furiosi.",
 "settings.anim_auto_follows":"Auto segue l’impostazione “riduci movimento” del tuo dispositivo. Off congela la mappa.",
+"settings.clean_map":"Vista città compatta",
+"settings.clean_map_note":"Sulle reti grandi mostra i POP come nodi compatti e dirada le etichette finché non ingrandisci.",
 "settings.cust_pause_min":"Soglia pausa clienti",
 "settings.cust_pause_min_note":"Mette in pausa solo se il cliente paga almeno questa quota dei ricavi mensili (i piccoli restano nel log).",
 "settings.data_and_saves":"Dati e salvataggi",

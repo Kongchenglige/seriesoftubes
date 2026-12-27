@@ -10,13 +10,15 @@ function frame(now){
   // a long frame counting as two at most.
   if(dt>0){RW.fms=RW.fms?RW.fms*0.95+Math.min(dt,RW.fms*2)*0.05:dt;RW.budget=RW.fms>RW_SLOW?Math.min(32,RW.fms/2):Math.min(8,Math.max(3,RW.fms/2));}
   if(ANALYTICS.host&&S&&!S.lost&&UI.speed&&document.visibilityState==='visible'){UI.playMs=(UI.playMs||0)+dt;const m=UI.playMs/60000;for(const k of PLAY_MARKS)if(m>=k)track('play_'+k+'m',true);}
-  if(S&&UI.started&&!S.lost&&now-(UI.lastSave||0)>5000)save();
-  // The panels catch up on the frame after a day, so one frame does not carry both the day's simulation and them.
-  if(UI.panelsDue){NOC.dirty=true;UI.panelsDue=false;if(!pressing){renderPanel();renderLeft();if(!$('dash').hidden)renderDash();renderBank();if(!$('modal').hidden&&$('modal').className==='pie')pieModal(true);}renderHint();wrRender();if(S&&S.rv)rvAsk();}
+  const saveMs=S&&S.links.length>=200?15000:5000;
+  if(S&&UI.started&&!S.lost&&now-(UI.lastSave||0)>saveMs)save();
+  // The panels catch up on the frame after a day, throttled during fast playback on large networks to prevent DOM thrashing.
+  const pGap=S&&S.links.length>=150&&UI.speed>=2?350:0;
+  if(UI.panelsDue&&(!pGap||now-(UI.panelsAt||0)>=pGap)){NOC.dirty=true;UI.panelsDue=false;UI.panelsAt=now;if(!pressing){renderPanel();renderLeft();if(!$('dash').hidden)renderDash();renderBank();if(!$('modal').hidden&&$('modal').className==='pie')pieModal(true);}renderHint();wrRender();if(S&&S.rv)rvAsk();}
   if(NOC.peer)nocPump(now);
   if(S&&!S.lost&&!modalStops()&&UI.speed&&!pzOn())runClock(dt);
   if((UI.speed||pzOn())&&!(S&&S.lost))animT+=dt; /* paused = frozen dots, waves and clouds */
-  const t=animOn()?animT:0,ambMs=!glOn()&&S&&S.links.length>=200?160:AMB_MS;
+  const t=animOn()?animT:0,ambMs=!glOn()&&S&&S.links.length>=200?180:AMB_MS;
   if(!(UI.mapHid=mapHidden())){const st=mapStill(t,now);if(st!==MAP_STILL&&!(st===MAP_AMBIENT&&now-(UI.drawnAt||0)<ambMs)){
     const d0=DIAG.on?performance.now():0;try{draw(t);}catch(e){tickErr(e);}UI.drawnAt=now;if(DIAG.on)DIAG.dms=performance.now()-d0;}}
   if(DIAG.on)diagFrame(now);
@@ -54,9 +56,11 @@ function mapHidden(){for(const id of ['dashCard','bankCard']){const c=$(id);if(c
 const FRAME=[],MAP_MOVING=0,MAP_AMBIENT=1,MAP_STILL=2,AMB_MS=29;
 function mapStill(t,now){const sl=UI.sel,dr=UI.drag;
   const v=[t,cam.x,cam.y,cam.z,CW,CH,DPR,S,R,S&&S.day,S&&S.wr?S.wr.clk:-1,UI.wrTab,S&&S.links.length,S&&S.offers.length,S&&S.inc.length,sl&&sl.type,sl&&sl.id,UI.hover,UI.snap&&UI.snap.id,dr&&dr.mode,dr&&dr.cx,dr&&dr.cy,FLOATS.length,UI.mk?UI.mk.tx:0,UI.mk?UI.mk.mood:0,zoomMoving()];
-  let same=v.length===FRAME.length,clock=same&&FRAME[0]!==v[0];for(let i=0;i<v.length;i++)if(FRAME[i]!==v[i]){if(i)clock=false;same=false;FRAME[i]=v[i];}
+  const fastTick=!glOn()&&S&&S.links.length>=200&&UI.speed>=2;
+  let same=v.length===FRAME.length,clock=same&&FRAME[0]!==v[0],tickOnly=same;
+  for(let i=0;i<v.length;i++)if(FRAME[i]!==v[i]){if(i)clock=false;if(i!==0&&i!==8&&i!==9)tickOnly=false;same=false;FRAME[i]=v[i];}
   if(!(glOn()||WL.cv&&WL.key===wlKey(cam.z)&&wlCovers(cam.z)))return MAP_MOVING;
-  return same?(now-(UI.drawnAt||0)<1000?MAP_STILL:MAP_MOVING):clock?MAP_AMBIENT:MAP_MOVING;}
+  return same?(now-(UI.drawnAt||0)<1000?MAP_STILL:MAP_MOVING):(clock||(fastTick&&tickOnly))?MAP_AMBIENT:MAP_MOVING;}
 function tickErr(e){console.error('[tubes] tick failed',e);if(UI.tickErr)return;UI.tickErr=true;track('tick_error',true);
   toast(tr('loop.something_in_the_noc_glitched_the'),'bad');}
 function boot(data){

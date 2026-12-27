@@ -1,6 +1,8 @@
 /* Level of detail (#37): zoomed out the map turns into a network map, with dots for cities, small
-   router pills for your POPs and thinner links. Phones switch a little earlier, the screen is small. */
-const lodFar=()=>cam.z<(innerWidth<=760?0.95:0.72);
+   router pills for your POPs and thinner links. Phones switch a little earlier, the screen is small.
+   With cleanMap enabled on large networks (>=30 POPs), stay in compact network view until zoomed in close. */
+const cleanMapOn=()=>typeof pref==='function'&&pref('cleanMap')&&!!S&&Object.keys(S.pops).length>=30;
+const lodFar=()=>cam.z<(cleanMapOn()?(innerWidth<=760?1.85:1.65):(innerWidth<=760?0.95:0.72));
 // One native call draws the same rounded box where the browser has it and the corners fit (hundreds per frame).
 function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect&&2*r<=w&&2*r<=h){ctx.roundRect(x,y,w,h,r);return;}ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 // Enough world copies to cover any screen width at any zoom (the map wraps horizontally).

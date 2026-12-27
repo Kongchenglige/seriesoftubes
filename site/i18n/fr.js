@@ -8332,6 +8332,8 @@
 "settings.always_2d":"Toujours en 2D",
 "settings.an_early_heads_up_below_60":"Une alerte précoce sous 60 % de satisfaction, bien avant qu’il soit furieux.",
 "settings.anim_auto_follows":"Auto suit le réglage « réduire les animations » de ton appareil. Inactif fige la carte.",
+"settings.clean_map":"Vue villes épurée",
+"settings.clean_map_note":"Sur les grands réseaux, affiche les POP en points compacts et espace les noms jusqu’au zoom rapproché.",
 "settings.cust_pause_min":"Seuil de pause client",
 "settings.cust_pause_min_note":"Met en pause uniquement si le client paie au moins cette part du revenu mensuel (les petits restent au journal).",
 "settings.data_and_saves":"Données et sauvegardes",
