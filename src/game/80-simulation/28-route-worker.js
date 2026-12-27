@@ -91,7 +91,12 @@ function rwDone(m,t0){const j=RW.job;if(!j||m.seq!==j.seq)return;RW.job=null;con
   const t1=performance.now(),st=RW.stat;st.n++;st.apply+=t1-t;st.wait+=t-j.t;st.work+=m.ms||0;
   // Reading a big answer takes a few ms already: the day goes on after the next frame then, not in the same task.
   if(t0!==undefined&&t1-t0>RW.budget/2)rwRest(j.g,v,j.fin);else rwGo(j.g,v,j.fin);}
-function rwDayDone(){paceEnd(performance.now());UI.ticking=true;renderHUD();UI.ticking=false;UI.panelsDue=true;if(UI.saveDue){UI.saveDue=false;save();}rwOffDue();}
+function rwDayDone(){const now=performance.now();paceEnd(now);
+  if(UI.speed<16||now-(UI.hudAt||0)>=100){UI.hudAt=now;UI.ticking=true;renderHUD();UI.ticking=false;}
+  UI.panelsDue=true;if(UI.saveDue){UI.saveDue=false;save();}rwOffDue();
+  if(UI.speed>=16&&!RW.job&&acc>=DAY_MS&&S&&!S.lost&&!modalStops()&&!pzOn()&&!wrHold()){
+    RW.later(()=>{if(RW.job||UI.speed<16||acc<DAY_MS||!S||S.lost||modalStops()||pzOn()||wrHold())return;
+      acc=Math.max(0,acc-DAY_MS);paceStart(performance.now());try{rwDay();}catch(e){tickErr(e);}});}}
 const rwEnd=fin=>{if(fin)fin();else rwDayDone();};
 /* A routing for a change that did not come from the player's hands (multiplayer's snapshot of other networks, rebuilt
    after a sync): in the worker like a day's, so a big network's routing does not hold the page. It runs as a day of one

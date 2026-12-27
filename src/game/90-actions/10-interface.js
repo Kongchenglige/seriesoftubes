@@ -2,7 +2,7 @@
 function spend(c){if(S.cash<c){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return false;}S.cash-=c;sfx('build');return true;}
 const ACT={
  linkCheck:({id})=>{const l=S.links.find(x=>x.id===id);if(!l||linkDown(l))return;linkCheckModal(l);},
- speed:({v})=>{v=+v;if(pzOn()||UI.clockLocked)return;if(![0,0.5,1,2,4,8].includes(v)||(S&&!rule('clock')&&v))return;if(v)UI.lastSpeed=v;UI.speed=v;renderHUD();},
+ speed:({v})=>{v=+v;if(pzOn()||UI.clockLocked)return;const ok=speed64Ok()?[0,0.5,1,2,4,8,64]:[0,0.5,1,2,4,8];if(!ok.includes(v)||(S&&!rule('clock')&&v))return;if(v)UI.lastSpeed=v;UI.speed=v;renderHUD();},
  help:()=>showHelp(),
  dash:()=>{if(!S||pzOn())return;const d=$('dash');d.hidden=!d.hidden;if(!d.hidden){renderDash();winIn($('dashCard'));}else winBack();},
  dashClose:()=>{$('dash').hidden=true;winBack();},
@@ -47,7 +47,7 @@ const ACT={
  tuckLeft:()=>{UI.leftOpen=false;UI.leftTuck=true;renderLeft();},
  phoneTab:({t})=>{if(!['goals','deals','noc','nets'].includes(t))return;if($('modal').classList.contains('link-check'))closeModal();haptic(8);const ch=UI.left!==t;if(UI.leftOpen&&UI.left===t&&!UI.sel){UI.leftOpen=false;}else{UI.left=t;UI.leftOpen=true;UI.sel=null;renderPanel();}$('left').classList.remove('full');renderLeft();if(ch)leftTop();},
  phonePlay:()=>{if(playPause())haptic(10);},
- phoneSpeed:()=>{if(pzOn()||UI.clockLocked)return;if(S&&!rule('clock'))return;haptic(8);const cur=UI.speed||UI.lastSpeed||1,i=SPEEDS.indexOf(cur),n=SPEEDS[(i+1)%SPEEDS.length];UI.speed=n;UI.lastSpeed=n;renderHUD();},
+ phoneSpeed:()=>{if(pzOn()||UI.clockLocked)return;if(S&&!rule('clock'))return;haptic(8);const list=speed64Ok()?[...SPEEDS,64]:SPEEDS,cur=UI.speed||UI.lastSpeed||1,i=list.indexOf(cur),n=list[(i+1)%list.length];UI.speed=n;UI.lastSpeed=n;renderHUD();},
  install:()=>{if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;});return;}
    openModal(pitchHtml(false));},
  installHide:()=>{installCard=false;try{localStorage.setItem('sot-install-card','x');}catch(e){}if(!UI.started&&!$('modal').hidden&&$('nmIn'))showTitle();},

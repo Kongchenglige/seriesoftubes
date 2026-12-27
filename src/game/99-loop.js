@@ -1,4 +1,5 @@
 /* ================= LOOP ================= */
+const speed64Ok=()=>!!S&&(S.mode==='sandbox'||(S.lvl||1)>=20);
 let last=performance.now(),acc=0,hudT=0,animT=0;
 function frame(now){
   // Schedule the next frame first: one bad lookup in a day tick must not freeze the whole game.
@@ -8,17 +9,17 @@ function frame(now){
   // where 8 ms would be two frames lost. A device that cannot hold 50 frames a second waits a whole slow frame at every
   // rest, so a big day there would crawl: it gets half of its own frame, up to 32 ms. The frame time is followed slowly,
   // a long frame counting as two at most.
-  if(dt>0){RW.fms=RW.fms?RW.fms*0.95+Math.min(dt,RW.fms*2)*0.05:dt;RW.budget=RW.fms>RW_SLOW?Math.min(32,RW.fms/2):Math.min(8,Math.max(3,RW.fms/2));}
+  if(dt>0){RW.fms=RW.fms?RW.fms*0.95+Math.min(dt,RW.fms*2)*0.05:dt;RW.budget=UI.speed>=16?24:RW.fms>RW_SLOW?Math.min(32,RW.fms/2):Math.min(8,Math.max(3,RW.fms/2));}
   if(ANALYTICS.host&&S&&!S.lost&&UI.speed&&document.visibilityState==='visible'){UI.playMs=(UI.playMs||0)+dt;const m=UI.playMs/60000;for(const k of PLAY_MARKS)if(m>=k)track('play_'+k+'m',true);}
   const saveMs=S&&S.links.length>=200?15000:5000;
   if(S&&UI.started&&!S.lost&&now-(UI.lastSave||0)>saveMs)save();
   // The panels catch up on the frame after a day, throttled during fast playback on large networks to prevent DOM thrashing.
-  const pGap=S&&S.links.length>=150&&UI.speed>=2?350:0;
+  const pGap=UI.speed>=16?600:S&&S.links.length>=150&&UI.speed>=2?350:0;
   if(UI.panelsDue&&(!pGap||now-(UI.panelsAt||0)>=pGap)){NOC.dirty=true;UI.panelsDue=false;UI.panelsAt=now;if(!pressing){renderPanel();renderLeft();if(!$('dash').hidden)renderDash();renderBank();if(!$('modal').hidden&&$('modal').className==='pie')pieModal(true);}renderHint();wrRender();if(S&&S.rv)rvAsk();}
   if(NOC.peer)nocPump(now);
   if(S&&!S.lost&&!modalStops()&&UI.speed&&!pzOn())runClock(dt);
   if((UI.speed||pzOn())&&!(S&&S.lost))animT+=dt; /* paused = frozen dots, waves and clouds */
-  const t=animOn()?animT:0,ambMs=!glOn()&&S&&S.links.length>=200?180:AMB_MS;
+  const t=animOn()?animT:0,ambMs=UI.speed>=16?400:!glOn()&&S&&S.links.length>=200?180:AMB_MS;
   if(!(UI.mapHid=mapHidden())){const st=mapStill(t,now);if(st!==MAP_STILL&&!(st===MAP_AMBIENT&&now-(UI.drawnAt||0)<ambMs)){
     const d0=DIAG.on?performance.now():0;try{draw(t);}catch(e){tickErr(e);}UI.drawnAt=now;if(DIAG.on)DIAG.dms=performance.now()-d0;}}
   if(DIAG.on)diagFrame(now);
@@ -32,15 +33,15 @@ function runClock(dt){let n=0;
   // One day in flight at a time (its routing in the worker, or resting between steps): time does not pile up behind it.
   // The clock waits for the day, never the other way round: a machine that cannot keep up plays slower, it does not
   // freeze to catch up. (Diagnostic info shows how fast days really come: 15-day-pace.js.)
-  if(RW.job){acc=Math.min(acc+dt*UI.speed,DAY_MS);return;}
+  if(RW.job){acc=Math.min(acc+dt*UI.speed,DAY_MS*(UI.speed>=16?4:1));return;}
   // Scrub Shift: while a fight is open the day clock holds and the War Room's clock runs instead. The held time is not
   // owed: afterwards the days come at their pace, not in a burst that would hand the next fight over unseen.
   if(wrHold()){acc=0;wrClock(dt);return;}
   acc+=dt*UI.speed;
-  if(rwOn()){if(!RW.w)rwStart();if(acc>=DAY_MS){acc=Math.min(acc-DAY_MS,DAY_MS);paceStart(performance.now());try{rwDay();}catch(e){tickErr(e);}}}
+  if(rwOn()){if(!RW.w)rwStart();if(acc>=DAY_MS){acc=Math.min(acc-DAY_MS,DAY_MS*(UI.speed>=16?4:1));paceStart(performance.now());try{rwDay();}catch(e){tickErr(e);}}}
   // A day that opens a fight is the last of the frame: the next one's morning (dayPreRun's wrHandAll) is only for days
   // forced past the War Room (the agent's advance, tests), never for the clock.
-  else{while(acc>=DAY_MS&&n<4&&UI.speed&&!wrActive()){acc-=DAY_MS;try{dayTick();}catch(e){tickErr(e);}n++;}
+  else{const lim=UI.speed>=16?16:4,t0=performance.now();while(acc>=DAY_MS&&n<lim&&UI.speed&&!wrActive()&&(n===0||performance.now()-t0<24)){acc-=DAY_MS;try{dayTick();}catch(e){tickErr(e);}n++;}
   if(n){UI.ticking=true;renderHUD();UI.ticking=false;UI.panelsDue=true;}}}
 /* On a phone the NOC dashboard (or the bank), scrolled past its top edge, covers the whole map. Drawing the map
    under it is work nobody sees, so it waits until the map shows again (and no payday money piles up meanwhile). */
@@ -56,7 +57,7 @@ function mapHidden(){for(const id of ['dashCard','bankCard']){const c=$(id);if(c
 const FRAME=[],MAP_MOVING=0,MAP_AMBIENT=1,MAP_STILL=2,AMB_MS=29;
 function mapStill(t,now){const sl=UI.sel,dr=UI.drag;
   const v=[t,cam.x,cam.y,cam.z,CW,CH,DPR,S,R,S&&S.day,S&&S.wr?S.wr.clk:-1,UI.wrTab,S&&S.links.length,S&&S.offers.length,S&&S.inc.length,sl&&sl.type,sl&&sl.id,UI.hover,UI.snap&&UI.snap.id,dr&&dr.mode,dr&&dr.cx,dr&&dr.cy,FLOATS.length,UI.mk?UI.mk.tx:0,UI.mk?UI.mk.mood:0,zoomMoving()];
-  const fastTick=!glOn()&&S&&S.links.length>=200&&UI.speed>=2;
+  const fastTick=(UI.speed>=16||(!glOn()&&S&&S.links.length>=200&&UI.speed>=2));
   let same=v.length===FRAME.length,clock=same&&FRAME[0]!==v[0],tickOnly=same;
   for(let i=0;i<v.length;i++)if(FRAME[i]!==v[i]){if(i)clock=false;if(i!==0&&i!==8&&i!==9)tickOnly=false;same=false;FRAME[i]=v[i];}
   if(!(glOn()||WL.cv&&WL.key===wlKey(cam.z)&&wlCovers(cam.z)))return MAP_MOVING;
@@ -70,7 +71,7 @@ function boot(data){
   if(data&&data.S){S=migrate(data.S);UI.started=true;if(data.cam)Object.assign(cam,data.cam);compute();renderAll();}
   else{const sv=UI.slot?loadSave():null,stamp=sv&&sv.sv;if(sv)delete sv.sv;
     let okSave=false;if(sv){try{S=migrate(sv);compute();okSave=true;}catch(e){console.error('[tubes] loading the network failed',e);S=null;UI.started=false;}}
-    if(okSave){slotIn(UI.slot,stamp);UI.started=true;setSpeed([0,0.5,1,2,4,8].includes(S.uiSpeed)?S.uiSpeed:1);
+    if(okSave){slotIn(UI.slot,stamp);UI.started=true;setSpeed((speed64Ok()?[0,0.5,1,2,4,8,64]:[0,0.5,1,2,4,8]).includes(S.uiSpeed)?S.uiSpeed:1);
       if(S.cam&&isFinite(S.cam.x))Object.assign(cam,S.cam);else{const h=CITY[S.home];if(h){cam.x=h.x;cam.y=h.y;cam.z=innerWidth<760?1.1:1.4;}}
       renderAll();if(S.grace&&S.grace.until>S.day&&R.graceNets&&!S.grace.told){S.grace.told=1;toast(tr('loop.new_networks_on_the_map_this',{n:S.grace.until-S.day}),'goal',[{l:tr('common.open_noc'),act:'leftTab',args:{t:'noc'}}]);}
       if(S.auNews){delete S.auNews;const c=Object.keys(S.pops).find(x=>CITY[x].au);toast(tr('loop.australia_got_more_australian'),'bad',[{l:tr('common.open'),act:'focusCity',args:{city:c}}],{a:'city',v:c});}
