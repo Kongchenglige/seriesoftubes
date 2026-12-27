@@ -14,9 +14,9 @@ const slRenOn=()=>!!(S&&S.slAuto&&S.slAuto.ren&&slP());
 const slRenAt=b=>b.hag.until-30+SL_REN_WAIT;
 // A step of the day (dayPost()): its yield is the routing after a price changed. slRenDay() is the same all at once.
 function slRenDay(d){runNow(slRenRun(d));}
-function* slRenRun(d){if(!slRenOn())return;const p=slP();let any=false;
-  for(const b of S.biz.slice())if(b.hag&&d>=slRenAt(b)&&d<b.hag.until){slRenOne(b,p);any=true;}
-  if(any)yield;}
+function* slRenRun(d){if(!slRenOn())return;const p=slP(),n0=S.biz.length;let any=false,topo=false;
+  for(const b of S.biz.slice())if(b.hag&&d>=slRenAt(b)&&d<b.hag.until){const r0=(b.reqs||[]).length;slRenOne(b,p);any=true;if((b.reqs||[]).length!==r0)topo=true;}
+  if(any&&(topo||S.biz.length!==n0||window.__TUBES_TEST__||UI.speed<4||S.links.length<200))yield;}
 // One haggle: returns what happened (for the tests): 'tech', 'mid', 'cave', 'hold', 'walk', 'golf', 'yes', 'fight'.
 function slRenOne(b,p){const ask=b.hag.rate,was=b.rate,mid=clMid(b),nerd=SALES_NERDS.includes(b.type),r=clR(b,'sl|'+p);
   const v=x=>({name:esc(slCap()),cust:esc(b.name),...x}),bill=rate=>fmt$(clBill(b,rate));

@@ -63,4 +63,4 @@ function* slAutoRun(d){if(!slAutoOn())return;const A=S.slAuto,p=slP(),w=Math.flo
     // Signed or declined by hand while the trial routed: it is not the desk's.
     if(!S.offers.includes(o))continue;
     opsQuiet(()=>{OFFER_TRIED={o,b:got};try{ACT.accept({id:o.id,auto:true});}finally{OFFER_TRIED=null;}if(!won(o))tried.set(o.id,d);});}
-  if(dirty)yield;}
+  if(dirty&&(window.__TUBES_TEST__||UI.speed<4||S.links.length<200))yield;}

@@ -781,7 +781,11 @@ function promiseCheck(){let dg=null,ti=null,lg=null;const dv=new Map(),ld=new Ma
   return b=>(b.reqs||[]).every(k=>k==='diverse'?div(b.city,b.city2):k==='sharks'?land(b.city,b.city2):k==='lat'?latOk(lat(b.city,b.city2),b.latMax):true);}
 // The links between each pair of cities, VXCs left out.
 function opsPairs(){const by=new Map();for(const l of S.links)if(l.kind!=='vxc'){const k=edgeKey(l);(by.get(k)||by.set(k,[]).get(k)).push(l);}return by;}
-const opsDecomWaits=()=>[...opsPairs().values()].some(ls=>ls.length>1&&ls.some(l=>l.kind==='wave'));
+function opsDecomWaits(){const keep=opsP('decom','keep'),bizL=new Set(S.biz.map(b=>b.link).filter(Boolean));
+  for(const ls of opsPairs().values()){if(ls.length<2)continue;const live=ls.filter(l=>!linkDown(l)),big=live.reduce((a,l)=>!a||capOf(l)>capOf(a)?l:a,null);if(!big)continue;
+    let n=0;for(const l of live)if(l!==big&&l.kind==='wave'&&!l.standby&&!l.premium&&capOf(l)<capOf(big)&&!etfL(l)&&!bizL.has(l.id))n++;
+    if(n>(keep?1:0))return true;}
+  return false;}
 const OPS_ORDER=['repair','infra','routers','transit','ports','vxcup','fabric','optup','pair','optmod','optics','waveup','caches','ix','pni','expand','decom'];
 // The shift: once per game day from dayTick, after outages and events have had their turn.
 // One shift. Like a day (dayRun()), it is a generator: each yield is a compute() it needs, answered by the route worker
@@ -825,7 +829,7 @@ function* opsRun(d){if(!opsHired())return;const O=S.ops;opsMonth(d);
     e.f=f;e.c=c;toast(esc(opsFFLine(e)),'',[{l:tr('ops.ops'),act:'opsOpen',args:{}}]);}}
   if(X.up)e.up=Math.round(X.up);if(Math.round(X.mo))e.mo=Math.round(X.mo);
   // Stopping at a budget changes nothing a route depends on: no recompute for that.
-  const fastSkip=!window.__TUBES_TEST__&&UI.speed>=4&&S.links.length>=200&&!['expand','expdual','routers','repair','vxcup'].some(k=>X.r.has(k));
+  const fastSkip=!window.__TUBES_TEST__&&UI.speed>=4&&S.links.length>=200&&!X.r.has('repair');
   if(X.dirty&&!fastSkip)yield;
   if(e.r.length||e.f!==undefined){O.log.unshift(e);O.log.length=Math.min(O.log.length,OPS_LOG);}
   // The day's detail stays in the Ops sheet; the NOC gets one notice a week (above).
