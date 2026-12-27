@@ -669,7 +669,7 @@ const OPS_RUN={
        const lit=Object.keys(cnt).sort((a,b)=>optG(a,l)-optG(b,l)),o1=lit[0];if(!o1)break;
        const room=(o2,c)=>!S.pops[c]||portsUsed(c)+ports(o2,c)-ports(o1,c)<=portsMax(c)+1e-9;
        const curCap=dfCap(l),ld=(R.load&&R.load[l.id])||0;
-       const tidyOk=o2=>{if(!leanTidy||l.standby)return true;const nc=curCap+optG(o2,l)-optG(o1,l);return nc>0&&ld/nc>=QX_IDLE*1.6;};
+       const tidyOk=o2=>{if(!leanTidy||l.standby)return true;const nc=curCap+optG(o2,l)-optG(o1,l);return nc>0&&ld/nc>=QX_IDLE*3;};
        // Asked with one channel already out: a fiber with no free channel refuses any optic.
        const ch0=l.ch,i1=ch0.indexOf(o1);l.ch=ch0.filter((k,i)=>i!==i1);let o2;
        try{const ok=o=>own(OPT,o)&&optG(o,l)>optG(o1,l)&&tidyOk(o)&&!chWhy(l,o,fu)&&room(o,l.a)&&room(o,l.b);
@@ -769,7 +769,7 @@ const OPS_RUN={
      if(!(curCap>0))continue;
      const sbs=(sbByEdge.get(k)||[]).sort((x,y)=>capOf(y)-capOf(x));
      for(const sb of sbs){if(load<curCap*at&&!(qNeed>0&&curCap<qNeed))break;
-       if(X.pay('waveup',()=>{ACT.setStandby({id:sb.id,on:false});return !sb.standby;})){curCap+=capOf(sb);curN++;X.did('waveup',a+'|'+b+' '+LT[sb.tier].n);yield;}}
+       if(X.pay('waveup',()=>{ACT.setStandby({id:sb.id,on:false});return !sb.standby;})){LEAN_HOLD.set(sb.id,S.day+45);curCap+=capOf(sb);curN++;X.did('waveup',a+'|'+b+' '+LT[sb.tier].n);yield;}}
      const maxAdd=!dfAllowed(a,b)?4:1;
      for(let add=0;add<maxAdd&&curN<maxW&&(load>=curCap*at||(qNeed>0&&curCap<qNeed));add++){
        if(portsMax(a)-portsUsed(a)<1-1e-9||portsMax(b)-portsUsed(b)<1-1e-9)break;
@@ -824,7 +824,7 @@ const OPS_RUN={
          ||act.some(l=>((R.load&&R.load[l.id])||0)>=capOf(l)*0.82&&!cktFull(l,0.82))
          ||(act.length>0&&el>=(eActCap.get(k)||0)*0.85);
        if(hot&&woke<32){const l=sb[0];if(X.pay('lean',()=>{ACT.setStandby({id:l.id,on:false});return !l.standby;})){
-         wokeSet.add(l.id);deg.set(l.a,(deg.get(l.a)||0)+1);deg.set(l.b,(deg.get(l.b)||0)+1);eActCap.set(k,(eActCap.get(k)||0)+capOf(l));eHot.add(k);
+         LEAN_HOLD.set(l.id,S.day+45);wokeSet.add(l.id);deg.set(l.a,(deg.get(l.a)||0)+1);deg.set(l.b,(deg.get(l.b)||0)+1);eActCap.set(k,(eActCap.get(k)||0)+capOf(l));eHot.add(k);
          X.did('lean',l.a+'|'+l.b);woke++;yield;}}}
      // 1b. Right-size over-lit idle DF fibers (<5% util) only when total idle ratio exceeds 8.5%,
      // and skip any fiber that *optics recently expanded (45-day hold prevents scenic-routing / optics oscillation).
@@ -873,18 +873,18 @@ const OPS_RUN={
      const td=qxTidy();
      if(td.n>0&&td.idle>td.n*QX_IDLE_N*0.85){
        const cands=[];
-       for(const l of S.links){if(l.standby||wokeSet.has(l.id)||linkDown(l))continue;const c=capOf(l);if(!(c>0))continue;
+       for(const l of S.links){if(l.standby||wokeSet.has(l.id)||linkDown(l)||(LEAN_HOLD.get(l.id)||0)>S.day)continue;const c=capOf(l);if(!(c>0))continue;
          const u=((R.load&&R.load[l.id])||0)/c;if(u>=QX_IDLE)continue;
          const k=edgeKey(l),actPair=(byE.get(k)||[]).filter(x=>!x.standby).length;
          if(eHot.has(k))continue;
-         if(actPair>1&&(eLoad.get(k)||0)>=((eActCap.get(k)||0)-c)*0.75)continue;
+         if(actPair>1&&(eLoad.get(k)||0)>=((eActCap.get(k)||0)-c)*0.55)continue;
          if(actPair>1||((deg.get(l.a)||0)>=3&&(deg.get(l.b)||0)>=3))cands.push({l,u,par:actPair>1?1:0});}
        cands.sort((a,b)=>b.par-a.par||a.u-b.u);
        let parked=0;
        for(const {l} of cands){if(parked>=64||td.idle-parked<=td.n*QX_IDLE_N*0.75)break;
          const k=edgeKey(l),c=capOf(l),actPair=(byE.get(k)||[]).filter(x=>!x.standby).length;
          if(eHot.has(k))continue;
-         if(actPair>1&&(eLoad.get(k)||0)>=((eActCap.get(k)||0)-c)*0.75)continue;
+         if(actPair>1&&(eLoad.get(k)||0)>=((eActCap.get(k)||0)-c)*0.55)continue;
          if(actPair<=1&&((deg.get(l.a)||0)<=2||(deg.get(l.b)||0)<=2))continue;
          if(X.pay('lean',()=>{ACT.setStandby({id:l.id,on:true});return !!l.standby;})){
            deg.set(l.a,(deg.get(l.a)||1)-1);deg.set(l.b,(deg.get(l.b)||1)-1);eActCap.set(k,Math.max(0,(eActCap.get(k)||0)-c));
