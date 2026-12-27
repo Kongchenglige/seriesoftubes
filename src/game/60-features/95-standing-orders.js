@@ -353,6 +353,17 @@ const OPS_RUN={
          X.did('nniup',c+' +1×'+NNI[t0].n);yield;}
        else return false;}
      return nniCap(pt)+1e-9>=need;}
+   // 0. Expand hot fabric NNI ports (e.g. filled by cloud-exchange customer deals) via tier upgrade or LAG member.
+   const hotNni=[];
+   for(const pt of S.nni||[]){if(!opsHere('vxcup',pt.city)||homeCut(pt.city))continue;
+     const cap=nniCap(pt),used=nniUsed(pt.city,pt.prov);if(!(cap>0)||!(used>0)||used<cap*at)continue;
+     const hasBiz=S.biz.some(b=>BIZ_T[b.type].nni&&b.prov===pt.prov&&b.city===pt.city);
+     if(!hasBiz&&pt.tier===0&&(pt.n||1)===1&&used<=cap+1e-9)continue;
+     hotNni.push({pt,u:used/cap,need:Math.max(used+1,used/at+1)});}
+   for(const {pt,need} of hotNni.sort((a,b)=>b.u-a.u)){
+     const p=nniPlan(pt.city,pt.prov,need);
+     if(!p.ok||!p.cost||!X.can('vxcup',p.cost,p.mo))continue;
+     yield* nniGrow(pt.city,pt.prov,need);}
    // 1. Step hot VXCs up (10G → 50G → 100G), hottest first, expanding NNI ports at POP endpoints to fit.
    const hotVxc=[];
    for(const l of S.links){if(l.kind!=='vxc'||linkDown(l)||l.vt>=top||glass.has(edgeKey(l))||!okPop(l.a)||!okPop(l.b))continue;
