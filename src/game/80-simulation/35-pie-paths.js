@@ -22,7 +22,7 @@
    theirs; their traffic lands on a ground dish (bent pipe within PIE_BENT km, or lasers to any connected dish) and
    enters the network there as business demand. Spats: pieSpatHome(cc) keeps a country's customers on its own dishes,
    pieAirBlock(a,b) keeps country a's traffic off country b's dishes; both apply to backhaul as to terminals. */
-const PIE_C=300,PIE_RE=6371,PIE_MIN_KM=3000,PIE_BENT=1000,PIE_SPILL=8,PIE_HOP=1,PIE_FOOT=3,PIE_LAT_PREM=0.5,PIE_BH_W=1e5;
+const PIE_C=300,PIE_RE=6371,PIE_MIN_KM=3000,PIE_BENT=1000,PIE_SPILL=16,PIE_HOP=1,PIE_FOOT=3,PIE_LAT_PREM=0.5,PIE_BH_W=1e5;
 let PIE_KM=null;
 const pieKm=(a,b)=>{if(a===b)return 0;const nc=CITIES.length;if(!PIE_KM||PIE_KM.length!==nc*nc)PIE_KM=new Float64Array(nc*nc);
   const i=CIDX[a],j=CIDX[b],k=i<j?i*nc+j:j*nc+i;let v=PIE_KM[k];if(v>0)return v-1;
