@@ -11,7 +11,7 @@ const toastKey=h=>String(h).replace(/<[^>]*>/g,' ').replace(/[\d.,]+/g,'#').repl
 function toast(html,kind='',actions=[],open=null){
   // What the day announces goes by its topic's setting (NCAT, 30-settings.js); replies to the player's taps always show.
   const c=UI.tick?(NCAT||'other'):null;let paused=false;
-  if(c&&kind==='bad'&&ncPause(c)&&autoPause()){paused=true;html+=`<br><b>${tr('common.game_paused')}</b>`;actions=actions.concat([resumeAct()]);}
+  if(c&&kind==='bad'&&ncPause(c)&&(c!=='cust'||custBigEnough(NCUST_MO))&&autoPause()){paused=true;html+=`<br><b>${tr('common.game_paused')}</b>`;actions=actions.concat([resumeAct()]);}
   const e=S?logNote(html,kind,actions,open):null;
   if(c&&!paused){const lv=ncLevel(c);if(lv===0||(lv===1&&kind!=='bad'&&kind!=='goal'))return null;}
   // A Hyperscaler's day pops up only decisions (a button) and milestones (38-hyper-director.js).

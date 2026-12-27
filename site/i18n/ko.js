@@ -8321,6 +8321,8 @@
 "settings.always_2d":"항상 2D",
 "settings.an_early_heads_up_below_60":"고객이 화를 내기 훨씬 전, 만족도가 60% 아래로 떨어지면 미리 알려 줘요.",
 "settings.anim_auto_follows":"자동은 기기의 동작 줄이기 설정을 따라요. 끄면 지도가 멈춰요.",
+"settings.cust_pause_min":"고객 자동 일시정지 기준",
+"settings.cust_pause_min_note":"월 매출의 이 비율 이상을 지불하는 고객 문제 시에만 자동 일시정지합니다(소액 고객은 로그만 기록).",
 "settings.data_and_saves":"데이터와 저장",
 "settings.diag_for_bug_reports":"버그 신고용: 화면 크기, 지도를 그리는 방식과 속도를 구석에 표시해요.",
 "settings.diagnostic_info":"진단 정보",

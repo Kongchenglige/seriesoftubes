@@ -8320,6 +8320,8 @@
 "settings.always_2d":"Always 2D",
 "settings.an_early_heads_up_below_60":"An early heads-up below 60% happiness, long before they are furious.",
 "settings.anim_auto_follows":"Auto follows your device's reduce-motion setting. Off freezes the map.",
+"settings.cust_pause_min":"Customer pause threshold",
+"settings.cust_pause_min_note":"Only pause for customers paying at least this share of monthly revenue (small ones still log).",
 "settings.data_and_saves":"Data and saves",
 "settings.diag_for_bug_reports":"For bug reports: your screen's size, how the map is drawn and how fast, in a corner.",
 "settings.diagnostic_info":"Diagnostic info",

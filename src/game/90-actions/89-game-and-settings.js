@@ -53,6 +53,7 @@ Object.assign(ACT,{
    else if(t==='p'&&own(NC_PRE,c)){PREFS.np=c;delete PREFS.nc;prefSave();}
    else if(t==='c'&&NCATS.includes(c))ncSetLevel(c,+l);
    else if(t==='z'&&NCATS.includes(c)){const z=!ncPause(c);PREFS.npz=PREFS.npz&&typeof PREFS.npz==='object'?PREFS.npz:{};PREFS.npz[c]=z;prefSave();}
+   else if(t==='cp'&&CUST_PAUSE_MINS.includes(c)){PREFS.cpMin=+c;prefSave();}
    else if(t==='m'&&NCATS.includes(c)){const was=ncLevel(c);ncSetLevel(c,0);for(const e of document.querySelectorAll('#toasts .toast'))if(e.dataset.cat===c)toastDrop(e);
      toastShow(tr('toasts.nc_muted',{topic:esc(ncName(c))}),'',[{l:'↶ '+tr('puzzles.undo'),act:'ncSet',args:{v:'c:'+c+':'+was}}],null,6000);}
    else return;

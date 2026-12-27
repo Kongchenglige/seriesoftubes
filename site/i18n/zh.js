@@ -8322,6 +8322,8 @@
 "settings.always_2d":"始终 2D",
 "settings.an_early_heads_up_below_60":"客户满意度跌破 60% 时提前预警，远早于对方暴怒。",
 "settings.anim_auto_follows":"自动模式跟随设备的减少动态效果设置。关闭则冻结地图动画。",
+"settings.cust_pause_min":"客户自动暂停门槛",
+"settings.cust_pause_min_note":"仅当客户月费达到全网月收入的该比例时才自动暂停，小客户只记录不打断。",
 "settings.data_and_saves":"数据与存档",
 "settings.diag_for_bug_reports":"用于提交漏洞报告：在角落显示屏幕尺寸、地图渲染方式与帧率。",
 "settings.diagnostic_info":"诊断信息",

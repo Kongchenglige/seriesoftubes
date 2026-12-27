@@ -8319,6 +8319,8 @@
 "settings.always_2d":"Toujours en 2D",
 "settings.an_early_heads_up_below_60":"Une alerte précoce sous 60 % de satisfaction, bien avant qu’il soit furieux.",
 "settings.anim_auto_follows":"Auto suit le réglage « réduire les animations » de ton appareil. Inactif fige la carte.",
+"settings.cust_pause_min":"Seuil de pause client",
+"settings.cust_pause_min_note":"Met en pause uniquement si le client paie au moins cette part du revenu mensuel (les petits restent au journal).",
 "settings.data_and_saves":"Données et sauvegardes",
 "settings.diag_for_bug_reports":"Pour signaler un bug : la taille de ton écran, comment la carte est dessinée et à quelle vitesse, dans un coin.",
 "settings.diagnostic_info":"Infos de diagnostic",

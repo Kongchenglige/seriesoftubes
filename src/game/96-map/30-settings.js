@@ -32,6 +32,12 @@ const quietOn=()=>ncPreset()==='quiet';
 const ncOwn=c=>{const o=PREFS.nc&&typeof PREFS.nc==='object'?PREFS.nc[c]:undefined;return o===0||o===1||o===2?o:null;};
 const ncLevel=c=>{const o=ncOwn(c);return o!==null?o:NC_PRE[ncPreset()][c]??2;};
 const ncPause=c=>{const p=PREFS.npz&&typeof PREFS.npz==='object'?PREFS.npz[c]:undefined;return typeof p==='boolean'?p:c==='cust';};
+const CUST_PAUSE_MINS=['0','0.001','0.005','0.01','0.05'];
+const custPauseMin=()=>CUST_PAUSE_MINS.includes(String(PREFS.cpMin))?+PREFS.cpMin:0.01;
+let NCUST_MO=null;
+const custVal=b=>!b||!BIZ_T[b.type]||BIZ_T[b.type].event?null:bizMo(b);
+const custBigEnough=mo=>{const p=custPauseMin();if(!(p>0)||mo==null)return true;const rev=R&&Number.isFinite(R.revMo)?R.revMo:0;return !(rev>0)||mo>=rev*p;};
+const custDo=(b,f)=>{const w=NCUST_MO;NCUST_MO=custVal(b);try{return f();}finally{NCUST_MO=w;}};
 const ncCustom=()=>NCATS.some(c=>ncOwn(c)!==null&&ncOwn(c)!==(NC_PRE[ncPreset()][c]??2));
 const ncName=c=>tr({inc:N_('settings.nc_c_inc'),cust:N_('settings.nc_c_cust'),money:N_('settings.nc_c_money'),build:N_('settings.nc_c_build'),peer:N_('settings.nc_c_peer'),deals:N_('settings.nc_c_deals'),
   world:N_('settings.nc_c_world'),conf:N_('settings.nc_c_conf'),staff:N_('settings.nc_c_staff'),goal:N_('settings.nc_c_goal'),other:N_('settings.nc_c_other')}[c]||N_('settings.nc_c_other'));
@@ -68,6 +74,7 @@ function settingsHtml(){const seg=(lab,act,cur,opts,note)=>`<div class="setline"
   ${S&&rvOn()?seg(tr('settings.show_rival_networks'),'prefSet',cur('rvNet'),onoff('rvNet'),tr('settings.rival_networks_note')):''}
   ${sec(tr('common.notifications'))}${ncHtml(seg)}
   ${seg(tr('settings.warn_when_a_customer_gets_unhappy'),'prefSet',cur('warnUnhappy'),onoff('warnUnhappy'),tr('settings.an_early_heads_up_below_60'))}
+  ${seg(tr('settings.cust_pause_min'),'ncSet','cp:'+custPauseMin(),[['cp:0',tr('settings.nc_all')],['cp:0.001','≥0.1%'],['cp:0.005','≥0.5%'],['cp:0.01','≥1%'],['cp:0.05','≥5%']],tr('settings.cust_pause_min_note'))}
   ${S&&UI.started?seg(tr('pni_list.auto_prefer'),'pniAutoPref',S.pniPref?'1':'0',[['1',tr('common.on')],['0',tr('common.off')]],tr('pni_list.auto_prefer_note')):''}
   ${fuSettingsRow()}
   ${sec(tr('settings.data_and_saves'))}<div class="setline"><div class="setl"><span>🔒 ${tr('fedui.privacy')}</span></div>${btn(tr('privacy.what_the_game_keeps'),'privacy',{from:'settings'},'ghost sm')}</div>${installRow()}

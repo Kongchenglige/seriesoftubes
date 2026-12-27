@@ -235,7 +235,7 @@ function rvRenew(d){if(!rvOn())return;const V=S.rv,ids=new Set(S.biz.map(b=>b.id
     const u=rvU('pq|'+b.id+'|'+te),keep=rvKeep(b,w,u),was=V.wn[b.id]===te;
     if(V.wn[b.id]!==te&&keep>b.mood&&keep>0){V.wn[b.id]=te;toast(`⚔️ ${tr('rivals.courting',{...v,date:dateStr(te),p:keep})}`,'warn',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);}
     if(te-d<=2&&V.pc[b.id]!==te){V.pc[b.id]=te;const x=V.r[w];
-      if(was&&b.mood<keep){rvTake(w,b,'cheap');toast(`${rvIcon(w)} ${rvHead(rvD(w).po,'poach|'+b.name+'|'+te,{name:esc(b.name)})}`,'bad');sfx('err');}
+      if(was&&b.mood<keep){rvTake(w,b,'cheap');custDo(b,()=>toast(`${rvIcon(w)} ${rvHead(rvD(w).po,'poach|'+b.name+'|'+te,{name:esc(b.name)})}`,'bad'));sfx('err');}
       else{const P=rvWar(reg),fib=RV_FIB.includes(b.type)&&b.link,l=fib?S.links.find(y=>y.id===b.link):null;
         const f=P&&!P.m&&P.w===w?1-P.f:l?rvRtF(l.a,l.b,b.type==='mwave'?cmWP(b.g):'w400'):1,r0=b.rate;rvReprice(b,f);
         if(P&&!P.m&&P.w===w&&b.rate<r0)toast(tr('rivals.renewed_cheaper',{...v,p:pct(P.f)}),'warn');

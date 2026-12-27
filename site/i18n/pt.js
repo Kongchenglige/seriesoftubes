@@ -8319,6 +8319,8 @@
 "settings.always_2d":"Sempre 2D",
 "settings.an_early_heads_up_below_60":"Um aviso antecipado abaixo de 60% de satisfação, bem antes de ficarem furiosos.",
 "settings.anim_auto_follows":"Auto segue a configuração de reduzir movimento do seu aparelho. Desligado congela o mapa.",
+"settings.cust_pause_min":"Limite de pausa de clientes",
+"settings.cust_pause_min_note":"Só pausa para clientes que pagam ao menos esta fatia da receita mensal (pequenos ficam no registro).",
 "settings.data_and_saves":"Dados e jogos salvos",
 "settings.diag_for_bug_reports":"Para reportar bugs: o tamanho da sua tela, como o mapa é desenhado e a que velocidade, em um canto.",
 "settings.diagnostic_info":"Informações de diagnóstico",

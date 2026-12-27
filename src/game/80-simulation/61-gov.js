@@ -115,7 +115,7 @@ function govFineDay(d){const G=S.gov;if(!chaosMul()||!R||!R.l2)return;
   for(const b of S.biz){if(b.type!=='e911')continue;const c=G.c[b.id]||(G.c[b.id]={}),sf=clamp((R.l2[b.id]||0)/b.bw,0,1);
     if(sf>=0.99){c.ok=1;c.out=0;continue;}if(!c.ok||c.out||sf>=0.5)continue;c.out=1;
     const fine=Math.max(GOV_FINE_MIN,Math.round(GOV_FINE_MO*bizMo(b)));S.cash-=fine;G.inq=Math.max(G.inq,d+GOV_INQ);S.stats.govFines=(S.stats.govFines||0)+1;
-    toast(tr('gov.fine',{name:esc(b.name),fine:fmt$(fine),d:GOV_INQ}),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('alert');}}
+    custDo(b,()=>toast(tr('gov.fine',{name:esc(b.name),fine:fmt$(fine),d:GOV_INQ}),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]));sfx('alert');}}
 // The year a country switches its copper off (the save's own roll, from year 4 to 7, unless it is known).
 /* Every other government contract: an outage (under half the service, after it once ran in full) or a mood at the bottom is a
    strike, with service credits. They complain and bill before they go: only the third strike in a year ends the contract. */
@@ -125,7 +125,7 @@ function govSlaDay(d){const G=S.gov;if(!R||!R.l2)return;let n=0,sum=0,first='';
     if(!sos){if(sf>=0.99){c.ok=1;c.out=0;}}
     const dark=c.ok&&sf<0.5;if(!(dark&&(sos||!c.out))&&!low)continue;if(!sos&&dark)c.out=1;
     const st=(c.st||[]).filter(x=>d-x<365);if(st.length&&d-st[st.length-1]<GOV_STRIKE_GAP)continue;st.push(d);c.st=st;
-    if(st.length>=GOV_STRIKES){delete G.c[b.id];clGone(b,'sad');toast(tr('gov.terminated',{name:esc(b.name),n:st.length}),'bad');sfx('err');continue;}
+    if(st.length>=GOV_STRIKES){delete G.c[b.id];clGone(b,'sad');custDo(b,()=>toast(tr('gov.terminated',{name:esc(b.name),n:st.length}),'bad'));sfx('err');continue;}
     if(low)b.mood=40;if(sos)continue;// its regulator's fine is in govFineDay()
     n++;sum+=Math.round(bizMo(b)*GOV_SLA[st.length-1]);first=first||b.name;}
   if(n){S.cash-=sum;S.stats.govSla=(S.stats.govSla||0)+n;toast(trn('gov.sla',n,{name:esc(first),cost:fmt$(sum)}),'bad');sfx('alert');}}

@@ -8322,6 +8322,8 @@
 "settings.always_2d":"常に2D",
 "settings.an_early_heads_up_below_60":"満足度が60%を下回ったら、怒り出すずっと前に早めにお知らせします。",
 "settings.anim_auto_follows":"自動にすると端末の「視差効果を減らす」設定に従います。オフにするとマップが静止します。",
+"settings.cust_pause_min":"顧客の自動一時停止しきい値",
+"settings.cust_pause_min_note":"月間売上のこの割合以上を支払う顧客のトラブル時のみ自動一時停止します（小口顧客はログのみ）。",
 "settings.data_and_saves":"データとセーブ",
 "settings.diag_for_bug_reports":"バグ報告用：画面サイズ、マップの描画方法と速度を隅に表示します。",
 "settings.diagnostic_info":"診断情報",

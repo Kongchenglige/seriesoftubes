@@ -8321,6 +8321,8 @@
 "settings.always_2d":"Immer 2D",
 "settings.an_early_heads_up_below_60":"Eine frühe Warnung unter 60 % Zufriedenheit, lange bevor sie wütend sind.",
 "settings.anim_auto_follows":"Auto folgt der Einstellung „Bewegung reduzieren“ deines Geräts. Aus friert die Karte ein.",
+"settings.cust_pause_min":"Kunden-Pausenschwelle",
+"settings.cust_pause_min_note":"Nur pausieren, wenn der Kunde mindestens diesen Anteil am Monatsumsatz zahlt (kleine bleiben im Log).",
 "settings.data_and_saves":"Daten und Spielstände",
 "settings.diag_for_bug_reports":"Für Fehlerberichte: Größe deines Bildschirms, wie die Karte gezeichnet wird und wie schnell, in einer Ecke.",
 "settings.diagnostic_info":"Diagnoseinfos",

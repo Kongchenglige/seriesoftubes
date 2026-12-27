@@ -8319,6 +8319,8 @@
 "settings.always_2d":"Sempre 2D",
 "settings.an_early_heads_up_below_60":"Un avviso in anticipo sotto il 60% di soddisfazione, molto prima che siano furiosi.",
 "settings.anim_auto_follows":"Auto segue l’impostazione “riduci movimento” del tuo dispositivo. Off congela la mappa.",
+"settings.cust_pause_min":"Soglia pausa clienti",
+"settings.cust_pause_min_note":"Mette in pausa solo se il cliente paga almeno questa quota dei ricavi mensili (i piccoli restano nel log).",
 "settings.data_and_saves":"Dati e salvataggi",
 "settings.diag_for_bug_reports":"Per segnalare bug: dimensioni dello schermo, come viene disegnata la mappa e a che velocità, in un angolo.",
 "settings.diagnostic_info":"Info di diagnostica",
