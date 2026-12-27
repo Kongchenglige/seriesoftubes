@@ -1,6 +1,6 @@
 // A tab this game cannot use: the Bazaar for a Hyperscaler, and Leased lines under Autarky, which leases nothing (#554).
 function dtabOff(k){return k==='market'&&hyper()||k==='lease'&&modeOn('autarky');}
-function dashTabs(){hsDtabSync();const u=custStats().unhappy,dd=ddosLive().length,cur=UI.dtab||'overview',L={overview:tr('common.overview'),money:tr('money.tab'),cust:tr('common.customers'),conn:tr('common.connections'),traffic:tr('common.traffic'),ddos:tr('ddos_dash.tab'),links:tr('common.links'),routers:tr('common.routers'),pops:tr('unbuilt_pops.tab'),lease:tr('common.leased_lines'),market:tr('market.tab'),cloud:tr('hyper_noc.tab')};
+function dashTabs(){hsDtabSync();const u=custStats().unhappy,dd=ddosLive().length,cur=UI.dtab||'overview',L={overview:tr('common.overview'),money:tr('money.tab'),cust:tr('common.customers'),conn:tr('common.connections'),myix:tr('myix.tab'),traffic:tr('common.traffic'),ddos:tr('ddos_dash.tab'),links:tr('common.links'),routers:tr('common.routers'),pops:tr('unbuilt_pops.tab'),lease:tr('common.leased_lines'),market:tr('market.tab'),cloud:tr('hyper_noc.tab')};
   return `<nav class="dtabs" role="tablist">${DTABS.filter(k=>!dtabOff(k)).map(k=>`<button class="${cur===k?'on':''}" role="tab" aria-selected="${cur===k}" data-act="dashTab" data-args='{"k":"${k}"}'>${L[k]}${k==='cust'&&u?`<span class="cnt red">${u}</span>`:''}${k==='ddos'&&dd?`<span class="cnt red">${dd}</span>`:''}</button>`).join('')}</nav>`;}
 function renderDash(){checkLayer();if(dtabOff(UI.dtab))UI.dtab='overview';
   const H=S.hist||[],rows=H.slice(-90),last30=H.slice(-30);
@@ -18,6 +18,7 @@ function renderDash(){checkLayer();if(dtabOff(UI.dtab))UI.dtab='overview';
   if(DT==='money')h+=moneyTab();
   if(DT==='cust')h+=custSection()+clPanel();
   if(DT==='conn')h+=connSection();
+  if(DT==='myix')h+=myIxSection();
   if(DT==='traffic')h+=`<div class="btns">${btn(tr('ops.standing_orders'),'opsOpen',{},'sm')}${btn(`🤝 ${tr('pm.title')}`,'pmOpen',{},'sm')}</div>`;
   if(DT==='traffic')h+=trafficTab(dashNets(tT),tT);
   if(DT==='traffic'){const top=transitTop(S.transit.map(t=>t.id),8);if(top.length)h+=`<div class="panel2" style="margin-top:12px"><h3>${tr('dashboard.who_your_transit_carries')}</h3><p class="note" style="margin-top:0">${tr('dashboard.the_networks_you_pay_transit_to')}</p>${top.map(([id,v])=>`<div class="row">${logo(NET[id])}<div class="grow"><div class="nm">${esc(netName(id))} <span class="meta">AS${NET[id].asn} · ${fmtG(v)} · ${tr('dashboard.about_price_mo',{price:fmt$((R.cost.transit||0)*v/tT)})}</span></div><div class="meta">${esc(offTransitHint(id))}</div></div>${btn(tr('common.where_6276'),'netFocus',{id},'ghost sm')}</div>`).join('')}</div>`;}

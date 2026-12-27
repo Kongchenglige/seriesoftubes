@@ -4,7 +4,7 @@ Object.assign(ACT,{
   {const L=!S.pops[b.city]&&pieLandOf(b);if(L){UI.tab='cust';ACT.focusCity({city:L});return;}}
   ACT.focusCity({city:b.city});UI.tab='cust';renderPanel();},
  dashRow:({k})=>{if(typeof k!=='string'||k.length>80)return;UI.dashOpen=UI.dashOpen===k?null:k;UI.confirm=null;renderDash();},
- listMore:({k})=>{if(!['traffic','lease','conn','cust','nets','pni','pops','bb','links','routers','ddos'].includes(k))return;UI.listN=UI.listN||{};UI.listN[k]=listN(k)+listPg(k);if(k==='nets'){renderLeft();return;}if(k==='pni'){renderPanel();return;}renderDash();},
+ listMore:({k})=>{if(!['traffic','lease','conn','cust','nets','pni','pops','bb','links','routers','ddos','myix','myixNew'].includes(k))return;UI.listN=UI.listN||{};UI.listN[k]=listN(k)+listPg(k);if(k==='nets'){renderLeft();return;}if(k==='pni'){renderPanel();return;}renderDash();},
  custF:({v})=>{UI.kf=UI.kf||{};UI.kf.f=v==='sad'?'sad':'';listReset('cust');renderDash();},
  custCity:({v})=>{UI.kf=UI.kf||{};UI.kf.city=isCity(v)?v:'';listReset('cust');renderDash();},
  custSort:({k})=>{if(!['mood','mo','bw','name','city'].includes(k))return;listReset('cust');if(UI.custSort===k)UI.custDir=-(UI.custDir||1);else{UI.custSort=k;UI.custDir=k==='mo'||k==='bw'?-1:1;}renderDash();},
@@ -32,4 +32,26 @@ Object.assign(ACT,{
  ddosOpen:()=>{if(!S||pzOn())return;UI.dtab='ddos';const d=$('dash');if(d.hidden){d.hidden=false;winIn($('dashCard'));}renderDash();d.scrollTop=0;},
  ddosF:({v})=>{UI.ddF=DDOS_O.includes(v)&&UI.ddF!==v?v:'';listReset('ddos');renderDash();},
  connOpen:()=>{if(!S)return;UI.dtab='conn';listReset('conn');const d=$('dash');d.hidden=false;renderDash();d.scrollTop=0;},
+ myIxOpen:()=>{if(!S||pzOn())return;UI.dtab='myix';listReset('myix');listReset('myixNew');const d=$('dash');const was=d.hidden;d.hidden=false;renderDash();if(was)winIn($('dashCard'));d.scrollTop=0;},
+ myIxReg:({v})=>{UI.myIxF=UI.myIxF||{};UI.myIxF.reg=own(REG,v)&&UI.myIxF.reg!==v?v:'';listReset('myix');listReset('myixNew');renderDash();},
+ myIxF:({v})=>{UI.myIxF=UI.myIxF||{};UI.myIxF.f=MYIX_F.includes(v)?v:'all';listReset('myix');renderDash();},
+ myIxReset:()=>{UI.myIxF={};listReset('myix');listReset('myixNew');renderDash();},
+ myIxSort:({k})=>{if(!['reg','name','fab','mem','use','net','up'].includes(k))return;listReset('myix');const sk=UI.myIxSort||'net',d0=k==='reg'||k==='name'?1:-1;UI.myIxDir=sk===k?-(UI.myIxDir||d0):d0;UI.myIxSort=k;renderDash();},
+ myIxUpAll:({mode}={})=>{if(!S)return;const F=UI.myIxF||{},reg=own(REG,F.reg)?F.reg:'',f=MYIX_F.includes(F.f)?F.f:'all';
+   const cands=myIxRows().filter(r=>myIxMatch(r,{reg,f})&&r.upOk&&(mode!=='hot'||r.hot))
+     .sort((a,b)=>(b.hot?1:0)-(a.hot?1:0)||b.memPct-a.memPct||b.loadPct-a.loadPct||a.upCost-b.upCost);
+   if(!cands.length)return;
+   let n=0,spent=0;
+   for(const r of cands){const m=S.myIx[r.x],fi=(m.fab|0)+1,N=MYIX_FAB[fi];if(!N||N.lvl>lvl()||S.cash<N.cost)continue;S.cash-=N.cost;m.fab=fi;m.next=Math.min(m.next,S.day+3);n++;spent+=N.cost;}
+   if(!n){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}
+   const left=cands.length-n;sfx('build');after();
+   toast(left?tr('myix.up_partial_toast',{n,cost:fmt$(spent),left}):tr('myix.up_done_toast',{n,cost:fmt$(spent)}),'good');},
+ myIxBatchPref:({v})=>{if(!S||!own(PREF,v))return;const F=UI.myIxF||{},reg=own(REG,F.reg)?F.reg:'',f=MYIX_F.includes(F.f)?F.f:'all';
+   const rows=myIxRows().filter(r=>myIxMatch(r,{reg,f}));if(!rows.length)return;
+   S.ixPref=S.ixPref||{};let n=0;for(const r of rows){S.ixPref[r.x]=v;n++;}
+   if(n){sfx('click');after();toast(tr('batch.done_n',{n}),'good');}},
+ myIxBatchSite:()=>{if(!S)return;const F=UI.myIxF||{},reg=own(REG,F.reg)?F.reg:'',f=MYIX_F.includes(F.f)?F.f:'all';
+   const rows=myIxRows().filter(r=>myIxMatch(r,{reg,f})&&r.canSplit);if(!rows.length)return;
+   S.ixSite=S.ixSite||{};let n=0;for(const r of rows){const p=S.pops[r.c];if(p&&p.site2){S.ixSite[r.x]=siteTwo(r.sites,p);n++;}}
+   if(n){sfx('build');after();toast(tr('myix.split_done_toast',{n}),'good');}},
 });

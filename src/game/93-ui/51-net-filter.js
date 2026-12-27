@@ -10,7 +10,7 @@ function netFilterHtml(){const peer=UI.tab==='peer',tp=UI.netType||'',pl=UI.netP
   const types=peer?[['t1',TYPE_L.t1],['t2',TYPE_L.t2],['cdn',TYPE_L.cdn],['eye',TYPE_L.eye]]:[['t1',TYPE_L.t1],['t2',TYPE_L.t2]];
   const pills=types.map(([k,l])=>btn(l,'netType',{t:k},tp===k?'sm':'ghost sm')).join('')+
     (peer?btn(tr('batch.open_pol'),'netPol',{p:'open'},pl==='open'?'sm':'ghost sm')+btn(tr('batch.sel_pol'),'netPol',{p:'selective'},pl==='selective'?'sm':'ghost sm')+
-      btn('🌐 '+tr('batch.peering_mgr'),'pmOpen',{},'ghost sm')+(hyper()?'':btn('⚡ '+tr('batch.bulk_pni'),'pniAllOpen',{net:null},'ghost sm'))
+      btn('🌐 '+tr('batch.peering_mgr'),'pmOpen',{},'ghost sm')+btn('🏛️ '+tr('myix.tab'),'myIxOpen',{},'ghost sm')+(hyper()?'':btn('⚡ '+tr('batch.bulk_pni'),'pniAllOpen',{net:null},'ghost sm'))
       :btn('📋 '+tr('batch.all_conns'),'connOpen',{},'ghost sm'));
   return `<div class="netf"><input type="search" id="netQ" class="t" value="${esc(UI.netQ||'')}" maxlength="40" autocomplete="off" placeholder="${esc(tr('net_filter.find_a_network'))}" aria-label="${esc(tr('net_filter.find_a_network'))}">
   <div class="btns">${btn(tr('net_filter.connected_only'),'netOnly',{},UI.netOnly?'green sm':'ghost sm',false,'',` aria-pressed="${!!UI.netOnly}"`)}${netFiltered()?btn(tr('net_filter.clear'),'netClear',{},'ghost sm'):''}</div></div><div class="bbar">${pills}</div>`;}

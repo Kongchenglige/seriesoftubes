@@ -703,4 +703,57 @@ test('Utilities: in the NOC tab, the menu and Find, no longer inside the intern\
     assert.deepEqual(errors, [], `${w}px`);
   }
 });
+
+test('My IXs dashboard tab: region view, one-click batch upgrades, egress/site controls, foundable POPs, and phone/zh UI', (t) => {
+  const { ev, dom, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  t.after(() => dom.window.close());
+  const d = dom.window.document;
+  ev("ACT.pickStart({city:'fra'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=5e7;S.lvl=10;S.cnLic={state:'ok'};");
+  // Build POPs across Europe, Asia (including Mainland China), and Americas
+  ev("for(const c of ['beg','bom','pek','mex'])ACT.buildPop({city:c});compute();");
+  // Open unified My IXs tab
+  ev("ACT.myIxOpen({})");
+  assert.equal(ev('UI.dtab'), 'myix');
+  assert.ok(ev("DTABS.includes('myix') && FIND_GO.some(g=>g.id==='d-myix') && DASH_KEYS.i==='myix'"));
+  // Before founding any IX: foundable POPs list shows eligible cities (beg, bom, mex, fra) and excludes Mainland China (pek)
+  const foundIds0 = JSON.parse(ev("JSON.stringify(myIxFoundable('').map(x=>x.c))"));
+  assert.ok(foundIds0.includes('beg') && foundIds0.includes('fra') && foundIds0.includes('mex'), 'eligible POPs listed');
+  assert.equal(foundIds0.includes('pek'), false, 'Mainland China POP excluded from foundable IXes');
+  assert.match(d.getElementById('dashCard').textContent, /自建互联网交换中心统一管理/);
+  // Found greenfield IXes in Belgrade (EU), Mexico City (AM), and a rival IX in Frankfurt (EU)
+  ev("ACT.foundIx({city:'beg'});ACT.foundIx({city:'mex'});ACT.foundIx({city:'fra'});");
+  assert.equal(ev("Object.keys(S.myIx).length"), 3);
+  // Make Belgrade nearly full (hot) and give Belgrade metro diversity (site2)
+  ev("S.myIx.beg.members=NETS.filter(n=>n.type!=='t1').slice(0,11).map(n=>n.id);S.pops.beg.site2=1;compute();renderDash();");
+  // Region filter to Europe keeps Belgrade + Frankfurt rival, excludes Mexico City
+  ev("ACT.myIxReg({v:'EU'})");
+  const euRows = JSON.parse(ev("JSON.stringify(myIxRows().filter(r=>myIxMatch(r,UI.myIxF)).map(r=>r.x).sort())"));
+  assert.deepEqual(euRows, ['beg', 'fra~you']);
+  // One-click upgrade hot/full only upgrades Belgrade (11/12 members), leaves Frankfurt rival at fabric 0
+  ev("ACT.myIxUpAll({mode:'hot'})");
+  assert.equal(ev("S.myIx.beg.fab"), 1, 'Belgrade upgraded from 400G to 1.6T');
+  assert.equal(ev("S.myIx['fra~you'].fab||0"), 0, 'non-hot Frankfurt rival untouched by hot-only upgrade');
+  // One-click metro-diversity split expands Belgrade switch to 2 buildings
+  ev("ACT.myIxBatchSite()");
+  assert.equal(ev("(S.ixSite.beg||'').length"), 2, 'Belgrade IX split across two sites');
+  // Batch egress preference sets all filtered EU IXes to 'high' while leaving Mexico City 'normal'
+  ev("ACT.myIxBatchPref({v:'high'})");
+  assert.equal(ev("S.ixPref.beg==='high' && S.ixPref['fra~you']==='high' && !S.ixPref.mex"), true);
+  // Reset region filter and one-click upgrade ALL upgradeable IXes
+  ev("ACT.myIxReset();ACT.myIxUpAll({mode:'all'})");
+  assert.equal(ev("S.myIx.beg.fab"), 2, 'Belgrade upgraded to 6.4T');
+  assert.equal(ev("S.myIx['fra~you'].fab"), 1, 'Frankfurt rival upgraded to 1.6T');
+  assert.equal(ev("S.myIx.mex.fab"), 1, 'Mexico City upgraded to 1.6T');
+  // Partial upgrade when cash only covers one next upgrade ($200k each for fra~you/mex -> give $210k -> upgrades 1)
+  ev("S.cash=210000;ACT.myIxUpAll({mode:'all'})");
+  assert.equal(ev("S.myIx.beg.fab + S.myIx['fra~you'].fab + S.myIx.mex.fab"), 5, 'partial upgrade upgrades as many as cash allows');
+  // Desktop table + expandable row + Phone card layout render without errors
+  ev("window.innerWidth=1280;UI.dashOpen='mx:beg';UI._dh=null;renderDash()");
+  assert.ok(d.querySelector('#myIxSec table.tbl'), 'desktop renders table');
+  assert.ok(d.querySelector('#myIxSec .rmtr'), 'expanded row renders');
+  ev("window.innerWidth=390;UI._dh=null;renderDash()");
+  assert.equal(d.querySelector('#myIxSec table.tbl'), null, 'phone renders cards instead of table');
+  assert.match(d.getElementById('myIxSec').textContent, /贝尔格莱德|法兰克福/);
+  assert.deepEqual(errors, []);
+});
 })();

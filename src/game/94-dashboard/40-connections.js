@@ -64,7 +64,8 @@ function connSection(){const all=conns(),F=UI.cf||{};
     .sort((a,b)=>(a.v<b.v?-1:a.v>b.v?1:0)*dir||a.o-b.o||cmp(a.c,b.c)||cmp(a.r.name,b.r.name)).map(x=>x.r);
   const tc=rows.reduce((a,r)=>a+r.cap,0),tu=rows.reduce((a,r)=>a+r.use,0),tm=rows.reduce((a,r)=>a+r.mo,0);
   const pRows=rows.filter(r=>r.k==='t'||r.k==='p'||r.k==='ix'),tRows=rows.filter(r=>r.k==='t'),hotGrow=pRows.filter(r=>!r.mine&&r.cap>0&&r.use/r.cap>=0.8);
-  if(pRows.length>1||hotGrow.length)h+=`<div class="bbar">${hotGrow.length?btn('⚡ '+tr('batch.grow_hot_n',{n:hotGrow.length}),'connBatchHot',{},'pink sm'):''}${pRows.length>1?`<span class="blab">${tr('batch.pref_label')}</span>${Object.keys(PREF).map(v=>btn(PREF[v],'connBatchPref',{v},'ghost sm')).join('')}`:''}${tRows.length>1&&Object.keys(S.pops).length>=2?btn(tr('batch.carry_all'),'connBatchCarry',{on:1},'ghost sm')+btn(tr('batch.nearest_all'),'connBatchCarry',{on:0},'ghost sm'):''}</div>`;
+  const myIxN=Object.keys(S.myIx||{}).length;
+  if(pRows.length>1||hotGrow.length||myIxN)h+=`<div class="bbar">${myIxN?btn('🏛️ '+tr('myix.manage_n',{n:myIxN}),'myIxOpen',{},'sm'):''}${hotGrow.length?btn('⚡ '+tr('batch.grow_hot_n',{n:hotGrow.length}),'connBatchHot',{},'pink sm'):''}${pRows.length>1?`<span class="blab">${tr('batch.pref_label')}</span>${Object.keys(PREF).map(v=>btn(PREF[v],'connBatchPref',{v},'ghost sm')).join('')}`:''}${tRows.length>1&&Object.keys(S.pops).length>=2?btn(tr('batch.carry_all'),'connBatchCarry',{on:1},'ghost sm')+btn(tr('batch.nearest_all'),'connBatchCarry',{on:0},'ghost sm'):''}</div>`;
   // A row says what the port is and how full; its buttons (bigger, smaller, cancel) unfold under it, one row at a time:
   // on a phone as a card, on a wide screen as a table row one line high.
   const ck=r=>'c:'+r.k+':'+r.id;
@@ -89,4 +90,4 @@ function netWhereIdx(){const B={t:{},p:{},ix:{},c:{}},add=(k,id,x)=>(B[k][id]||(
 function netWhere(n,where){const ch=(where||netWhereIdx())(n.id);
   if(!ch.length)return '';const MAX=6;
   return `<div class="btns">${ch.slice(0,MAX).map(([l,c,k])=>btn(`${esc(l)} <small>${esc(cityName(c))}</small>`,'goConn',{city:c,k},'ghost sm')).join('')}${ch.length>MAX?btn(tr('dashboard.n_more',{n:ch.length-MAX}),'connFor',{net:n.id},'ghost sm'):''}</div>`;}
-const DTABS=['overview','money','cust','conn','traffic','ddos','links','routers','pops','lease','market'];
+const DTABS=['overview','money','cust','conn','myix','traffic','ddos','links','routers','pops','lease','market'];
