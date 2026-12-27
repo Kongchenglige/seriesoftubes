@@ -12,20 +12,20 @@
    for you), log. */
 const OPTX={
  s:{i:'🔦',n:N_('optx.s_n'),d:N_('optx.s_d'),mo:100000,proj:1,up:1,err:90},
- m:{i:'🔬',n:N_('optx.m_n'),d:N_('optx.m_d'),mo:250000,proj:2,up:3,err:180},
- l:{i:'🛰️',n:N_('optx.l_n'),d:N_('optx.l_d'),mo:580000,proj:12,up:6,err:360},
+ m:{i:'🔬',n:N_('optx.m_n'),d:N_('optx.m_d'),mo:250000,proj:2,up:2,err:180},
+ l:{i:'🛰️',n:N_('optx.l_n'),d:N_('optx.l_d'),mo:580000,proj:4,up:3,err:360},
 };
-const OPTX_LV=4,OPTX_BUD=[1e6,5e6,20e6,100e6,0],OPTX_PAY=[24,36,60],OPTX_PROPS=3,OPTX_LOG=12,OPTX_MISS=['dark','slip','over'];
+const OPTX_LV=4,OPTX_BUD=[1e6,5e6,20e6,100e6,0],OPTX_PAY=[24,36,60],OPTX_NS=[1,2,3,4,6,8,12,16],OPTX_PROPS=3,OPTX_LOG=12,OPTX_MISS=['dark','slip','over'];
 const optxNew=()=>({size:null,hired:0,mode:'ask',bud:5e6,pay:36,yr:0,spent:0,jobs:[],prop:[],log:[]});
 const optxOn=()=>!!(S&&S.optx&&own(OPTX,S.optx.size));
 const optxCanHire=()=>glassLvl()>=OPTX_LV&&rule('clock');
-const optxMo=()=>optxOn()?OPTX[S.optx.size].mo:0;
-const optxUp=()=>optxOn()?OPTX[S.optx.size].up:1;
+const optxN=()=>optxOn()&&OPTX_NS.includes(S.optx.n)?S.optx.n:1;
+const optxMo=()=>optxOn()?OPTX[S.optx.size].mo*optxN():0;
+const optxUp=()=>optxOn()?OPTX[S.optx.size].up*optxN():1;
 const optxR=q=>(hstr(((S&&S.asn)||0)+'|optx|'+q)%100000)/100000;
 // The links the team is still building, and whether it has room for another project.
 const optxJobs=()=>{const T=S.optx;return T?S.links.filter(l=>T.jobs.includes(l.id)&&l.ready>S.day):[];};
-const optxProj=()=>{const b=OPTX[S.optx.size].proj;if(S.optx.size!=='l'||window.__TUBES_TEST__)return b;
-  const n=Object.keys(S.pops).length;return n>=80?Math.min(32,b+Math.floor((n-40)/15)):b;};
+const optxProj=()=>optxOn()?OPTX[S.optx.size].proj*optxN():0;
 const optxBusy=()=>optxJobs().length>=optxProj();
 // "No limit" is 0, as the standing orders' budgets.
 const optxLeft=()=>{const T=S.optx;return T.bud?Math.max(0,T.bud-T.spent):Infinity;};
@@ -144,7 +144,7 @@ function* optxRun(d){if(!optxOn())return;const T=S.optx;opsMonth(d);const y=Math
   if(e.r.length||e.m){T.log.unshift(e);T.log.length=Math.min(T.log.length,OPTX_LOG);}}
 // Saves are untrusted: a known size, values from the lists, jobs that are links, proposals priced again when they are next planned.
 function optxFix(s){const o=s.optx&&typeof s.optx==='object'&&!Array.isArray(s.optx)?s.optx:{},n=optxNew(),ids=new Set(s.links.map(l=>l.id));
-  n.size=typeof o.size==='string'&&own(OPTX,o.size)?o.size:null;n.hired=int(o.hired,0,1e7,0);n.mode=o.mode==='auto'?'auto':'ask';
+  n.size=typeof o.size==='string'&&own(OPTX,o.size)?o.size:null;if(n.size&&OPTX_NS.includes(o.n)&&o.n>1)n.n=o.n;n.hired=int(o.hired,0,1e7,0);n.mode=o.mode==='auto'?'auto':'ask';
   n.bud=OPTX_BUD.includes(o.bud)?o.bud:n.bud;n.pay=OPTX_PAY.includes(o.pay)?o.pay:n.pay;n.yr=int(o.yr,0,1e5,0);n.spent=Math.max(0,num(o.spent,0));
   if(Array.isArray(o.jobs))n.jobs=[...new Set(o.jobs.filter(id=>typeof id==='string'&&ids.has(id)))].slice(0,64);
   if(Array.isArray(o.prop))n.prop=o.prop.filter(p=>p&&isCity(p.a)&&isCity(p.b)&&p.a<p.b).slice(0,OPTX_PROPS).map(p=>({k:p.a+'|'+p.b,a:p.a,b:p.b,sub:!!p.sub,...(p.iru?{iru:true,rg:int(p.rg,0,REGEN_MAX,0)}:{}),km:int(p.km,0,1e5,0),cost:int(p.cost,0,1e12,0),days:int(p.days,0,1e4,0),mo:int(p.mo,0,1e10,0),pb:int(p.pb,0,1e4,0)}));

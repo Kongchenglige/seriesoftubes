@@ -551,7 +551,7 @@ const OPS_RUN={
  // The optics orders add up what is sold on each fiber once per run (fiberUse(), #533), not once per fiber: optics never
  // change what is sold, and ACT.setChCount() still checks for itself.
  *optics(X){const at=opsP('optics','at')/100,big=opsP('optics','pick')==='big',fresh=opsP('optics','fresh'),gpd=(o,l)=>optG(o,l)/optCost(o),fu=fiberUse();
-   const qh=qlHotSet(),wantDecom=!!S.ops.on.decom,wLoad=new Map(),wMax=new Map(),maxStep=OPS_WHO==='optx'?24:8;
+   const qh=qlHotSet(),wantDecom=!!S.ops.on.decom,wLoad=new Map(),wMax=new Map(),maxStep=OPS_WHO==='optx'?Math.min(64,8*Math.max(1,optxN())):8;
    if(wantDecom)for(const l of S.links)if(l.kind==='wave'&&!l.standby&&!l.premium&&!linkDown(l)){
      const k=edgeKey(l);wLoad.set(k,(wLoad.get(k)||0)+((R.load&&R.load[l.id])||0));wMax.set(k,Math.max(wMax.get(k)||0,capOf(l)));}
    for(const l of S.links){if(l.kind!=='df'||l.ready>S.day||l.eqDown>S.day||l.standby||l.cut>S.day||(!fresh&&!(l.ch||[]).length))continue;
