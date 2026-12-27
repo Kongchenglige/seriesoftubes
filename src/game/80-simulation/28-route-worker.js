@@ -41,6 +41,16 @@ function rwDay(){rwGo(dayRun());}
 // between the steps of a big network's day. The day is still in flight meanwhile: no next day starts, nothing saves.
 // v: what the step it resumes asked for (a sales trial's or the intern's fiber test's answer, dayAnswer()).
 // fin: what ends it instead of rwDayDone() (a routing that is not a day, rwRouteOff()).
+// Slim S for route-worker postMessage: strip thousands of non-routed fiber contracts into compact pre-summed maps.
+function rwSlimS(){if(!S.biz||S.biz.length<=500)return S;
+  const biz=[],mw={},life=modeOn('lifeline'),ids=linkIds();let fibRev=0,fibMap=life?new Map():null;
+  const mwMap=new Map();for(const b of S.biz)if(b.type==='mwave'&&b.link)mwMap.set(b.link,(mwMap.get(b.link)||0)+(b.slots||0)*(b.g||100));
+  if(S.fed)fedWaveSold(mwMap);for(const [k,v] of mwMap)mw[k]=v;
+  for(const b of S.biz){if(!BIZ_T[b.type]||!BIZ_T[b.type].fiber||b.lp!==undefined||capPend(b)){biz.push(b);continue;}
+    if(!fiberOk(b,ids))continue;const v=b.bw*b.rate;
+    if(life){const k=b.city+'|'+(b.city2||'');const r=fibMap.get(k);if(r)r[2]+=v;else fibMap.set(k,[b.city,b.city2||'',v]);}
+    else fibRev+=v;}
+  return {...S,biz,_mw:mw,_fibRev:fibRev,_fibRows:fibMap?[...fibMap.values()]:null};}
 function rwGo(g,v,fin){const t0=performance.now();for(;;){let s;try{s=dayStep(g,v);}catch(e){tickErr(e);s={done:true};}v=undefined;
   if(s.done){rwEnd(fin);return;}
   if(s.value===DAY_REST){if(RW.sync||performance.now()-t0<RW.budget)continue;rwRest(g,undefined,fin);return;}
@@ -52,7 +62,7 @@ function rwGo(g,v,fin){const t0=performance.now();for(;;){let s;try{s=dayStep(g,
   // The worker also needs what compute() reads from yesterday's R: link loads, and the scenic circuits' paths.
   // While R is the worker's own last answer (RW.wR), it keeps its R.efg rather than getting it back (efg 0, rwServe()).
   const mine=R===RW.wR;
-  try{w.postMessage({seq,S,load:R.load,l2route:R.l2route,efFull:!!(UI.sel&&UI.sel.type==='link')||pzOn()||!!window.__TUBES_TEST__,efg:mine?0:rwEfgOut(R.efg),wseq:mine?RW.wseq:0,...(tr?{trial:tr.metro?{metro:tr.metro,f0:tr.f0}:tr.dark?{dark:tr.dark,s0:tr.s0,L0:tr.L0}:{b:tr.trial,hx:tr.hx}}:{})});}
+  try{w.postMessage({seq,S:tr?S:rwSlimS(),load:R.load,l2route:R.l2route,efFull:!!(UI.sel&&UI.sel.type==='link')||pzOn()||!!window.__TUBES_TEST__,efg:mine?0:rwEfgOut(R.efg),wseq:mine?RW.wseq:0,...(tr?{trial:tr.metro?{metro:tr.metro,f0:tr.f0}:tr.dark?{dark:tr.dark,s0:tr.s0,L0:tr.L0}:{b:tr.trial,hx:tr.hx}}:{})});}
   catch(e){console.error('[tubes] route worker post',e);rwKill();try{here();}catch(e){tickErr(e);rwEnd(fin);return;}continue;}
   const t1=performance.now();RW.stat.post+=t1-t;RW.job={seq,g,gen:RW.gen,t:t1,state:S,tr,fin};RW.gap++;return;}}
 /* Where a resting day goes on. A frame drawn moments ago leaves time before the next one: the day goes on in a task of
@@ -60,7 +70,7 @@ function rwGo(g,v,fin){const t0=performance.now();for(;;){let s;try{s=dayStep(g,
    frame. (Waiting for a frame every time made a day of many short steps take many frames: a slow phone fell behind.) */
 const RW_CH=typeof MessageChannel==='function'&&!RW_IN?new MessageChannel():null,RW_TQ=[];
 if(RW_CH)RW_CH.port1.onmessage=()=>{const f=RW_TQ.shift();if(f)f();};
-function rwLater(f){if(RW_CH&&performance.now()-(RW.lf||-1e9)<(RW.fms||16)*0.75){RW_TQ.push(f);RW_CH.port2.postMessage(0);}
+function rwLater(f){if(RW_CH&&performance.now()-(RW.lf||-1e9)<(UI.speed>=16?120:(RW.fms||16)*0.75)){RW_TQ.push(f);RW_CH.port2.postMessage(0);}
   else requestAnimationFrame(()=>setTimeout(f,0));}
 // The day rests: it goes on after the next frame, still in flight meanwhile (no next day, no save).
 function rwRest(g,v,fin){const j=RW.job={rest:true,g,v,state:S,fin};RW.gap++;RW.later(()=>{if(RW.job!==j)return;RW.job=null;if(j.state!==S){rwEnd(fin);return;}rwGo(g,v,fin);});}
@@ -87,12 +97,12 @@ function rwDone(m,t0){const j=RW.job;if(!j||m.seq!==j.seq)return;RW.job=null;con
   if(j.tr){if(m.err)console.error('[tubes] route worker',m.err);if(j.tr.metro&&!m.err&&RW.gen===j.gen)QL_LAST_BN=m.bn||null;v=m.err||RW.gen!==j.gen?dayAgain(j.tr):j.tr.metro?m.ok:j.tr.dark?!!m.ok:m.ok?j.tr.trial:null;}
   else if(m.err){console.error('[tubes] route worker',m.err);compute();}
   // The worker's hotMap was worked out from this R and the game as it was sent, which nothing changed since (same gen).
-  else if(RW.gen===j.gen){R=RW.wR=rwUnpack(m.R,m.ef);RW.wseq=m.seq;UI.hotMap=m.hot||hotByCity();}
+  else if(RW.gen===j.gen){R=RW.wR=rwUnpack(m.R,m.ef);RW.wseq=m.seq;UI.hotMap=m.hot||hotByCity();if(typeof turboMark==='function')turboMark();}
   const t1=performance.now(),st=RW.stat;st.n++;st.apply+=t1-t;st.wait+=t-j.t;st.work+=m.ms||0;
   // Reading a big answer takes a few ms already: the day goes on after the next frame then, not in the same task.
-  if(t0!==undefined&&t1-t0>RW.budget/2)rwRest(j.g,v,j.fin);else rwGo(j.g,v,j.fin);}
+  if(t0!==undefined&&t1-t0>(UI.speed>=16?RW.budget:RW.budget/2))rwRest(j.g,v,j.fin);else rwGo(j.g,v,j.fin);}
 function rwDayDone(){const now=performance.now();paceEnd(now);
-  if(UI.speed<16||now-(UI.hudAt||0)>=100){UI.hudAt=now;UI.ticking=true;renderHUD();UI.ticking=false;}
+  if(UI.speed<16||now-(UI.hudAt||0)>=250){UI.hudAt=now;UI.ticking=true;renderHUD();UI.ticking=false;}
   UI.panelsDue=true;if(UI.saveDue){UI.saveDue=false;save();}rwOffDue();
   if(UI.speed>=16&&!RW.job&&acc>=DAY_MS&&S&&!S.lost&&!modalStops()&&!pzOn()&&!wrHold()){
     RW.later(()=>{if(RW.job||UI.speed<16||acc<DAY_MS||!S||S.lost||modalStops()||pzOn()||wrHold())return;

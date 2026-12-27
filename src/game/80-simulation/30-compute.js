@@ -288,6 +288,7 @@ function compute(efFull=false){RW.gen++;fedNetsSync();
   // R.fl: from this call's own columns, made into objects only when something asks.
   flDefine(R2,{NF,FREM,FCI,FNJ,FCA,FBZ,FGT,FGI,FGP,FGH,FTI,FII,E,CNB,NCN});
   R=R2;UI.hotMap=hotByCity();
+  if(!RW_IN&&typeof turboMark==='function')turboMark();
 }
 // The kinds of revenue R.rev can hold, in the order they are added up.
 const REV_KEYS=['eyeballs','business','ix','pf','grant','gov','orbit','fed'];
@@ -312,6 +313,8 @@ function computeMoney(R2,PX=null){
   V.eyeballs=0;V.business=0;V.ix=0;
   C.wholesale=0;C.levy=0;const lev=scnRule('levy'),ac=realEco();if(ac)C.access=0;for(const c in S.pops){const sf=sfOf(R2,c)*(R2.bbF[c]??1)*rvBbSf(c),v=R2.cityEye[c]*sf*EYE_RATE*arpuOf(c)*rvBbArpu(c);V.eyeballs+=v;if(CITY[c].au){if(lev)C.levy+=v*AU_LEVY;else C.wholesale+=v*(ac?accessCut(c):AU_WHOLESALE);}else if(ac)C.access+=v*accessCut(c);}
   const ids=linkIds();for(const b of S.biz){if(capPend(b)||BIZ_T[b.type].orbit)continue;const sf=BIZ_T[b.type].fiber?(fiberOk(b,ids)&&!cutOff(R2,b)?1:0):BIZ_T[b.type].l2?clamp((R2.l2[b.id]||0)/b.bw,0,1):BIZ_T[b.type].cloud?hsTenQ(R2,b):sfBiz(R2,b.city)*(R2.tgtF[b.id]??1)*(b.cap||1);V.business+=b.bw*b.rate*Math.min(1,sf/0.95)+(b.pt?txPortMo(b):0);}
+  if(S._fibRev)V.business+=S._fibRev;
+  if(S._fibRows)for(const [c1,c2,v] of S._fibRows)if(!cutOff(R2,{city:c1,city2:c2}))V.business+=v;
   if(txOn())V.ix=myIxIncome();else for(const c in S.myIx)V.ix+=myIxClassicRev(c);
   // Wholesale: fees your PNIs earn, and a PearingDB listing (49-paid-peering.js).
   V.pf=txPfMo();C.pdb=txPdbMo();
