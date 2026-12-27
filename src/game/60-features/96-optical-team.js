@@ -34,34 +34,53 @@ const optxUps=km=>{const n=subNeed(km);return n?{terminal:n.includes('terminal')
    there at today's prices after the broker's cut, plus the leased waves on that route it would replace, less its own
    upkeep. null where the team cannot build it. */
 function optxQuote(a,b){if(noTalk(a,b))return null;const sub=isSub(a,b),k=a<b?a+'|'+b:b+'|'+a;
-  let cost,days,km,up0,u=null;
-  if(sub){if(ownCabWhy(a,b))return null;u=optxUps(seaQuote(a,b,'standard').km);if(!u)return null;const q=seaQuote(a,b,'standard',u);cost=q.cost;days=q.days;km=q.km;up0=Math.round(km*OWNCAB_OM);}
-  else{km=landKm(a,b);if(km>1500||!dfAllowed(a,b)||glassLvl()<2)return null;const sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
-    cost=digCost(km)+sysCost(sys)+ampCount(km)*ampUp(true);days=dfBuildDays(km);up0=Math.round(km*0.15);}
-  // Only what the cable can carry: managed waves no optic lights this far are never sold there (#424).
-  const r=cmRoute(a,b),sell=cmBuildVal(r,cmBuildG(km,sub,u))*mkt()*cmCut();
   const lease=S.links.filter(l=>l.kind==='wave'&&!l.fwv&&edgeKey(l)===k).reduce((s,l)=>s+(l.mo||0),0);
-  const mo=Math.round(sell+lease-up0);if(!(mo>0))return null;
-  return {k,a,b,sub,km:Math.round(km),cost:Math.round(cost),days,mo,pb:Math.ceil(cost/mo)};}
+  let ownQ=null;
+  if(sub){if(!ownCabWhy(a,b)){const u=optxUps(seaQuote(a,b,'standard').km);if(u){const q=seaQuote(a,b,'standard',u),km=q.km,cost=q.cost,days=q.days,up0=Math.round(km*OWNCAB_OM);
+    const r=cmRoute(a,b),sell=cmBuildVal(r,cmBuildG(km,true,u))*mkt()*cmCut(),mo=Math.round(sell+lease-up0);
+    if(mo>0)ownQ={k,a,b,sub:true,km:Math.round(km),cost:Math.round(cost),days,mo,pb:Math.ceil(cost/mo)};}}}
+  else{const km=landKm(a,b),sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
+    if(km<=1500&&dfAllowed(a,b)&&glassLvl()>=2&&sysSpanOk(sys,km)&&!glassNoWhy(km,false,true)){
+      const cost=digCost(km)+sysCost(sys)+ampCount(km)*ampUp(true)*sysHx(sys),days=dfBuildDays(km),up0=Math.round(km*0.15);
+      const r=cmRoute(a,b),sell=cmBuildVal(r,cmBuildG(km,false,null))*mkt()*cmCut(),mo=Math.round(sell+lease-up0);
+      if(mo>0)ownQ={k,a,b,sub:false,km:Math.round(km),cost:Math.round(cost),days,mo,pb:Math.ceil(cost/mo)};}}
+  const payLim=S.optx?S.optx.pay:Infinity;
+  if(ownQ&&ownQ.pb<=payLim)return ownQ;
+  if(lease>0&&!modeOn('autarky')&&dfAllowed(a,b)&&glassLvl()>=2&&S.pops[a]&&S.pops[b]&&RG[S.pops[a].rgen||0].cls>=1&&RG[S.pops[b].rgen||0].cls>=1){
+    const sc=sub?subDfCable(a,b):null,km=sc?sc.km:landKm(a,b),sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
+    if(sysSpanOk(sys,km)&&!glassNoWhy(km,!!sc,false)){
+      let rg=0;const probe={a,b,kind:'df',own:false,sys,ch:[],km,sub:!!sc,ready:0,cut:0,day:S.day,regen:0};
+      while(!Object.keys(OPT).some(o=>!chWhy(probe,o))&&!sc&&rg<REGEN_MAX){rg++;probe.regen=rg;}
+      if(Object.keys(OPT).some(o=>!chWhy(probe,o))){
+        const cost=sysCost(sys)+ampCount(km)*ampUp(false)*sysHx(sys)+rg*REGEN_COST,up0=dfLeaseAB(a,b,km)+ampCount(km)*AMP_MO+rg*REGEN_MO,mo=Math.round(lease-up0);
+        if(mo>0)return {k,a,b,sub:!!sc,iru:true,rg,km:Math.round(km),cost:Math.round(cost),days:leadDays(IRU_DAYS),mo,pb:Math.ceil(cost/mo)};}}}
+  return ownQ;}
 /* The week's plan: every pair of your POPs without dark fiber between them yet, the most wanted first (a quick look at
-   the Bazaar's demand and your leased waves), the best dozen priced, the ones that pay back within your limit kept,
-   quickest payback first. */
+   the Bazaar's demand and your leased waves), skipping unbuildable pairs (e.g. China) before slicing, the ones that
+   pay back within your limit kept, quickest payback first. */
 function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),lease=new Map(),d=S.day,c=[];
   for(const l of S.links)if(l.kind==='wave'&&!l.fwv){const k=edgeKey(l);lease.set(k,(lease.get(k)||0)+(l.mo||0));}
-  for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],k=a+'|'+b;if(have.has(k))continue;
-    if(!isSub(a,b)&&landKm(a,b)>1500)continue;const r=cmRoute(a,b);c.push({a,b,v:CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+(lease.get(k)||0)});}
+  for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],k=a+'|'+b;if(have.has(k)||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
+    const sub=isSub(a,b),ls=lease.get(k)||0;
+    if(!sub){if(glassLvl()<2||!dfAllowed(a,b)||(landKm(a,b)>1500&&!(ls>0&&!modeOn('autarky'))))continue;}
+    else{const canCab=cabOpen()&&seaCab(a,b)&&landing(a)&&landing(b)&&!geoGateCc(a,b)&&!geoOwnCabWhy(a,b);
+      const canIru=ls>0&&!modeOn('autarky')&&glassLvl()>=2&&dfAllowed(a,b);
+      if(!canCab&&!canIru)continue;}
+    const r=cmRoute(a,b);c.push({a,b,v:CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+ls});}
   c.sort((x,y)=>y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
   // A sea route nobody has surveyed yet takes a while to chart: in a browser that runs beside the game (the route comes
   // back "surveying" and is priced next week); without one it blocks, so only one new survey a week there.
   let fresh=typeof Worker==='undefined'||SEA_SURVEY.failed?1:4;const out=[];
-  for(const x of c.slice(0,12)){if(isSub(x.a,x.b)&&seaCab(x.a,x.b)&&landing(x.a)&&landing(x.b)){seaSync();if(!SEA_NAV.routes.has(seaKey(x.a,x.b))&&!SEA_SURVEY.pending.has(seaKey(x.a,x.b))){if(fresh<=0)continue;fresh--;}}
+  for(const x of c.slice(0,24)){if(isSub(x.a,x.b)&&seaCab(x.a,x.b)&&landing(x.a)&&landing(x.b)){seaSync();if(!SEA_NAV.routes.has(seaKey(x.a,x.b))&&!SEA_SURVEY.pending.has(seaKey(x.a,x.b))){if(fresh<=0)continue;fresh--;}}
     const q=optxQuote(x.a,x.b);if(q&&q.pb<=T.pay)out.push(q);}
   return out.sort((x,y)=>x.pb-y.pb||y.mo-x.mo);}
 // The build itself: the player's own order (orderDf / orderCable), muted, so it costs what the click costs. true if laid.
 function optxBuild(q){const n0=S.links.length,c0=S.cash;
   opsQuiet(()=>{const ui={p:UI.pending,m:UI.lmode,s:UI.dfSrc,y:UI.dfSys,d:UI.seaDesign,t:UI.seaterminal,e:UI.seaengineering,r:UI.dfStr,h:UI.dfHc};UI.dfStr=UI.dfHc=false;
     try{UI.pending={a:q.a,b:q.b};UI.lmode='df';
-      if(q.sub){const u=optxUps(seaQuote(q.a,q.b,'standard').km);if(!u)return;UI.dfSrc='cable';UI.seaDesign='standard';UI.seaterminal=u.terminal;UI.seaengineering=u.engineering;ACT.orderCable();}
+      if(q.iru){UI.dfSrc='lease';UI.dfSys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';ACT.orderDf();
+        if(q.rg>0&&S.links.length>n0){const lid=S.links.at(-1).id;for(let i=0;i<q.rg;i++)ACT.regen({id:lid,d:1});}}
+      else if(q.sub){const u=optxUps(seaQuote(q.a,q.b,'standard').km);if(!u)return;UI.dfSrc='cable';UI.seaDesign='standard';UI.seaterminal=u.terminal;UI.seaengineering=u.engineering;ACT.orderCable();}
       else{UI.dfSrc='build';UI.dfSys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';ACT.orderDf();}}
     finally{UI.pending=ui.p;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;UI.dfStr=ui.r;UI.dfHc=ui.h;}});
   if(S.links.length<=n0)return false;const l=S.links.at(-1),T=S.optx;T.jobs.push(l.id);T.spent+=Math.max(0,c0-S.cash);T.prop=T.prop.filter(p=>p.k!==q.k);return true;}
@@ -75,7 +94,7 @@ function optxOops(d){const T=S.optx,P=OPTX[T.size];if(optxR(d+'|e')>=1/P.err)ret
   if(k==='dark'){const l=pickL(lit);l.eqDown=S.day+1;return {k,w:l.a+'|'+l.b};}
   const l=pickL(jobs);
   if(k==='slip'){const n=7+Math.floor(optxR(d+'|n')*22);if(l.sub)setCableReady(l,l.ready+n);else l.ready+=n;return {k,w:l.a+'|'+l.b,n};}
-  const c=Math.round((l.sub?(l.paid||ownCabCost(l.km)):digCost(l.km))*(0.05+0.1*optxR(d+'|o')));S.cash-=c;T.spent+=c;return {k,w:l.a+'|'+l.b,c};}
+  const c=Math.round((!l.own?(l.mo||0)*2:l.sub?(l.paid||ownCabCost(l.km)):digCost(l.km))*(0.05+0.1*optxR(d+'|o')));S.cash-=c;T.spent+=c;return {k,w:l.a+'|'+l.b,c};}
 const optxMissLine=m=>tr({dark:N_('optx.m_dark'),slip:N_('optx.m_slip'),over:N_('optx.m_over')}[m.k],{where:opsWhere(m.w,m.k),n:m.n||0,cost:fmt$(m.c||0)});
 const optxLine=e=>{const parts=e.r.map(([k,n,w])=>trn(OPS_SAY[k],n,{where:w.map(x=>opsWhere(x,k)).join(', ')}));
   return (parts.length?tr('optx.l_line',{list:parts.join(', ')}):e.m?'':tr('optx.l_quiet'))+(e.m?(parts.length?' ':'')+optxMissLine(e.m):'')+opsPaid(e);};
@@ -97,7 +116,7 @@ function optxFix(s){const o=s.optx&&typeof s.optx==='object'&&!Array.isArray(s.o
   n.size=typeof o.size==='string'&&own(OPTX,o.size)?o.size:null;n.hired=int(o.hired,0,1e7,0);n.mode=o.mode==='auto'?'auto':'ask';
   n.bud=OPTX_BUD.includes(o.bud)?o.bud:n.bud;n.pay=OPTX_PAY.includes(o.pay)?o.pay:n.pay;n.yr=int(o.yr,0,1e5,0);n.spent=Math.max(0,num(o.spent,0));
   if(Array.isArray(o.jobs))n.jobs=[...new Set(o.jobs.filter(id=>typeof id==='string'&&ids.has(id)))].slice(0,32);
-  if(Array.isArray(o.prop))n.prop=o.prop.filter(p=>p&&isCity(p.a)&&isCity(p.b)&&p.a<p.b).slice(0,OPTX_PROPS).map(p=>({k:p.a+'|'+p.b,a:p.a,b:p.b,sub:!!p.sub,km:int(p.km,0,1e5,0),cost:int(p.cost,0,1e12,0),days:int(p.days,0,1e4,0),mo:int(p.mo,0,1e10,0),pb:int(p.pb,0,1e4,0)}));
+  if(Array.isArray(o.prop))n.prop=o.prop.filter(p=>p&&isCity(p.a)&&isCity(p.b)&&p.a<p.b).slice(0,OPTX_PROPS).map(p=>({k:p.a+'|'+p.b,a:p.a,b:p.b,sub:!!p.sub,...(p.iru?{iru:true,rg:int(p.rg,0,REGEN_MAX,0)}:{}),km:int(p.km,0,1e5,0),cost:int(p.cost,0,1e12,0),days:int(p.days,0,1e4,0),mo:int(p.mo,0,1e10,0),pb:int(p.pb,0,1e4,0)}));
   const okW=w=>typeof w==='string'&&w.length<=48&&/^[a-z0-9~|]+( [+\w.×→⇧]+)?$/i.test(w)&&w.split(' ')[0].split('|').every(x=>isIx(x)||own(OPSK,x)||isNet(x));
   if(Array.isArray(o.log))n.log=o.log.filter(e=>e&&typeof e==='object').map(e=>{const r=(Array.isArray(e.r)?e.r:[]).filter(x=>Array.isArray(x)&&own(OPS_SAY,x[0])&&Array.isArray(x[2])).map(x=>[x[0],int(x[1],1,1e6,1),x[2].filter(okW).slice(0,3)]).slice(0,16);
     const m=e.m&&OPTX_MISS.includes(e.m.k)&&okW(e.m.w)?{k:e.m.k,w:e.m.w,...(e.m.n?{n:int(e.m.n,0,365,0)}:{}),...(e.m.c?{c:int(e.m.c,0,1e12,0)}:{})}:null;
