@@ -76,8 +76,10 @@ function traceroute(src,to,mode){mode=TR_MODES.includes(mode)?mode:'normal';cons
   const direct=e.k==='t'&&rk(e)<3?' '+(dtier(e)===1?tr('traceroute.the_carrier_s_own_port_beats_other',{net:netName(N)}):tr('traceroute.net_buys_transit_from_carrier_so_that',{net:netName(N),carrier:netName(e.tnet)})):'';
   let asPath=[S.asn];
   if(e.k==='t'){const T=NET[e.tnet];asPath.push(T.asn);hop(`be-${S.asn}.${e.city}.${slug(T.name)}.net`,`203.0.113.${hstr(e.city)%250}`,0.4,tr('traceroute.hand_off_to_net',{net:netName(T)}));
-    if(T.id!==N.id){const NP0=trPops(N),NP1=(NP0&&NP0.length?NP0:[e.city]).filter(c=>N.cn||!cnCity(e.city)||!cnCity(c)),
-        meet=T.pops?NP1.filter(c=>T.pops.includes(c)):[],cand=meet.length?meet:NP1.length?NP1:(NP0&&NP0.length?NP0:[e.city]),
+    if(T.id!==N.id){const NP0=trPops(N),NP1=(NP0&&NP0.length?NP0:[e.city]).filter(c=>(!isNoTransit(c)||c===e.city||N.cc==='KP')&&(N.cn||!cnCity(e.city)||!cnCity(c))),
+        tArm={ctc:'ctg',cun:'cug',cmb:'cmi'}[T.id],tPops=tArm&&NET[tArm]?(T.pops||[]).concat(NET[tArm].pops||[]):T.pops,
+        meet=tPops?NP1.filter(c=>tPops.includes(c)):[],big=!meet.length&&cnCity(e.city)&&!N.cn?NP1.filter(c=>BIGC.includes(c)):[],
+        cand=meet.length?meet:big.length?big:NP1.length?NP1:(NP0&&NP0.length?NP0:[e.city]),
         far=cand.reduce((a,c)=>kmBetween(e.city,c)<kmBetween(e.city,a)?c:a,cand[0]);
       const sub=CITY[far]?isSub(e.city,far):false,cabs=CITY[far]?cablesFor(e.city,far):[],
         hopMs=CITY[far]&&far!==e.city?(cabs.length?Math.min(...cabs.map(c=>linkLat({kind:'wave',a:e.city,b:far,km:c.km,sub:true,cable:c.cid}))):linkLat({kind:'wave',a:e.city,b:far,km:sub?Math.round(kmBetween(e.city,far)*1.25):landKm(e.city,far),sub})):0;

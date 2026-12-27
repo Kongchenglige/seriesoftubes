@@ -11,7 +11,7 @@ const CN_SELLERS=['ctc','cun','cmb','cnt','cer','ctg','cn2','cug','cui','cmi','c
 const CN_IGW_GROUP={ctc:'ctc',ctg:'ctc',cn2:'ctc',cun:'cun',cug:'cun',cui:'cun',cmb:'cmb',cmi:'cmb',cm2:'cmb'};
 const sellsAt=(n,c)=>!!n.price&&(n.pops.includes(c)||!!n.premOnly&&n.premOnly.includes(c))&&(!n.sellCnOnly||!!CITY[c].cn)&&(!CITY[c].au||AU_SELLERS.includes(n.id))&&(!CITY[c].cn||CN_SELLERS.includes(n.id))&&!noTransitIn(c);
 // Mainland China POPs cannot deploy foreign streaming/CDN caches, and domestic Chinese CDN boxes are deployed inside Mainland China.
-const cacheOkAt=(n,c)=>!!(n&&n.cache)&&(cnCity(c)?!!n.cn:!n.cn);
+const cacheOkAt=(n,c)=>!!(n&&n.cache)&&CITY[c].cc!=='KP'&&(cnCity(c)?!!n.cn:!n.cn);
 // A scenario city where nobody sells transit (Anchors Away: Tallinn's internet is across the water).
 const noTransitIn=c=>{const x=S&&S.scn&&S.scn.rules&&S.scn.rules.noTransitIn;return Array.isArray(x)&&x.includes(c);};
 // Each premium backbone is sold at its licensed mainland gateways and selected offshore hubs.

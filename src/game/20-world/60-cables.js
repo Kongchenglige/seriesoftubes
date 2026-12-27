@@ -260,7 +260,7 @@ function cablePair(cid,a,b){const c=CABLE_PAIRS.find(x=>x.cid===cid&&((x.a===a&&
     const ext={...p,a:o,b:from,pts:[...p.pts,...tail.map(([x,y])=>(ref=x+W*Math.round((ref-x)/W),[ref,y]))],ll:[...p.ll,...via,[F.lon,F.lat]],km:p.km+Math.round(kmBetween(to,from))};
     return a===o?ext:{...ext,a:from,b:o,pts:ext.pts.slice().reverse(),ll:ext.ll.slice().reverse(),...ext.segs&&{segs:ext.segs.slice().reverse()}};}
   return null;}
-const ALLC=CITIES.filter(c=>!c.cn&&!c.ru&&!c.ixOnly).map(c=>c.id);
+const ALLC=CITIES.filter(c=>!c.cn&&!c.ru&&c.cc!=='KP'&&!c.ixOnly).map(c=>c.id);
 /* Compact cities mode: show key IX hubs, national/provincial capitals, and large metros while hiding minor towns (e.g. Cheyenne). */
 const COMPACT_SUBNAT=new Set(['US','CA','BR','ID','RU','AU','IN','JP','TW','CN']);
 const COMPACT_KEEP=new Set(['sea','sjc','lax','sfo','dal','chi','ash','was','nyc','mia','atn','den','phx','bos','hou','phl','slc','kcy','hnl','anc','hkg','mfm','tpe','sin','tok','icn','fra','ams','lon','par','mrs','zrh','syd','akl','sao','jnb','cpt','lag','nbo','cai','dxb','auh','doh','ruh','jed','ist','mos','kyv','bom','del','blr','hyd','maa','kul','bkk','jkt','mnl','sgn','han','khi','dac','mex','qro','mty','gdl','tor','mtl','van','cal','ott','bue','scl','bog','lim','pan','sjo','mvd','asu','uio','ccs','sju','rek','dub','osl','cph','hel','sto','ber','muc','ham','dus','bru','vie','prg','waw','bud','buh','mad','bcn','mil','rom','lis','ath','sof','beg','man','edi','lys','osa','fuk','ngo','mel','bne','per','cbr','wlg','gum','jib','add','cas','tun','alg','dkr','abj','acc','dar','mba','lun','hre','vvo','led','ovb','svx']);

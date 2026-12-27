@@ -817,6 +817,14 @@ test('Pyongyang (fnj) is a strict stub: zero third-party IP/L2/TE/traceroute/div
   ev("selectCity('fnj');");
   const txt = dom.window.document.getElementById('panel').textContent;
   assert.match(txt, /仅限末梢（禁止中转）/);
+  // Pyongyang has zero foreign CDN POPs (no Google/Netflix/Akamai) and allows zero embedded caches
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(NETS.filter(n=>(n.pops||[]).includes('fnj')).map(n=>n.id))")), ['stj']);
+  assert.equal(ev("NETS.some(n=>cacheOkAt(n,'fnj'))"), false, 'no CDN cache can be deployed in Pyongyang');
+  // Zhengzhou via China Mobile transit to Google hands off at an international peering hub (e.g. Hong Kong), never Pyongyang
+  ev("ACT.buildPop({city:'cgo'});ACT.buyTransit({city:'cgo',net:'cmb',tier:1});compute();");
+  const trG = ev("traceroute('cgo',{net:'ggl'},'normal').text");
+  assert.doesNotMatch(trG, /\.fnj\.|平壤/, 'China Mobile never hands off Google traffic in Pyongyang');
+  assert.match(trG, /\.(icn|hkg|tok|sin)\./, 'China Mobile hands off Zhengzhou Google traffic via a real CMI overseas hub');
   assert.deepEqual(errors, []);
 });
 
