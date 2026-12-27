@@ -850,10 +850,12 @@ const OPS_RUN={
  // job changed the network and anything could go (opsDecomWaits()).
  *decom(X){const keep=opsP('decom','keep');
    const bz=S.biz.filter(b=>(b.reqs||[]).some(k=>k==='diverse'||k==='sharks'||k==='lat')&&b.city2);
+   const latKeep=qlKind()==='lat'?new Set(qlRoutes().flatMap(r=>{const p=[r.a,...qlVia(r.a,r.b),r.b],o=[];for(let i=0;i<p.length-1;i++)o.push(p[i]<p[i+1]?p[i]+'|'+p[i+1]:p[i+1]+'|'+p[i]);return o;})):null;
    let was=null;
    for(const ls of opsPairs().values()){if(ls.length<2)continue;const live=ls.filter(l=>!linkDown(l)),big=live.reduce((a,l)=>!a||capOf(l)>capOf(a)?l:a,null);if(!big)continue;
      let cap=live.reduce((a,l)=>a+capOf(l),0);const load=ls.reduce((a,l)=>a+((R.load&&R.load[l.id])||0),0);
-     const small=live.filter(l=>l!==big&&l.kind==='wave'&&!l.standby&&!l.premium&&capOf(l)<capOf(big)&&!etfL(l)&&!S.biz.some(b=>b.link===l.id)).sort((a,b)=>capOf(b)-capOf(a));
+     const kPair=edgeKey(big),bigLat=latKeep&&latKeep.has(kPair)?linkLat(big):-Infinity;
+     const small=live.filter(l=>l!==big&&l.kind==='wave'&&!l.standby&&!l.premium&&capOf(l)<capOf(big)&&!etfL(l)&&!(latKeep&&latKeep.has(kPair)&&linkLat(l)<bigLat-1e-6)&&!S.biz.some(b=>b.link===l.id)).sort((a,b)=>capOf(b)-capOf(a));
      // The spare is there for when the big link's trench is cut, so it has to live in another trench.
      if(keep&&small.length){const bu=srlgsOf(big),i=small.findIndex(l=>!srlgsOf(l).some(r=>bu.includes(r)));small.splice(Math.max(0,i),1);}
      for(const l of small.reverse()){if(cap-capOf(l)<load*1.25)break;
