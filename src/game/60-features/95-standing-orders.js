@@ -788,29 +788,74 @@ const OPS_RUN={
  // and oversized edge ports (port efficiency) through real ACT.* actions, real ETFs, and the order's budget.
  *lean(X){if(!qxOn()&&(S.lvl||1)<17)return;
    const doTidy=opsP('lean','tidy'),doWatts=opsP('lean','watts'),doPort=opsP('lean','port');
-   // 1. Tidy links: wake standby links on hot pairs (>82%), park redundant idle links (<5%) as standby.
+   // 1. Tidy links: wake standby links on hot pairs (>82%), right-size over-lit idle DFs (returning excess optics to spares),
+   // and park genuinely redundant idle links (<5%) as standby without ever re-overloading a hot corridor.
    if(doTidy){
-     const byE=new Map(),deg=new Map();
-     for(const l of S.links){if(linkDown(l)||capOf(l)<=0)continue;const k=edgeKey(l);(byE.get(k)||byE.set(k,[]).get(k)).push(l);
-       if(!l.standby){deg.set(l.a,(deg.get(l.a)||0)+1);deg.set(l.b,(deg.get(l.b)||0)+1);}}
-     let woke=0;
-     for(const [k,ls] of byE){const act=ls.filter(l=>!l.standby),sb=ls.filter(l=>l.standby);if(!sb.length)continue;
-       const hot=!act.length||act.some(l=>((R.load&&R.load[l.id])||0)>=capOf(l)*0.82);
-       if(hot&&woke<12){const l=sb[0];if(X.pay('lean',()=>{ACT.setStandby({id:l.id,on:false});return !l.standby;})){X.did('lean',l.a+'|'+l.b);woke++;yield;}}}
+     const byE=new Map(),deg=new Map(),eLoad=new Map(),eActCap=new Map(),eHot=new Set();
+     for(const l of S.links){if(linkDown(l)||capOf(l)<=0)continue;const k=edgeKey(l),c=capOf(l),ld=(R.load&&R.load[l.id])||0;
+       (byE.get(k)||byE.set(k,[]).get(k)).push(l);
+       eLoad.set(k,(eLoad.get(k)||0)+ld);
+       if(!l.standby){deg.set(l.a,(deg.get(l.a)||0)+1);deg.set(l.b,(deg.get(l.b)||0)+1);
+         eActCap.set(k,(eActCap.get(k)||0)+c);if(ld>=c*0.70)eHot.add(k);}}
+     // 1a. Wake standby links on hot pairs (preferring the biggest standby link first, up to 32/day).
+     let woke=0;const wokeSet=new Set();
+     for(const [k,ls] of byE){const act=ls.filter(l=>!l.standby),sb=ls.filter(l=>l.standby).sort((a,b)=>capOf(b)-capOf(a));if(!sb.length)continue;
+       const hot=!act.length||act.some(l=>((R.load&&R.load[l.id])||0)>=capOf(l)*0.82)||((eLoad.get(k)||0)>=(eActCap.get(k)||0)*0.85);
+       if(hot&&woke<32){const l=sb[0];if(X.pay('lean',()=>{ACT.setStandby({id:l.id,on:false});return !l.standby;})){
+         wokeSet.add(l.id);deg.set(l.a,(deg.get(l.a)||0)+1);deg.set(l.b,(deg.get(l.b)||0)+1);eActCap.set(k,(eActCap.get(k)||0)+capOf(l));eHot.add(k);
+         X.did('lean',l.a+'|'+l.b);woke++;yield;}}}
+     // 1b. Right-size over-lit idle DF fibers (<5% util): pull excess optics back to shelf spares to land around ~30-40% util.
+     const qh=qlHotSet(),optAt=opsP('optics','at')/100,targetU=Math.min(0.40,optAt*0.6);
+     const hasWave=S.ops.on.decom?new Set(S.links.filter(l=>l.kind==='wave'&&!l.standby&&!l.premium&&!linkDown(l)).map(edgeKey)):new Set();
+     const latKeep=qlKind()==='lat'?new Set(qlLatHops().map(h=>h.k)):null;
+     let trimmedDf=0;
+     for(const l of S.links){if(trimmedDf>=64)break;if(l.standby||wokeSet.has(l.id)||l.kind!=='df'||linkDown(l))continue;
+       const c=dfCap(l);if(!(c>0))continue;
+       const ld=(R.load&&R.load[l.id])||0;if(ld/c>=QX_IDLE)continue;
+       const k=edgeKey(l);if(qh.L.has(k)||hasWave.has(k)||(latKeep&&latKeep.has(k)))continue;
+       const targetCap=Math.max(ld/targetU,mwG(l)+1);
+       if(c<=targetCap)continue;
+       const ch=l.ch||[];
+       if(ch.length>1){
+         const cnt={};for(const o of ch)cnt[o]=(cnt[o]||0)+1;
+         const types=Object.keys(cnt).sort((a,b)=>optG(b,l)-optG(a,l));
+         let curCap=c,remN=ch.length,didAny=false;
+         for(const o of types){const g=optG(o,l);if(!(g>0))continue;
+           const maxDrop=Math.min(cnt[o]-(remN===cnt[o]?1:0),Math.floor((curCap-targetCap)/g));
+           if(maxDrop<=0)continue;
+           const nNew=cnt[o]-maxDrop;
+           if(X.pay('lean',()=>{const b0=(l.ch||[]).length;ACT.setChCount({id:l.id,o,n:nNew});return (l.ch||[]).length<b0;})){
+             curCap-=maxDrop*g;remN-=maxDrop;didAny=true;}}
+         if(didAny){eActCap.set(k,Math.max(0,(eActCap.get(k)||0)-(c-dfCap(l))));X.did('lean',l.a+'|'+l.b);trimmedDf++;yield;continue;}}
+       // Single oversized optic still under 5% with real load: hitlessly swap to a smaller optic if available.
+       if((l.ch||[]).length===1&&ld>1&&ld/dfCap(l)<QX_IDLE){
+         const oBig=l.ch[0],gBig=optG(oBig,l),fu=fiberUse();
+         const oSmall=Object.keys(OPT).filter(o=>o!==oBig&&optG(o,l)<gBig&&optG(o,l)>=targetCap&&ld/optG(o,l)>=QX_IDLE*1.5&&!chWhy(l,o,fu))
+           .sort((a,b)=>opticCountCost(l,a,1)-opticCountCost(l,b,1)||optG(a,l)-optG(b,l))[0];
+         if(oSmall){const cost=opticCountCost(l,oSmall,1);
+           if(X.can('lean',cost)&&X.pay('lean',()=>{ACT.setChCount({id:l.id,o:oSmall,n:1});if(!(l.ch||[]).includes(oSmall))return false;
+             ACT.setChCount({id:l.id,o:oBig,n:0});if((l.ch||[]).includes(oBig)){ACT.setChCount({id:l.id,o:oSmall,n:0});return false;}return true;})){
+             eActCap.set(k,Math.max(0,(eActCap.get(k)||0)-(c-dfCap(l))));X.did('lean',l.a+'|'+l.b);trimmedDf++;yield;}}}}
+     // 1c. Park genuinely redundant idle links as standby, never on a hot corridor or when parking would overload the pair.
      const td=qxTidy();
      if(td.n>0&&td.idle>td.n*QX_IDLE_N*0.85){
        const cands=[];
-       for(const l of S.links){if(l.standby||linkDown(l))continue;const c=capOf(l);if(!(c>0))continue;
+       for(const l of S.links){if(l.standby||wokeSet.has(l.id)||linkDown(l))continue;const c=capOf(l);if(!(c>0))continue;
          const u=((R.load&&R.load[l.id])||0)/c;if(u>=QX_IDLE)continue;
          const k=edgeKey(l),actPair=(byE.get(k)||[]).filter(x=>!x.standby).length;
+         if(eHot.has(k))continue;
+         if(actPair>1&&(eLoad.get(k)||0)>=((eActCap.get(k)||0)-c)*0.75)continue;
          if(actPair>1||((deg.get(l.a)||0)>=3&&(deg.get(l.b)||0)>=3))cands.push({l,u,par:actPair>1?1:0});}
        cands.sort((a,b)=>b.par-a.par||a.u-b.u);
        let parked=0;
        for(const {l} of cands){if(parked>=24||td.idle-parked<=td.n*QX_IDLE_N*0.8)break;
-         const k=edgeKey(l),actPair=(byE.get(k)||[]).filter(x=>!x.standby).length;
+         const k=edgeKey(l),c=capOf(l),actPair=(byE.get(k)||[]).filter(x=>!x.standby).length;
+         if(eHot.has(k))continue;
+         if(actPair>1&&(eLoad.get(k)||0)>=((eActCap.get(k)||0)-c)*0.75)continue;
          if(actPair<=1&&((deg.get(l.a)||0)<=2||(deg.get(l.b)||0)<=2))continue;
          if(X.pay('lean',()=>{ACT.setStandby({id:l.id,on:true});return !!l.standby;})){
-           deg.set(l.a,(deg.get(l.a)||1)-1);deg.set(l.b,(deg.get(l.b)||1)-1);X.did('lean',l.a+'|'+l.b);parked++;yield;}}}}
+           deg.set(l.a,(deg.get(l.a)||1)-1);deg.set(l.b,(deg.get(l.b)||1)-1);eActCap.set(k,Math.max(0,(eActCap.get(k)||0)-c));
+           X.did('lean',l.a+'|'+l.b);parked++;yield;}}}}
    // 2. Green watts: remove redundant idle routers or swap oversized routers to lowest-watt fitting models (hitless only).
    if(doWatts&&qxWatts()>QX_W*0.92){
      const needR2=new Set(S.biz.filter(b=>(b.reqs||[]).includes('routers')).map(b=>b.city));
