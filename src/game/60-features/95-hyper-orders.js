@@ -82,7 +82,7 @@ function* hsOpsWave(X){if(!hsOpsOn()||!R.hs.rep)return;const H=S.hs,tb=opsP('hsw
 // The wave the order would lease between a and b: the smallest size over need that can be had, else the biggest.
 function hsOpsWaveQuote(a,b,need){if(noTalk(a,b)||!cnGateOk(a,b))return null;const ui=UI.via,cp=UI.cnPrem;UI.via='';UI.cnPrem=false;
   try{const sib=pairLinks(a,b).filter(l=>l.kind!=='vxc'),jn=sib.length?routeJoin(a,b):null,mult=(sib.length&&!(jn&&jn.k===(landTrenches(a,b)[0]||{}).k)?DIVERSE:1),wr=waveRoute(a,b,mult);if(!wr)return null;
-    const ok=LT.map((x,t)=>t).filter(t=>waveOk(a,b,t)&&!subWaveWhy(t,wr.km,wr.sub)&&!soldOut(a,b,t,wr.cab));if(!ok.length)return null;
+    const ok=LT.map((x,t)=>t).filter(t=>waveOk(a,b,t)&&!subWaveWhy(t,wr.km,wr.sub)&&!soldOut(a,b,t,wr.cab,wr.cnProv));if(!ok.length)return null;
     const t=ok.find(t=>LT[t].g>=need)??ok.at(-1);return {t,cost:Math.round(waveMo(wr.km,wr.sub,t)*wr.wm)};}finally{UI.via=ui;UI.cnPrem=cp;}}
 // The player's own click: pick the two cities, then the wave size (the link sheet's flow).
 function hsOpsLease(a,b,t){const ui={p:UI.pending,v:UI.via,c:UI.cnPrem,r:UI.route};UI.pending={a,b};UI.via='';UI.cnPrem=false;UI.route='';

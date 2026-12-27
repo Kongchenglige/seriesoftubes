@@ -1129,4 +1129,39 @@ test('Mainland China Realistic mode playability: start cash, bbCost cap, calibra
   assert.ok(ev("R.revMo - R.costMo") > 2000, 'Beijing Realistic casual start turns solidly profitable by day 60');
   assert.deepEqual(errors, []);
 });
+
+test('CN wave carriers have independent sold-out stock, never all sell out together, and respect physical cable cuts', () => {
+  const { ev, dom, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  ev("newGame('CNWave','pek');S.mode='normal';S.cash=1e9;S.lvl=12;S.pops.pek.rgen=3;ACT.buildPop({city:'sha'});S.pops.sha.rgen=3;S.nextFail=1e9;S.nextEvent=1e9;");
+  // Find a day >= 90 where China Telecom is sold out of 400G between Beijing and Shanghai.
+  const day = ev("(()=>{for(let d=90;d<20000;d++){S.day=d;if(soldOut('pek','sha',2,null,'ct'))return d;}return -1;})()");
+  assert.ok(day >= 90, 'China Telecom occasionally sells out of 400G');
+  ev(`S.day=${day}`);
+  const soCt = JSON.parse(ev("JSON.stringify(soldOut('pek','sha',2,null,'ct'))"));
+  assert.ok(soCt.until - day <= 45, `sold-out window capped at 45 days (got ${soCt.until - day})`);
+  // On that exact same day, other CN carriers are NOT forced into the same sold-out verdict.
+  const avail = ev("CN_WAVE_ORDER.find(p=>!soldOut('pek','sha',2,null,p))");
+  assert.ok(avail && avail !== 'ct', `another carrier has stock on day ${day}: ${avail}`);
+
+  // In the link modal, switching from sold-out China Telecom to the available carrier immediately unlocks 400G.
+  ev("UI.via=null;UI.cnWaveProv='ct';openLinkModal('pek','sha');");
+  assert.match(dom.window.document.getElementById('modalCard').textContent, /已售罄/);
+  const n0 = ev('S.links.length');
+  ev('ACT.buildLink({tier:2});');
+  assert.equal(ev('S.links.length'), n0, 'blocked on sold-out carrier');
+  ev(`ACT.cnWaveProv({p:${JSON.stringify(avail)}});ACT.buildLink({tier:2});`);
+  assert.equal(ev('S.links.length'), n0 + 1, 'switching to another carrier lets you lease 400G immediately');
+  assert.equal(ev('S.links.at(-1).cnProv'), avail);
+
+  // Never all 4 CN carriers sold out simultaneously on any tier across 5,000 days.
+  const allOut = ev("(()=>{for(let d=90;d<5090;d+=7){S.day=d;for(let t=0;t<LT.length;t++){if(CN_WAVE_ORDER.every(p=>soldOut('pek','sha',t,null,p)))return {d,t};}}return null;})()");
+  assert.equal(allOut, null, 'at least one CN carrier always has stock when no cable is cut');
+
+  // Physical subsea cable cut still blocks all carriers on that specific cable.
+  const cab = ev("(cablesOk('sha','tok')[0]||{}).cid");
+  assert.ok(cab, 'Shanghai-Tokyo has a subsea cable');
+  ev(`S.day=200;S.inc.push({id:'cut1',type:'cut',ref:'cab:'+${JSON.stringify(cab)},until:212,msg:'cut',cost:0});`);
+  assert.equal(ev(`CN_WAVE_ORDER.every(p=>!!soldOut('sha','tok',1,${JSON.stringify(cab)},p))`), true, 'cut subsea cable blocks every carrier on that cable');
+  assert.deepEqual(errors, []);
+});
 })();

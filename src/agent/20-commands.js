@@ -196,7 +196,7 @@ const API_CMD={
    const sib=pairLinks(A,B).filter(l=>l.kind!=='vxc'),jn=sib.length?routeJoin(A,B):null;
    const mult=sib.length&&!(jn&&jn.k===(landTrenches(A,B)[0]||{}).k)?DIVERSE:1;
    const wr=waveRoute(A,B,mult);if(!wr)return {blocked:[tr('links.no_cable_available_for_that_route')]};
-   const blocked=[],so=soldOut(A,B,tier,wr.cab);
+   const blocked=[],so=soldOut(A,B,tier,wr.cab,wr.cnProv);
    if(so)blocked.push(tr('links.no_wave_capacity_on_this_route',{wave:LT[tier].n,why:tr(so.why),n:Math.max(1,so.until-S.day)}));
    const w=subWaveWhy(tier,wr.km,wr.sub);if(w)blocked.push(tr('links.no_wave_waves_on_this_cable',{wave:LT[tier].n,why:w}));
    return {setup:Math.round(waveMo(wr.km,wr.sub,tier)*wr.wm)+(S.pops[B]?0:popCost(B)),monthly:Math.round(waveMo(wr.km,wr.sub,tier)*wr.wm),blocked};},
