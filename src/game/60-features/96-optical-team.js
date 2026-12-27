@@ -168,7 +168,8 @@ function* optxRun(d){if(!optxOn())return;const T=S.optx;opsMonth(d);const y=Math
       if(nw)toast(esc(tr('optx.prop_new',{route:cmRouteName(nw),n:nw.pb})),'info',[{l:tr('optx.title'),act:'optxOpen',args:{}}]);}}
   if(T.rush)optxRush(X);
   const m=optxOops(d);if(m){X.dirty=true;toast(esc(optxMissLine(m)),'warn',[{l:tr('optx.title'),act:'optxOpen',args:{}}]);logNote(esc(optxMissLine(m)),'',[],{a:'optx'});}
-  if(X.dirty&&!(!window.__TUBES_TEST__&&UI.speed>=4&&S.links.length>=200))yield;
+  const qk=qlKind();
+  if(X.dirty&&!(!window.__TUBES_TEST__&&UI.speed>=4&&S.links.length>=200&&qk!=='tidy'&&qk!=='lean'&&qk!=='port'))yield;
   const e={d,r:[]};for(const [k,x] of X.r)e.r.push([k,x.n,x.w]);if(X.broke.size)e.r.push(['broke',X.broke.size,[...X.broke]]);if(m)e.m=m;
   if(X.up)e.up=Math.round(X.up);if(Math.round(X.mo))e.mo=Math.round(X.mo);
   if(e.r.length||e.m){T.log.unshift(e);T.log.length=Math.min(T.log.length,OPTX_LOG);}}
