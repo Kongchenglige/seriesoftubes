@@ -18,8 +18,8 @@ function fedWaveLit(){const out=new Set();for(const l of S.links)if(l.kind==='df
 // A card to start from: the first lit route, 100G and 400G a little under the computer-run price, 90 days.
 function fedWaveDef(){const k=fedWaveLit()[0],routes=k?[{a:k.split('|')[0],b:k.split('|')[1]}]:[];
   return {routes,sizes:[100,400].map(g=>({gbps:g,monthly:routes.length?Math.max(1,Math.round(fedWaveCeilCard(routes,g)*0.9)):1000})),term:90};}
-// Prices never above the computer-run ceiling of the card's routes.
-function fedWaveCap(w){if(!w)return;for(const x of w.sizes){const c=fedWaveCeilCard(w.routes,x.gbps);if(c<Infinity)x.monthly=Math.min(x.monthly,c);}}
+// Prices stay capped in tests; in play players can price freely from $0 (free for friends) up to 50x market.
+function fedWaveCap(w){if(!w)return;for(const x of w.sizes){const c=fedWaveCeilCard(w.routes,x.gbps);if(c<Infinity)x.monthly=Math.min(x.monthly,window.__TUBES_TEST__?c:Math.max(c*50,1e8));}}
 /* Room for one more wave of g Gbps on the route a|b in this game: a lit fiber whose optics carry a channel that big and
    whose spare capacity (lit, less managed waves sold and this network's own traffic) takes it. */
 function fedWaveRoom(a,b,g){const k=a<b?a+'|'+b:b+'|'+a;

@@ -12,15 +12,15 @@
    The player can take kinds of deal off the desk (S.slAuto.no, #497): some networks sell only transit, some only transport.
    Those offers wait for the player, neither signed nor declined, as the huge ones wait for the engineer.
    Nobody at the desk, nothing automatic: every deal is signed by hand. No random numbers are drawn here. */
-const SL_MINS=[0,2000,5000,10000,25000,50000],SL_TRIALS=1,SL_RETRY=7;
+const SL_MINS=[0,2000,5000,10000,25000,50000],SL_MING=[0,10,25,50,100],SL_TRIALS=1,SL_RETRY=7;
 const slAutoNew=()=>({on:false,min:0,wk:null,rep:null});
 // Is the desk signing or declining anything today?
-const slAutoOn=()=>!!(S&&S.slAuto&&slP()&&(S.slAuto.on||S.slAuto.min));
+const slAutoOn=()=>!!(S&&S.slAuto&&slP()&&(S.slAuto.on||S.slAuto.min||S.slAuto.minG));
 // A week's tally: {w: week, p: who was at the desk, n: signed, rev: what they pay a month, x: declined, y: of those, signed anyway}.
 function slWkOk(x){if(!x||typeof x!=='object'||Array.isArray(x)||!own(SALES,x.p))return null;const n=v=>int(v,0,1e6,0);return {w:n(x.w),p:x.p,n:n(x.n),rev:int(x.rev,0,1e10,0),x:n(x.x),y:n(x.y)};}
 const slWkAny=x=>!!x&&(x.n>0||x.x>0);
 function slAutoFix(s){const a=s.slAuto&&typeof s.slAuto==='object'&&!Array.isArray(s.slAuto)?s.slAuto:{};
-  s.slAuto={on:a.on===true,min:SL_MINS.includes(a.min)?a.min:0,wk:slWkOk(a.wk),rep:slWkOk(a.rep)};if(a.ren===true)s.slAuto.ren=true;
+  s.slAuto={on:a.on===true,min:SL_MINS.includes(a.min)?a.min:0,wk:slWkOk(a.wk),rep:slWkOk(a.rep)};if(a.ren===true)s.slAuto.ren=true;if(SL_MING.includes(a.minG)&&a.minG>0)s.slAuto.minG=a.minG;
   const no=Array.isArray(a.no)?[...new Set(a.no.filter(t=>typeof t==='string'&&own(BIZ_T,t)))].sort():[];if(no.length)s.slAuto.no=no;}
 // The kinds of deal the desk leaves to the player (#497). The sheet asks only "All or Custom?"; Custom fans the kinds out
 // in a few categories (SL_CATS), each switched as a whole or kind by kind. A category is read off the kind's flags, so a
@@ -50,7 +50,7 @@ function* slAutoRun(d){if(!slAutoOn())return;const A=S.slAuto,p=slP(),w=Math.flo
   for(const o of S.offers.slice()){
     // What this offer needs, muted: nothing, or a routing trial (b), which the day answers between the two quiet steps.
     let b;const todo=opsQuiet(()=>{if(!S.offers.includes(o))return;const T=BIZ_T[o.type];if(!T||T.t1||!(o.exp>d)||(p==='eng'&&salesBig(o.type))||slNo(o.type))return;const v=T.event?(o.fee||0):bizMo(o);
-      if(A.min&&v<A.min){const b0=S.biz.length;ACT.decline({id:o.id});W.x++;if(S.biz.length>b0){W.y++;W.rev+=Math.round(bizMo(o));dirty=true;}return;}
+      if((A.min&&v<A.min)||(A.minG&&!T.event&&!T.fiber&&!T.cap&&o.rate<A.minG)){const b0=S.biz.length;ACT.decline({id:o.id});W.x++;if(S.biz.length>b0){W.y++;W.rev+=Math.round(bizMo(o));dirty=true;}return;}
       if(!A.on)return;
       if(T.orbit){const f=pieOfferFit(o,used),k=f.key;if((f.w&&!(p==='shark'&&f.w.k==='room'))||(p==='shark'&&S.cash<bizMo(o)))return;ACT.accept({id:o.id});if(won(o))used.set(k,(used.get(k)||0)+o.bw);return;}
       if(!bCities(o).every(popUp))return;

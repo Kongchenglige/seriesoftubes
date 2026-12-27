@@ -35,4 +35,20 @@ Object.assign(ACT,{
     if(clR(b,'meet')<salesMeet()){txHagMood(b,mid);clRenew(b,mid);clNote('ren');toast(tr('lifecycle.meet_yes',{name:esc(b.name),price:fmt$(clBill(b,b.rate))}),'good');sfx('coin');}
     else{clGone(b,'cheap');toast(tr('lifecycle.meet_no',{name:esc(b.name)}),'bad');sfx('err');}after();},
   renewLet:({id})=>{const b=clHagOf(id);if(!b)return;clGone(b,'cheap');toast(tr('lifecycle.let_go',{name:esc(b.name)}),'');after();},
+  bizThrottle:({id})=>{const b=S.biz.find(x=>x.id===id);if(!b)return;const T=BIZ_T[b.type];if(T.event||T.fiber||T.cap||T.cloud)return;
+    if(b.cap){delete b.cap;toast(tr('customers.throttle_off_msg',{name:esc(b.name)}),'good');}
+    else{b.cap=0.5;toast(tr('customers.throttle_on_msg',{name:esc(b.name)}),'warn');}
+    sfx('click');after();},
+  bizReprice:({id,mul})=>{const b=S.biz.find(x=>x.id===id);if(!b)return;const T=BIZ_T[b.type];if(T.event||T.fiber||T.cap||T.gov||T.cloud||b.scripted)return;
+    const m=+mul;if(!Number.isFinite(m)||m<0||m>100)return;
+    if(m>1&&b.rpDay!==undefined&&S.day-b.rpDay<30){toast(tr('customers.reprice_cool',{n:30-(S.day-b.rpDay)}),'bad');sfx('err');return;}
+    const base=b.rate>0?b.rate:Math.max(1,Math.round(clFair(b)||T.rate||10));
+    const want=m===0?0:Math.max(1,Math.round(base*m));
+    const res=bizRepriceEval(b,want);
+    if(res.how==='drop'){b.rate=res.rate;delete b.cap;delete b.hag;b.mood=Math.min(100,b.mood+15);b.rpDay=S.day;
+      toast(tr('customers.reprice_drop',{name:esc(b.name),price:fmt$(bizMo(b))}),'good');sfx('coin');}
+    else if(res.ok){b.rate=res.rate;delete b.cap;delete b.hag;b.rpDay=S.day;b.mood=Math.max(20,b.mood-(res.how==='mid'?15:Math.min(35,Math.round((m-1)*18))));
+      toast(tr(res.how==='mid'?N_('customers.reprice_mid'):N_('customers.reprice_yes'),{name:esc(b.name),price:fmt$(bizMo(b))}),'good');sfx('coin');}
+    else{clGone(b,'price');toast(tr('customers.reprice_walk',{name:esc(b.name)}),'bad');sfx('err');}
+    after();},
 });

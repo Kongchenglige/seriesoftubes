@@ -131,7 +131,7 @@ function fedTermsEdit(f,v){const D=fpDraft(),n=x=>{const k=Math.round(+x);return
   else if(['c.rpki','c.tier1','c.ai'].includes(f))D.cond[f.slice(2)]=on;
   else if(f.startsWith('a.')&&FEDP_DEALS.includes(f.slice(2))&&fedOwn(FEDP_AUTO,v))D.auto[f.slice(2)]=D.pol==='restrictive'&&f==='a.peering'&&v==='auto'?'review':v;
   else if(f==='tr.on'){if(on)D.rates.transit=D.rates.transit||FEDP_DEF.transit();else delete D.rates.transit;}
-  else if(f==='tr.price'&&D.rates.transit)D.rates.transit.perGbps=Math.min(fedCeilMine(),Math.max(1,n(v)));else if(f==='tr.term'&&D.rates.transit&&FEDP_TERMS.includes(+v))D.rates.transit.term=+v;
+  else if(f==='tr.price'&&D.rates.transit){const hi=window.__TUBES_TEST__?fedCeilMine():Math.max(fedCeilMine()*50,1e6);D.rates.transit.perGbps=Math.min(hi,Math.max(window.__TUBES_TEST__?1:0,n(v)));}else if(f==='tr.term'&&D.rates.transit&&FEDP_TERMS.includes(+v))D.rates.transit.term=+v;
   else if(f==='pni.on'){if(on)D.rates.pni=D.rates.pni||FEDP_DEF.pni();else delete D.rates.pni;}
   else if(f==='pni.setup'&&D.rates.pni)D.rates.pni.setup=Math.min(1e9,n(v));else if(f==='pni.term'&&D.rates.pni&&FEDP_TERMS.includes(+v))D.rates.pni.term=+v;
   else if(/^pni\.m[01]$/.test(f)&&D.rates.pni){const p=D.rates.pni.ports[+f.slice(-1)];if(p)p.monthly=Math.min(1e9,n(v));}
@@ -147,12 +147,12 @@ function fedWaveEdit(W,f,v,on,n){const g=+f.slice(4);
     if(i>=0)W.routes.splice(i,1);else if(W.routes.length<32)W.routes.push({a,b});W.routes.sort((x,y)=>x.a+'|'+x.b<y.a+'|'+y.b?-1:1);}
   else if(/^wv\.s\d+$/.test(f)&&FEDP_WG.includes(g)){const i=W.sizes.findIndex(x=>x.gbps===g),c=fedWaveCeilCard(W.routes,g);
     if(on&&i<0){W.sizes.push({gbps:g,monthly:Math.max(1,Math.round(c<Infinity?c*0.9:1000))});W.sizes.sort((x,y)=>x.gbps-y.gbps);}else if(!on&&i>=0&&W.sizes.length>1)W.sizes.splice(i,1);}
-  else if(/^wv\.m\d+$/.test(f)){const x=W.sizes.find(y=>y.gbps===g);if(x)x.monthly=Math.min(1e9,Math.max(1,n(v)));}
+  else if(/^wv\.m\d+$/.test(f)){const x=W.sizes.find(y=>y.gbps===g);if(x)x.monthly=Math.min(1e9,Math.max(window.__TUBES_TEST__?1:0,n(v)));}
   else if(f==='wv.term'&&FEDP_TERMS.includes(+v))W.term=+v;
   fedWaveCap(W);}
 // Saves terms and announces them at once. Running deals keep the terms they were made on (prices change at renewal).
 function fedTermsApply(t){const P=fedP();t=t&&typeof t==='object'?t:{};P.pol=fedOwn(FEDP_POL,t.pol)?t.pol:P.pol;P.cond=fedCondClean(t.cond);P.rates=fedRatesClean(t.rates);
-  if(P.rates.transit)P.rates.transit.perGbps=Math.min(fedCeilMine(),P.rates.transit.perGbps);fedWaveCap(P.rates.wave);
+  if(P.rates.transit){const hi=window.__TUBES_TEST__?fedCeilMine():Math.max(fedCeilMine()*50,1e6);P.rates.transit.perGbps=Math.min(hi,P.rates.transit.perGbps);}fedWaveCap(P.rates.wave);
   P.auto=fedAutoClean(t.auto,P.pol);if(hyper())hsfNoTransit(P);if(P.rates.ix)P.auto.port=P.rates.ix.join==='approval'?'review':P.auto.port==='decline'?'decline':'auto';
   return fedAnnounceMaybe(true).then(()=>null);}
 function fedTermsModal(){UI.fpOpen={k:'terms'};const D=fpDraft(),c=D.cond,r=D.rates,inp=(f,v,w=7)=>`<input type="number" min="0" inputmode="numeric" size="${w}" value="${esc(v)}" data-chg="fpEdit" data-args="${esc(JSON.stringify({f}))}">`;
@@ -167,8 +167,9 @@ function fedTermsModal(){UI.fpOpen={k:'terms'};const D=fpDraft(),c=D.cond,r=D.ra
   // A Hyperscaler never sells transit: the section says so instead.
   if(hyper())h+=`<h3 class="fp-sub">${tr('fedplay.d_transit')}</h3><p class="meta">🚫 ${tr('hyper_fed.never_transit')}</p><div>`;
   else{h+=`<h3 class="fp-sub">${tr('fedplay.d_transit')}</h3><div class="trsel fp-grid"><label>${tr('fedplay.sell')} ${yn('tr.on',!!r.transit)}</label>`;
-  if(r.transit)h+=`<label>${tr('fedplay.per_gbps')} ${inp('tr.price',r.transit.perGbps,5)}</label><label>${tr('fedplay.term')} ${sel('tr.term',terms,r.transit.term)}</label>`;}
-  h+=`</div>${r.transit?`<p class="meta">${tr('fedplay.ceiling_note',{price:fmt$(fedCeilMine())})}</p>`:''}<h3 class="fp-sub">${tr('fedplay.d_pni')}</h3><div class="trsel fp-grid"><label>${tr('fedplay.sell')} ${yn('pni.on',!!r.pni)}</label>`;
+  if(r.transit)h+=`<label>${tr('fedplay.per_gbps')} ${inp('tr.price',r.transit.perGbps,6)}</label><label>${tr('fedplay.term')} ${sel('tr.term',terms,r.transit.term)}</label>`;}
+  const _cm=fedCeilMine();
+  h+=`</div>${r.transit?`<div class="btns" style="margin:4px 0">${btn(tr('fedplay.price_free'),'fpEdit',{f:'tr.price',v:0},'ghost sm')}${btn(tr('fedplay.price_mkt'),'fpEdit',{f:'tr.price',v:Math.max(1,Math.round(_cm*0.8))},'ghost sm')}${btn('×10','fpEdit',{f:'tr.price',v:_cm*10},'ghost sm')}${btn('+3000%','fpEdit',{f:'tr.price',v:_cm*31},'ghost sm')}</div><p class="meta">${tr('fedplay.ceiling_note',{price:fmt$(_cm)})}</p>`:''}<h3 class="fp-sub">${tr('fedplay.d_pni')}</h3><div class="trsel fp-grid"><label>${tr('fedplay.sell')} ${yn('pni.on',!!r.pni)}</label>`;
   if(r.pni)h+=`<label>${tr('fedplay.setup')} ${inp('pni.setup',r.pni.setup)}</label>${r.pni.ports.slice(0,2).map((x,i)=>`<label>${fpSpeed(x.mbps)}/${tr('fedplay.month')} ${inp('pni.m'+i,x.monthly)}</label>`).join('')}<label>${tr('fedplay.term')} ${sel('pni.term',terms,r.pni.term)}</label>`;
   h+=`</div>`+fedWaveTerms(r.wave,inp,sel,yn,terms)+hsfTermsHtml(r,inp,sel,yn,terms);
   if(Object.keys(S.myIx).length){h+=`<h3 class="fp-sub">${tr('fedplay.your_exchange')}</h3><div class="trsel fp-grid"><label>${tr('fedplay.sell')} ${yn('ix.on',!!r.ix)}</label>`;

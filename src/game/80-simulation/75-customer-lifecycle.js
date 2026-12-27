@@ -135,6 +135,13 @@ function clDay(d){if(!S.cl)S.cl={odd:-1e9,mo:[]};rvRenew(d);// Rival ISPs court 
         if(ask>0&&ask<b.rate){b.hag={rate:ask,until:b.te};open++;clNote('hag');out.hag.push(b);}}
       continue;}
     if(txRenew(b,out))continue;
+    // Sales desk minimum $/Gbps floor: if renewal fair rate is below floor, counter-offer at the floor rate.
+    const minG=S.slAuto&&S.slAuto.minG||0;
+    if(minG>0&&!BIZ_T[b.type].fiber&&!BIZ_T[b.type].gov&&clFair(b)<minG){
+      const r=bizRepriceEval(b,minG);
+      if(r.ok){clRenew(b,r.rate);delete b.cap;clNote('ren');out.ren++;}
+      else{clGone(b,'price');out.lost.push(tr('lifecycle.left_reprice',{name:esc(b.name),city:esc(clWhere(b))}));}
+      continue;}
     const cf=Math.min(1,clComp(b)/6),u=(100-b.mood)/100,leave=(0.04+0.08*cf+0.35*u*u)*pat*salesLeaveMul(b);
     if(clR(b,'leave')<leave){clLeave(b,d,out);continue;}
     const g=clR(b,'grow');if((b.mood>=80&&g<0.3)||(b.mood>=60&&g<0.12)){if(clGrow(b)){clRenew(b,clFair(b));clNote('grew');out.grew++;out.ok.push(tr('lifecycle.renewed_and_grew',{name:esc(b.name),city:esc(clWhere(b)),bw:fmtG(b.bw)}));continue;}}
@@ -175,11 +182,24 @@ function clRenInfo(b){const T=BIZ_T[b.type],tick=v=>`<b style="color:${v?'var(--
     else rq.push(tick(ok)+(k==='diverse'?tr('lifecycle.ren_diverse'):k==='sharks'?tr('lifecycle.ren_no_subsea'):esc(typeof Q.l==='function'?Q.l(b):Q.l)));}
   return (top.length?`<div class="meta">${top.join(' · ')}</div>`:'')+(rq.length?`<div class="meta">${rq.join(' · ')}</div>`:'');}
 // The renewals waiting for an answer, at the top of Deals.
+// Realistic customer price-change negotiation (deterministic per customer+day+target):
+// Discounts/free ($0) always succeed; hikes weigh ratio vs market, local competition, mood, and active route throttling.
+function bizRepriceEval(b,want){const old=b.rate,fair=Math.max(1,clFair(b)),comp=clComp(b),throttled=!!b.cap;
+  if(want<=old)return {ok:true,how:'drop',rate:Math.max(0,want)};
+  const rel=want/fair,mul=old>0?want/old:want;
+  let pAcc=rel<=1.15?Math.max(0.25,0.82-0.06*Math.min(6,comp)):rel<=2.5?clamp(0.62/Math.pow(rel,1.35)-0.04*Math.min(6,comp),0.04,0.62):(comp===0?0.08:Math.max(0.005,0.05/rel));
+  if(b.mood<60)pAcc*=0.6;
+  const pMid=mul<=3?(throttled?0.28:0.16):throttled?0.06:0.02;
+  const r=(hstr(((S&&S.asn)||0)+'|rp|'+clKey(b)+'|'+Math.floor(S.day/7)+'|'+want)%100000)/100000;
+  if(r<pAcc)return {ok:true,how:'yes',rate:want};
+  const mid=Math.round((old+want)/2);
+  if(mid>old&&r<pAcc+pMid)return {ok:true,how:'mid',rate:mid};
+  return {ok:false,how:'walk',rate:old};}
 function clDealsHtml(){const hs=S.biz.filter(b=>b.hag).sort((a,b)=>a.hag.until-b.hag.until);if(!hs.length)return '';
   return `<h3 class="sub4">${tr('lifecycle.renewals')}</h3><p class="note" style="margin:0 0 4px">${tr('lifecycle.unanswered_matches')}</p>`+hs.map(b=>{const now=BIZ_T[b.type].fiber?b.hag.rate:b.bw*b.hag.rate,was=bizMo(b);
     return `<div class="row"><div class="grow"><div class="nm">${esc(b.name)}</div><div class="meta">${esc(BIZ_T[b.type].l)} · ${esc(clWhere(b))} · ${tr('ui.n_d_left',{n:b.hag.until-S.day})}</div>
     <div class="meta">${tr('lifecycle.wants_price',{was:fmt$(was),price:fmt$(now),p:pct(1-now/Math.max(1,was))})}</div>${clRenInfo(b)}${txHagAlt(b)}${slRenRow(b)}
-    <div class="btns">${btn(tr('lifecycle.match'),'renewMatch',{id:b.id},'green sm')}${btn(tr('lifecycle.meet_halfway',{price:fmt$(clBill(b,clMid(b)))}),'renewMeet',{id:b.id},'sm')}${btn(tr('lifecycle.let_them_go'),'renewLet',{id:b.id},'ghost sm')}</div></div></div>`;}).join('');}
+    <div class="btns">${btn(tr('lifecycle.match'),'renewMatch',{id:b.id},'green sm')}${btn(tr('lifecycle.meet_halfway',{price:fmt$(clBill(b,clMid(b)))}),'renewMeet',{id:b.id},'sm')}${!BIZ_T[b.type].fiber?btn(tr('customers.hike_50'),'bizReprice',{id:b.id,mul:1.5},'ghost sm'):''}${btn(tr('lifecycle.let_them_go'),'renewLet',{id:b.id},'ghost sm')}</div></div></div>`;}).join('');}
 // A transit customer's haggle names its alternative, and whether it asks for your price to new networks instead.
 function txHagAlt(b){if(b.type!=='tcust'||!txOn()||!NET[b.net])return '';const A=txAlt(b),v={price:txFmt(A.p)};
   return `<div class="meta">${A.s&&NET[A.s]?tr('lifecycle.tx_alt',{...v,seller:esc(NET[A.s].name)}):tr('lifecycle.tx_alt_any',v)}${b.hag.rate<txC(A.p)?' '+tr('lifecycle.tx_asks_yours'):''}</div>`;}
@@ -210,7 +230,10 @@ function clFix(s,b){if(b.scripted||!clKind(b.type)){delete b.te;delete b.mk;dele
   if(!ok(b.te)||b.te<day-1||b.te>day+365*21)b.te=day+30+hstr('te|'+b.id)%335;b.te=Math.floor(b.te);
   if(!ok(b.mk)||b.mk<=0||b.mk>5)b.mk=mktBase(Math.max(0,Math.floor(+b.since||0)));
   if(b.hag&&(typeof b.hag!=='object'||!ok(b.hag.rate)||b.hag.rate<0||!ok(b.hag.until)))delete b.hag;else if(b.hag)b.hag={rate:b.type==='tcust'?txC(b.hag.rate):Math.round(b.hag.rate),until:Math.floor(Math.min(b.hag.until,b.te))};
-  if(b.hr!==undefined&&b.hr!==b.te)delete b.hr;return b;}
+  if(b.hr!==undefined&&b.hr!==b.te)delete b.hr;
+  if(b.cap!==undefined){if(typeof b.cap==='number'&&b.cap>0&&b.cap<1)b.cap=0.5;else delete b.cap;}
+  if(b.rpDay!==undefined){if(!ok(b.rpDay)||b.rpDay>day)delete b.rpDay;else b.rpDay=Math.floor(b.rpDay);}
+  return b;}
 function clFixState(s){const C=s.cl&&typeof s.cl==='object'&&!Array.isArray(s.cl)?s.cl:{},o={odd:typeof C.odd==='number'&&isFinite(C.odd)?C.odd:-1e9,mo:[]};
   if(Array.isArray(C.mo))for(const e of C.mo.slice(-CL_MONTHS)){if(!e||typeof e!=='object'||!Number.isInteger(e.m))continue;const n=v=>Math.max(0,Math.min(1e7,Math.floor(+v)||0)),lost={};
     if(e.lost&&typeof e.lost==='object')for(const k in e.lost)if(own(CL_WHY,k))lost[k]=n(e.lost[k]);o.mo.push({m:e.m,won:n(e.won),ren:n(e.ren),grew:n(e.grew),hag:n(e.hag),lost});}
