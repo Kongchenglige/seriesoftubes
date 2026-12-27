@@ -69,7 +69,10 @@ const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
 // A transit customer grows a port step at a time, up to what your customer level sells.
 function clGrow(b){const T=BIZ_T[b.type];if(T.fiber||(T.max&&b.bw>=T.max))return false;
   if(T.net){const up=TX_STEP.find(x=>x>b.bw);if(!up||up>txBuyCap()||!txPortGrow(b,up))return false;b.bw=up;return true;}
-  const up=(T.opts||[]).find(x=>x>b.bw);b.bw=T.max?Math.min(T.max,up||b.bw*2):up||b.bw*2;return true;}
+  const up=(T.opts||[]).find(x=>x>b.bw),next=T.max?Math.min(T.max,up||b.bw*2):up||b.bw*2;
+  if(T.orbit){if(!S.pie)return false;const delta=next-b.bw,skyCap=pieHubs().reduce((a,id)=>a+pieCap(id),0),dishG=PIE_ANT_MAX*PIE_ANT_G*PIE_BAND[pieBandMax()];
+    if(next>PIE_SPILL*dishG*0.75||pieSold()+delta>skyCap*0.80||(typeof pieServe==='function'&&!pieServe(b.city,b.type,delta)))return false;}
+  b.bw=next;return true;}
 // Leaving, or one of the not-your-fault turns that keeps them. Returns what the log says.
 function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(b.name),city:esc(clWhere(b))};
   if(b.mood<50){clGone(b,'sad');out.lost.push(tr('lifecycle.left_unhappy',v)+rvGot(b));return;}

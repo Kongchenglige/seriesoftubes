@@ -28,7 +28,7 @@ function pieFixAnt(c,from){const x=S.pie.dishes.find(d=>d.city===c);if(!x||!pieA
 // short: just the city, for the tight rows of the load view (the full words in the tooltip).
 const pieFixDish=(c,from,short)=>{const v=pieDishPrice(),km=from&&from!==c?Math.round(pieKm(from,c)):0;return pieBtn(`📡+ ${short?pieCn(c):tr('pie_fix.dish_at',{city:pieCn(c)})}${km?` · ${km.toLocaleString()} km`:''} <small>${fmt$(v)}</small>`,'pieDish',{city:c},'ghost sm',v,S.pie.dishes.length>=PIE_DISH_MAX?tr('pie.off_dish_max',{n:PIE_DISH_MAX}):'',short?tr('pie_fix.dish_at',{city:CITY[c].name}):'');};
 // The research that would relieve full dishes with nowhere left to build: a higher band first, then lasers.
-const pieFixRd=()=>{const P=S.pie,k=!P.rd.vband?'vband':!P.rd.eband?'eband':!P.rd.las?'las':null;if(!k)return '';const v=piePrice(PIE_RD[k].cost);return pieBtn(`🧪 ${k==='las'?tr('pie.rd_las_s'):tr('pie.rd_band_s',{b:PIE_BAND_N[k==='vband'?1:2]})} <small>${fmt$(v)}</small>`,'pieRd',{k},'ghost sm',v,'',tr(PIE_RD[k].n));};
+const pieFixRd=()=>{const P=S.pie,k=!P.rd.vband?'vband':!P.rd.eband?'eband':!P.rd.optdl?'optdl':!P.rd.las?'las':null;if(!k)return '';const v=piePrice(PIE_RD[k].cost);return pieBtn(`🧪 ${k==='las'?tr('pie.rd_las_s'):tr('pie.rd_band_s',{b:PIE_BAND_N[k==='vband'?1:k==='eband'?2:3]})} <small>${fmt$(v)}</small>`,'pieRd',{k},'ghost sm',v,'',tr(PIE_RD[k].n));};
 const pieFixBand=c=>{const x=S.pie.dishes.find(d=>d.city===c),v=x?pieBandCost(x):0;return v?pieBtn(`⬆ ${PIE_BAND_N[pieBandMax()]} <small>${fmt$(v)}</small>`,'pieBand',{id:x.id},'ghost sm',v):'';};
 // What grows full dish c: its own antennas, then a higher band, else antennas on a dish nearby and a new dish at a free POP
 // nearby (customers land on the nearest dish with room), else research.

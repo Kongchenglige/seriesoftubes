@@ -17,7 +17,7 @@
    - pieFounder(k,{n,c})    -> a Founder post (k from FOUNDER_POSTS); pieCharge(v) bills a cost (book kept)
    - book.earned: revenue from orbit, for the customers that come with routing. */
 function pieBlank(day){const crusts={};for(const id in CRUSTS)crusts[id]={cohorts:[],queued:0};
-  return {born:day,co:null,fac:false,lines:1,stock:0,rd:{reuse:false,heavy:false,heavyTests:0,las:false,vband:false,eband:false},pads:[],crusts,dishes:[],lic:{},q:[],opt:{ins:false,all:false},
+  return {born:day,co:null,fac:false,lines:1,stock:0,rd:{reuse:false,heavy:false,heavyTests:0,las:false,vband:false,eband:false,optdl:false,hts:false},pads:[],crusts,dishes:[],lic:{},q:[],opt:{ins:false,all:false},
     founder:{posts:[],promises:0,broken:0,due:[],jit:0,next:0,kid:0,bill:0,nerv:0,hype:0,leak:0,mars:0},book:{spent:0,earned:0,wouldHave:0},spat:{},safe:false,gov:pieGovBlank()};}
 function pieInit(){if(!S.pie)S.pie=pieBlank(S.day);return S.pie;}
 // The unlock: only on the Tier 1 transition of a save of this version, and only in a normal game.
@@ -35,7 +35,7 @@ const pieLiveLas=id=>{const c=S.pie&&S.pie.crusts[id];let n=0;if(pieLasCut(id))r
 const pieLicOk=cc=>{const l=S.pie&&S.pie.lic[cc];return !!l&&l.state==='ok'&&l.until>S.day;};
 function pieDishes(){const P=S&&S.pie;if(!P)return [];const o=[];for(const x of P.dishes){if(!S.pops[x.city]||x.down>S.day)continue;const cc=CITY[x.city].cc;if(pieLicOk(cc))o.push({id:x.id,city:x.city,cc,ant:x.ant,g:x.ant*pieAntG(x)*pieDishMul(x)});}return o;}
 // Gbps an antenna of this dish carries, by its band; the best band researched; what an antenna costs there.
-const pieAntG=x=>PIE_ANT_G*PIE_BAND[x.band||0],pieBandMax=()=>S.pie.rd.eband?2:S.pie.rd.vband?1:0,pieAntPrice=b=>Math.round(piePrice(PIE_ANT)*PIE_BAND_PRICE[b||0]);
+const pieAntG=x=>PIE_ANT_G*PIE_BAND[x.band||0],pieBandMax=()=>S.pie.rd.optdl?3:S.pie.rd.eband?2:S.pie.rd.vband?1:0,pieAntPrice=b=>Math.round(piePrice(PIE_ANT)*PIE_BAND_PRICE[b||0]);
 function pieHubs(){return S&&S.pie?Object.keys(CRUSTS).filter(pieUp):[];}
 const PIE_LOG=[];
 function pieGlobeData(){const P=S&&S.pie;if(!P)return {crusts:[],dishes:[],pads:[],launches:[]};const ll=c=>({city:c,lat:CITY[c].lat,lon:CITY[c].lon}),Q=R&&R.pie,ld=Q&&Q.load||{};
@@ -135,7 +135,7 @@ function pieSanitize(s){s.pieV=int(s.pieV,0,1,0);pieEximFix(s);const p=s.pie,ob=
   const o=pieBlank(int(p.born,0,s.day,s.day)),day=s.day,n=(v,hi)=>int(v,0,hi,0),m=(v,hi)=>clamp(num(v,0),0,hi);
   if(ob(p.co)){const nm=p.co.name;o.co={name:typeof nm==='string'&&nm.trim()?(PIE_NAMES.includes(nm)?nm:nm.replace(/\s+/g,' ').trim().slice(0,40)):PIE_NAMES[0]};}
   if(ob(p.opt))o.opt={ins:!!p.opt.ins,all:!!p.opt.all};o.fac=!!p.fac&&!!o.co;o.lines=o.fac?int(p.lines,1,PIE_LINE_MAX,1):1;o.stock=o.fac?m(p.stock,PIE_STOCK_MAX*o.lines):0;o.safe=!!p.safe;o.t1=!!p.t1;
-  if(ob(p.rd)){o.rd.reuse=!!p.rd.reuse;o.rd.heavy=!!p.rd.heavy;o.rd.heavyTests=o.rd.heavy?n(p.rd.heavyTests,PIE_HEAVY_TESTS):0;o.rd.las=!!p.rd.las;o.rd.vband=!!p.rd.vband;o.rd.eband=o.rd.vband&&!!p.rd.eband;}
+  if(ob(p.rd)){o.rd.reuse=!!p.rd.reuse;o.rd.heavy=!!p.rd.heavy;o.rd.heavyTests=o.rd.heavy?n(p.rd.heavyTests,PIE_HEAVY_TESTS):0;o.rd.las=!!p.rd.las;o.rd.vband=!!p.rd.vband;o.rd.eband=o.rd.vband&&!!p.rd.eband;o.rd.optdl=o.rd.eband&&!!p.rd.optdl;o.rd.hts=o.rd.heavy&&!!p.rd.hts;}
   const seen=new Set();
   o.pads=(Array.isArray(p.pads)?p.pads:[]).filter(x=>ob(x)&&isCity(x.city)&&s.pops[x.city]&&pieCoast(x.city)&&!seen.has(x.city)&&seen.add(x.city)).slice(0,PIE_PAD_MAX)
     .map(x=>({city:x.city,next:int(x.next,0,day+3650,day),t:int(x.t,1,PIE_TOWER_MAX,1),boosters:(Array.isArray(x.boosters)?x.boosters:[]).filter(ob).slice(0,PIE_BOOSTERS).map(b=>({id:sid0(b.id),flights:n(b.flights,PIE_BOOST_MAX-1)}))}));
@@ -144,7 +144,7 @@ function pieSanitize(s){s.pieV=int(s.pieV,0,1,0);pieEximFix(s);const p=s.pie,ob=
     if(c.down!==undefined&&num(c.down,0)>day)o.crusts[id].down=int(c.down,day,day+365,day);if(c.bk)o.crusts[id].bk=1;if(c.open!==undefined)o.crusts[id].open=int(c.open,0,day,day);}
   const ds=new Set();
   o.dishes=(Array.isArray(p.dishes)?p.dishes:[]).filter(x=>ob(x)&&isCity(x.city)&&s.pops[x.city]&&!ds.has(x.city)&&ds.add(x.city)).slice(0,PIE_DISH_MAX)
-    .map(x=>({id:sid0(x.id),city:x.city,ant:int(x.ant,1,PIE_ANT_MAX,1),down:int(x.down,0,day+365,0),band:Math.min(int(x.band,0,2,0),o.rd.eband?2:o.rd.vband?1:0)}));
+    .map(x=>({id:sid0(x.id),city:x.city,ant:int(x.ant,1,PIE_ANT_MAX,1),down:int(x.down,0,day+365,0),band:Math.min(int(x.band,0,3,0),o.rd.optdl?3:o.rd.eband?2:o.rd.vband?1:0)}));
   const ccs=new Set(CITIES.map(c=>c.cc));
   if(ob(p.lic))for(const cc of Object.keys(p.lic)){const l=p.lic[cc];if(!ccs.has(cc)||!ob(l))continue;o.lic[cc]={state:PIE_LIC_STATES.includes(l.state)?l.state:'ok',until:int(l.until,0,day+PIE_LIC_DAYS*10,0)};}
   o.q=(Array.isArray(p.q)?p.q:[]).filter(L=>ob(L)&&own(ROCKETS,L.rk)&&own(CRUSTS,L.cr)&&o.pads.some(x=>x.city===L.pad)&&(!ROCKETS[L.rk].rd||o.rd[ROCKETS[L.rk].rd])).slice(0,PIE_Q_MAX)

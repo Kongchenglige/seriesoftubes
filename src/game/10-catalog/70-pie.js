@@ -6,7 +6,7 @@ const PIE_MUL=1;
 const PIE_CO=250e6,PIE_CO_MO=5e6,PIE_FAC=1e9,PIE_FAC_MO=8e6,PIE_FAC_MONTH=120,PIE_STOCK_MAX=480,
   PIE_PIE=0.5e6,PIE_LAS=0.25e6,PIE_PAD=400e6,PIE_PAD_MO=2e6,PIE_PAD_MAX=6,PIE_EQ=0.15,
   PIE_REUSE=500e6,PIE_HEAVY=3e9,PIE_HEAVY_TESTS=3,PIE_BOOST=40e6,PIE_BOOST_MAX=20,PIE_BOOSTERS=6,PIE_INS=0.08,
-  PIE_DISH=25e6,PIE_ANT=2e6,PIE_ANT_MAX=16,PIE_ANT_G=20,PIE_DISH_MO=3e5,PIE_DISH_MAX=200,
+  PIE_DISH=25e6,PIE_ANT=2e6,PIE_ANT_MAX=16,PIE_ANT_G=20,PIE_DISH_MO=3e5,PIE_DISH_MAX=400,
   PIE_LIC_MIN=10e6,PIE_LIC_MAX=100e6,PIE_LIC_P=12000,PIE_LIC_DAYS=360,PIE_LEOIX=50e6,PIE_LEOIX_MO=1e6,PIE_PARTY=2e6,
   PIE_QUIET=90,PIE_PREP=7,PIE_Q_MAX=120,PIE_COHORTS=240,PIE_POSTS=20,PIE_RAW=0.4,PIE_BAKED=0.6,PIE_SPARE=1.1,PIE_WEAR=0.3;
 // Salvage when a pad or a factory line goes: this share of what it cost.
@@ -22,8 +22,9 @@ const ROCKETS={
 // need: the research that must come first. las: every pie launched afterwards has lasers. vband, eband: antennas in a
 // higher band carry PIE_BAND times the Gbps (dishes are upgraded antenna by antenna) and suffer more in the rain.
 const PIE_RD={reuse:{n:N_('pie.rd_reuse'),cost:PIE_REUSE},heavy:{n:N_('pie.rd_heavy'),cost:PIE_HEAVY},
- las:{n:N_('pie.rd_las'),cost:400e6},vband:{n:N_('pie.rd_vband'),cost:800e6},eband:{n:N_('pie.rd_eband'),cost:2e9,need:'vband'}};
-const PIE_BAND=[1,2,4],PIE_BAND_PRICE=[1,1.75,3],PIE_BAND_N=['Ka','V','E'];
+ las:{n:N_('pie.rd_las'),cost:400e6},vband:{n:N_('pie.rd_vband'),cost:800e6},eband:{n:N_('pie.rd_eband'),cost:2e9,need:'vband'},
+ optdl:{n:N_('pie.rd_optdl'),cost:10e9,need:'eband'},hts:{n:N_('pie.rd_hts'),cost:25e9,need:'heavy'}};
+const PIE_BAND=[1,2,4,8],PIE_BAND_PRICE=[1,1.75,3,5],PIE_BAND_N=['Ka','V','E','Opt'];
 // alt km, full: pies for 100% coverage, inc: the orbit's inclination (a pad can launch to it from |lat| <= inc),
 // life in game days (a year is 360), g: Gbps the whole crust carries when full.
 const CRUSTS={
@@ -90,4 +91,4 @@ function pieBaked(id){return pieCov(id)>=PIE_BAKED;}
 function pieCarry(id){return clamp((pieCov(id)-PIE_RAW)/(PIE_BAKED-PIE_RAW),0,1);}
 function pieUp(id){const P=S&&S.pie;return !!P&&!P.safe&&pieCarry(id)>0&&!(P.crusts[id].down>S.day);}
 // Gbps a crust carries today: its capacity at its coverage, times the share a half-baked one manages.
-const pieCap=id=>CRUSTS[id].g*pieCov(id)*pieCarry(id);
+const pieCap=id=>CRUSTS[id].g*(S&&S.pie&&S.pie.rd&&S.pie.rd.hts?2:1)*pieCov(id)*pieCarry(id);
