@@ -23,6 +23,7 @@ const OPS=[
  {k:'vxcup',i:'🔗',pop:1,cap:50000,t:N_('ops.o_vxcup'),d:N_('ops.o_vxcup_d'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},add:{d:true,v:[true,false],l:N_('ops.p_vxc_add'),f:v=>v?tr('common.on'):tr('common.off')}}},
  {k:'expand',i:'🗺️',cap:250000,caps:EXP_CAPS,show:()=>!hyper(),t:N_('ops.o_expand'),d:N_('ops.o_expand_d'),p:{
    via:{d:'auto',v:['auto','wave','iru','build'],l:N_('ops.p_exp_via'),f:v=>tr({auto:N_('ops.exp_auto'),wave:N_('ops.exp_wave'),iru:N_('ops.exp_iru'),build:N_('ops.exp_build')}[v])},
+   dual:{d:true,v:[true,false],l:N_('ops.p_exp_dual'),f:v=>v?tr('common.on'):tr('common.off')},
    pay:{d:24,v:[12,18,24,36,60],l:N_('ops.p_exp_pay'),f:v=>trn('ops.exp_mo',v)},
    pace:{d:7,v:[3,7,14,30],l:N_('ops.p_exp_pace'),f:v=>trn('ops.exp_dy',v)}}},
  {k:'routers',i:'🧠',pop:1,cap:250000,t:N_('ops.o_routers'),d:N_('ops.o_routers_desc'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},how:{d:'auto',v:['auto','add','swap'],l:N_('ops.p_how'),f:v=>tr({auto:N_('ops.how_auto'),add:N_('ops.how_add'),swap:N_('ops.how_swap')}[v])},
@@ -65,7 +66,7 @@ const opsUse=k=>{const d=OPSK[k];return !opsModeOff(k)&&(!d.show||d.show());};
 const opsCtl=k=>own(OPSK,k)&&!opsModeOff(k)&&(opsTeam(k)||opsPst(k)?true:opsMine(k)&&opsHired());
 const OPS_TPL=['bb','transit','ix','kit'];
 // What the shift log can say. One line per day: "{name} did this, that and the other."
-const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),vxcup:N_('ops.l_vxcup'),nniup:N_('ops.l_nniup'),expand:N_('ops.l_expand'),expbb:N_('ops.l_expbb'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze'),tpb:N_('ops.l_tpb'),tpc:N_('ops.l_tpc'),tpput:N_('ops.l_tpput'),tpcash:N_('ops.l_tpcash')};
+const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),vxcup:N_('ops.l_vxcup'),nniup:N_('ops.l_nniup'),expand:N_('ops.l_expand'),expbb:N_('ops.l_expbb'),expdual:N_('ops.l_expdual'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze'),tpb:N_('ops.l_tpb'),tpc:N_('ops.l_tpc'),tpput:N_('ops.l_tpput'),tpcash:N_('ops.l_tpcash')};
 // Fat fingers: rare, visible, harmless. Only the LAG one costs anything, and only a little.
 const OPS_FF=[N_('ops.ff_desc'),N_('ops.ff_hostname'),N_('ops.ff_typo'),N_('ops.ff_lag'),N_('ops.ff_ping')];
 const OPS_FF_RATE={oncall:1/150,bgp:1/60};
@@ -335,7 +336,7 @@ const OPS_RUN={
  // the quickest-payback profitable unbuilt city via leased wave, dark-fiber IRU, or self-built land/subsea cable.
  // Never buys transit when Tier 1 or already transit-free; delays broadband on IRU/self-build POPs until fiber is lit.
  *expand(X){if(hyper())return;
-   const via=opsP('expand','via'),pay=opsP('expand','pay'),pace=opsP('expand','pace');
+   const via=opsP('expand','via'),dual=opsP('expand','dual'),pay=opsP('expand','pay'),pace=opsP('expand','pace');
    const t1Free=isTier1()||S.transit.length===0||scnRule('noTransit');
    const bbRevMo=c=>{const cap=eyeP(c)*rvBbCap(c),gross=cap*EYE_RATE*arpuOf(c)*rvBbArpu(c),
      lev=scnRule('levy'),ac=realEco(),cut=CITY[c].au?(lev?AU_LEVY:(ac?accessCut(c):AU_WHOLESALE)):(ac?accessCut(c):0);
@@ -343,14 +344,13 @@ const OPS_RUN={
    const avgTrRate=t1Free?0:(S.transit.length?Math.min(...S.transit.map(t=>transitPerG(NET[t.net],t.city,premOn(t)))):20);
    const estTrMo=c=>t1Free?0:eyeP(c)*rvBbCap(c)*0.45*avgTrRate;
    const popLive=c=>!!S.pops[c]&&!homeCut(c)&&(S.transit.some(t=>t.city===c)||S.links.some(l=>(l.a===c||l.b===c)&&!linkDown(l)&&capOf(l)>0));
+   const popPeers=c=>{const s=new Set();for(const l of S.links){if(l.a!==c&&l.b!==c)continue;const o=l.a===c?l.b:l.a;if(!S.pops[o]||homeCut(o))continue;if(!linkDown(l)||l.kind==='df'&&l.ready>S.day&&!(l.cut>S.day))s.add(o);}return s;};
    const affordMo=mo=>!R||!Number.isFinite(R.revMo)||!Number.isFinite(R.costMo)||R.revMo-R.costMo-mo>0;
    // 1. Launch broadband on already-built connected POPs that are profitable (e.g. newly lit IRU/self-built POPs).
    for(const c of Object.keys(S.pops).filter(c=>!S.pops[c].bb&&popLive(c)).sort((a,b)=>bbRevMo(b)-bbRevMo(a)||(a<b?-1:1))){
      const net=bbRevMo(c)-estTrMo(c),cost=bbCost(c);
      if(!(net>0)||cost/net>pay||!X.can('expand',cost))continue;
      if(X.pay('expand',()=>{ACT.launchBB({city:c});return !!S.pops[c].bb;})){X.did('expbb',c);yield;}}
-   // 2. Open at most one new profitable city per pace interval, only while the network itself is profitable.
-   if(S.ops.expDay>=0&&S.day-S.ops.expDay<pace)return;
    if(!affordMo(1))return;
    const anchors=Object.keys(S.pops).filter(popLive);if(!anchors.length)return;
    const sq=popStdQuote(),stdCost=sq?sq.cost:0,stdMo=sq?sq.mo:0;
@@ -361,22 +361,24 @@ const OPS_RUN={
    let seaFresh=typeof Worker==='undefined'||(typeof SEA_SURVEY!=='undefined'&&SEA_SURVEY.failed)?1:4;
    const quoteLink=(a,b,kind)=>{
      if(kind==='wave'){
-       if(modeOn('autarky')||noTalk(a,b)||!cnGateOk(a,b)||portsMax(a)-portsUsed(a)<1-1e-9)return null;
+       if(modeOn('autarky')||noTalk(a,b)||!cnGateOk(a,b)||portsMax(a)-portsUsed(a)<1-1e-9||(S.pops[b]&&portsMax(b)-portsUsed(b)<1-1e-9))return null;
        const ui={v:UI.via,c:UI.cnPrem,r:UI.route};UI.via='';UI.cnPrem=false;UI.route='';
        try{const border=cnCity(a)!==cnCity(b),mult=border?3:1,wr=waveRoute(a,b,mult,border);if(!wr)return null;
-         const ok=LT.map((x,i)=>i).filter(i=>waveOk(a,b,i)&&!subWaveWhy(i,wr.km,wr.sub)&&!soldOut(a,b,i,wr.cab));if(!ok.length)return null;
-         const need=Math.min(eyeP(b)*rvBbCap(b),Math.max(bbStart(b)*2,10)),tier=ok.find(i=>LT[i].g>=need)??ok.at(-1);
+         const bRg=S.pops[b]?(S.pops[b].rgen||0):(sq?sq.g:0),maxT=Math.min(RG[S.pops[a].rgen||0].maxLT,RG[bRg].maxLT);
+         const ok=LT.map((x,i)=>i).filter(i=>i<=maxT&&!subWaveWhy(i,wr.km,wr.sub)&&!soldOut(a,b,i,wr.cab));if(!ok.length)return null;
+         const fullDem=Math.max((S.pops[b]&&R.cityDem&&R.cityDem[b])||0,eyeP(b)*rvBbCap(b));
+         const need=Math.max(fullDem*1.25,bbStart(b)*2,10),tier=ok.find(i=>LT[i].g>=need)??ok.at(-1);
          const linkUp=Math.round(waveMo(wr.km,wr.sub,tier)*wr.wm);
          return {a,b,kind:'wave',tier,km:wr.km,sub:wr.sub,linkUp,linkMo:linkUp,instant:true,tag:LT[tier].n};
        }finally{UI.via=ui.v;UI.cnPrem=ui.c;UI.route=ui.r;}}
      if(kind==='iru'){
-       if(modeOn('autarky')||glassLvl()<2||RG[S.pops[a].rgen||0].cls<1||!dfAllowed(a,b))return null;
+       if(modeOn('autarky')||glassLvl()<2||RG[S.pops[a].rgen||0].cls<1||(S.pops[b]&&RG[S.pops[b].rgen||0].cls<1)||!dfAllowed(a,b))return null;
        const sc=isSub(a,b)?subDfCable(a,b):null,km=sc?sc.km:landKm(a,b),sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
        if(!sysSpanOk(sys,km)||glassNoWhy(km,!!sc,false))return null;
        const linkUp=sysCost(sys)+ampCount(km)*ampUp(false)*sysHx(sys),linkMo=dfLeaseAB(a,b,km)+ampCount(km)*AMP_MO;
        return {a,b,kind:'iru',sys,km,sub:!!sc,linkUp,linkMo,instant:false,tag:'IRU'};}
      if(kind==='build'){
-       if(RG[S.pops[a].rgen||0].cls<1)return null;
+       if(RG[S.pops[a].rgen||0].cls<1||(S.pops[b]&&RG[S.pops[b].rgen||0].cls<1))return null;
        if(!isSub(a,b)){
          if(glassLvl()<2||!dfAllowed(a,b))return null;
          const km=landKm(a,b),sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
@@ -390,6 +392,33 @@ const OPS_RUN={
        const q=sysQuote({lands:[a,b],routes:[[a,b,SUB_PAIRS_MAX]],design:'standard',up:u});if(q.why)return null;
        return {a,b,kind:'build',sub:true,u,km:q.km,linkUp:q.cost,linkMo:Math.round(q.km*OWNCAB_OM),instant:false,tag:'SUB'};}
      return null;};
+   const placeLink=q=>{
+     const ui={p:UI.pending,v:UI.via,c:UI.cnPrem,r:UI.route,m:UI.lmode,s:UI.dfSrc,y:UI.dfSys,d:UI.seaDesign,t:UI.seaterminal,e:UI.seaengineering,st:UI.dfStr,hc:UI.dfHc};
+     const n0=S.links.length;
+     try{UI.pending={a:q.a,b:q.b};UI.via='';UI.cnPrem=false;UI.route='';UI.dfStr=UI.dfHc=false;
+       if(q.kind==='wave')ACT.buildLink({tier:q.tier});
+       else if(q.kind==='iru'){UI.lmode='df';UI.dfSrc='lease';UI.dfSys=q.sys;ACT.orderDf();}
+       else if(q.kind==='build'&&!q.sub){UI.lmode='df';UI.dfSrc='build';UI.dfSys=q.sys;ACT.orderDf();}
+       else if(q.kind==='build'&&q.sub){UI.lmode='df';UI.dfSrc='cable';UI.seaDesign='standard';UI.seaterminal=q.u.terminal;UI.seaengineering=q.u.engineering;ACT.orderCable();}
+       return S.links.length>n0;
+     }finally{UI.pending=ui.p;UI.via=ui.v;UI.cnPrem=ui.c;UI.route=ui.r;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;UI.dfStr=ui.st;UI.dfHc=ui.hc;}};
+   // 1.5. When Safe-Metro dual-homing is on, heal at most one existing single-homed POP per shift with a 2nd metro link.
+   if(dual&&anchors.length>=2){
+     const qlBadSet=new Set();if(S.ql&&S.ql.m)for(const m in S.ql.m)if(qlFresh(m))for(const c of S.ql.m[m].b||[])qlBadSet.add(c);
+     const leaves=Object.keys(S.pops).filter(c=>!homeCut(c)&&popPeers(c).size<2).sort((a,b)=>(qlBadSet.has(b)-qlBadSet.has(a))||((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)||(a<b?-1:1));
+     for(const b of leaves){
+       const peers=popPeers(b),cands=anchors.filter(a=>a!==b&&!peers.has(a));if(!cands.length)continue;
+       const near=cands.slice().sort((x,y)=>kmBetween(x,b)-kmBetween(y,b)).slice(0,6);
+       if(cnCity(b))for(const x of cands.filter(x=>cnGateOk(x,b)&&!near.includes(x)).sort((x,y)=>kmBetween(x,b)-kmBetween(y,b)).slice(0,2))near.push(x);
+       let pickQ=null;
+       for(const a of near)for(const kind of kinds){
+         const q=quoteLink(a,b,kind);if(!q||!affordMo(q.linkMo)||!X.can('expand',q.linkUp,q.linkMo,true))continue;
+         const sc=(q.linkUp+12*q.linkMo)*(via==='auto'&&kind!=='wave'?0.85:1);
+         if(!pickQ||sc<pickQ.sc)pickQ={...q,sc};}
+       if(pickQ&&X.can('expand',pickQ.linkUp,pickQ.linkMo)&&X.pay('expand',()=>placeLink(pickQ))){X.did('expdual',b+' '+pickQ.tag);yield;break;}}}
+   // 2. Open at most one new profitable city per pace interval, only while the network itself is profitable.
+   if(S.ops.expDay>=0&&S.day-S.ops.expDay<pace)return;
+   const needDual=dual&&anchors.length>=2;
    let best=null,miss=null;
    for(const C of CITIES){const b=C.id;if(S.pops[b]||!cityOn(b)||(cnCity(b)&&!cnOk())||osOn(b))continue;
      const rev=bbRevMo(b),popFixed=popMo(b)+RG[0].mo+stdMo+(ruCity(b)?RU_BOX_MO:0),trMo=estTrMo(b),maxNet=rev-popFixed-trMo;
@@ -398,35 +427,43 @@ const OPS_RUN={
      const near=anchors.slice().sort((x,y)=>kmBetween(x,b)-kmBetween(y,b)).slice(0,6);
      if(cnCity(b))for(const x of anchors.filter(x=>cnGateOk(x,b)&&!near.includes(x)).sort((x,y)=>kmBetween(x,b)-kmBetween(y,b)).slice(0,2))near.push(x);
      const wantIx=S.ops.tpl.ix&&!modeOn('outcast')&&!!C.ix&&!isDk(b),ixMo=wantIx?ixPortMo(b,0):0;
-     for(const a of near)for(const kind of kinds){
-       if(kind!=='wave'&&dfRg>=0&&!dfRgOk)continue;
-       const q=quoteLink(a,b,kind);if(!q)continue;
-       const rUp=kind!=='wave'?dfRgUp:0,rMo=kind!=='wave'?dfRgMo:0;
-       const totUp=baseUp+rUp+q.linkUp+ixMo,upNow=popCost(b)+stdCost+rUp+q.linkUp+(q.instant?bbCost(b):0)+ixMo,fixMo=popFixed+rMo+q.linkMo+ixMo,netMo=rev-fixMo-trMo;
-       if(!(netMo>0))continue;
-       const pb=totUp/netMo;if(pb>pay||!affordMo(fixMo))continue;
-       const score=via==='auto'&&kind!=='wave'?pb*0.85:pb;
-       const cand={...q,totUp,upNow,fixMo,netMo,pb,score,wantIx};
-       if(!X.can('expand',upNow,fixMo,true)){if(!miss||cand.upNow<miss.upNow)miss=cand;continue;}
-       if(!best||cand.score<best.score-1e-9||(Math.abs(cand.score-best.score)<=1e-9&&(cand.netMo>best.netMo||(cand.netMo===best.netMo&&cand.b<best.b))))best=cand;}}
+     const evalCand=(q1,q2)=>{
+       const needDfRg=q1.kind!=='wave'||(!!q2&&q2.kind!=='wave');
+       if(needDfRg&&dfRg>=0&&!dfRgOk)return;
+       const rUp=needDfRg?dfRgUp:0,rMo=needDfRg?dfRgMo:0;
+       const lUp=q1.linkUp+(q2?q2.linkUp:0),lMo=q1.linkMo+(q2?q2.linkMo:0),instant=q1.instant||(!!q2&&q2.instant);
+       const totUp=baseUp+rUp+lUp+ixMo,upNow=popCost(b)+stdCost+rUp+lUp+(instant?bbCost(b):0)+ixMo,fixMo=popFixed+rMo+lMo+ixMo,netMo=rev-fixMo-trMo;
+       if(!(netMo>0))return;
+       const pb=totUp/netMo;if(pb>pay||!affordMo(fixMo))return;
+       const dfCnt=(q1.kind!=='wave'?1:0)+(q2&&q2.kind!=='wave'?1:0);
+       const score=via==='auto'?(q2?(dfCnt===2?pb*0.85:dfCnt===1?pb*0.92:pb):(dfCnt?pb*0.85:pb)):pb;
+       const cand={b,q1,q2,needDfRg,instant,km:Math.min(q1.km,q2?q2.km:Infinity),totUp,upNow,fixMo,netMo,pb,score,wantIx};
+       if(!X.can('expand',upNow,fixMo,true)){if(!miss||cand.upNow<miss.upNow)miss=cand;return;}
+       if(!best||cand.score<best.score-1e-9||(Math.abs(cand.score-best.score)<=1e-9&&(cand.netMo>best.netMo||(cand.netMo===best.netMo&&cand.b<best.b))))best=cand;};
+     if(!needDual){
+       for(const a of near)for(const kind of kinds){const q=quoteLink(a,b,kind);if(q)evalCand(q,null);}
+     }else{
+       const byA=[];
+       for(const a of near){let ba=null;
+         for(const kind of kinds){const q=quoteLink(a,b,kind);if(!q)continue;if(kind!=='wave'&&dfRg>=0&&!dfRgOk)continue;
+           const sc=(q.linkUp+12*q.linkMo)*(via==='auto'&&kind!=='wave'?0.85:1);
+           if(!ba||sc<ba.sc)ba={...q,sc};}
+         if(ba)byA.push(ba);}
+       for(let i=0;i<byA.length;i++)for(let j=i+1;j<byA.length;j++)evalCand(byA[i],byA[j]);}}
    if(!best){if(miss)X.can('expand',miss.upNow,miss.fixMo);return;}
    if(!X.can('expand',best.upNow,best.fixMo))return;
+   let q1=best.q1,q2=best.q2;if(q2&&q1.kind==='wave'&&q2.kind!=='wave')[q1,q2]=[q2,q1];
    const ok=X.pay('expand',()=>{
-     const ui={p:UI.pending,v:UI.via,c:UI.cnPrem,r:UI.route,m:UI.lmode,s:UI.dfSrc,y:UI.dfSys,d:UI.seaDesign,t:UI.seaterminal,e:UI.seaengineering,st:UI.dfStr,hc:UI.dfHc};
-     try{UI.pending={a:best.a,b:best.b};UI.via='';UI.cnPrem=false;UI.route='';UI.dfStr=UI.dfHc=false;
-       if(best.kind==='wave')ACT.buildLink({tier:best.tier});
-       else if(best.kind==='iru'){UI.lmode='df';UI.dfSrc='lease';UI.dfSys=best.sys;ACT.orderDf();}
-       else if(best.kind==='build'&&!best.sub){UI.lmode='df';UI.dfSrc='build';UI.dfSys=best.sys;ACT.orderDf();}
-       else if(best.kind==='build'&&best.sub){UI.lmode='df';UI.dfSrc='cable';UI.seaDesign='standard';UI.seaterminal=best.u.terminal;UI.seaengineering=best.u.engineering;ACT.orderCable();}
-       if(!S.pops[best.b])return false;
-       if(best.kind!=='wave'&&dfRgOk&&RG[S.pops[best.b].rgen||0].cls<1&&S.cash>=swapCost(best.b,dfRg))ACT.upRouter({city:best.b,g:dfRg});
-       if(best.instant&&!S.pops[best.b].bb&&S.cash>=bbCost(best.b))ACT.launchBB({city:best.b});
-       if(best.wantIx&&S.ixp[best.b]===undefined&&S.cash>=ixPortMo(best.b,0))ACT.buyIx({city:best.b,tier:0});
-       if(S.ops.tpl.kit){const k=utilityKit(best.b);if(k&&k.cost&&S.cash-k.cost>=S.ops.floor)ACT.utilityKit({city:best.b,cost:k.cost});}
-       if(!t1Free&&S.ops.tpl.transit&&best.instant&&best.km>1500){const pn=opsProv(best.b);if(pn&&S.cash-PORT[0].setup>=S.ops.floor)ACT.buyTransit({city:best.b,net:pn.id,tier:0});}
-       return true;
-     }finally{UI.pending=ui.p;UI.via=ui.v;UI.cnPrem=ui.c;UI.route=ui.r;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;UI.dfStr=ui.st;UI.dfHc=ui.hc;}});
-   if(ok){S.ops.expDay=S.day;X.did('expand',best.b+' '+best.tag);yield;}},
+     ACT.buildPop({city:best.b});if(!S.pops[best.b])return false;
+     if(best.needDfRg&&dfRgOk&&RG[S.pops[best.b].rgen||0].cls<1&&S.cash>=swapCost(best.b,dfRg))ACT.upRouter({city:best.b,g:dfRg});
+     if(!placeLink(q1))return false;
+     if(q2)placeLink(q2);
+     if(best.instant&&!S.pops[best.b].bb&&S.cash>=bbCost(best.b))ACT.launchBB({city:best.b});
+     if(best.wantIx&&S.ixp[best.b]===undefined&&S.cash>=ixPortMo(best.b,0))ACT.buyIx({city:best.b,tier:0});
+     if(S.ops.tpl.kit){const k=utilityKit(best.b);if(k&&k.cost&&S.cash-k.cost>=S.ops.floor)ACT.utilityKit({city:best.b,cost:k.cost});}
+     if(!t1Free&&S.ops.tpl.transit&&best.instant&&best.km>1500){const pn=opsProv(best.b);if(pn&&S.cash-PORT[0].setup>=S.ops.floor)ACT.buyTransit({city:best.b,net:pn.id,tier:0});}
+     return true;});
+   if(ok){S.ops.expDay=S.day;const tag=q2?(q1.tag===q2.tag?'2×'+q1.tag:q1.tag+'+'+q2.tag):q1.tag;X.did('expand',best.b+' '+tag);yield;}},
  // The optics orders add up what is sold on each fiber once per run (fiberUse(), #533), not once per fiber: optics never
  // change what is sold, and ACT.setChCount() still checks for itself.
  *optics(X){const at=opsP('optics','at')/100,big=opsP('optics','pick')==='big',fresh=opsP('optics','fresh'),gpd=(o,l)=>optG(o,l)/optCost(o),fu=fiberUse();
