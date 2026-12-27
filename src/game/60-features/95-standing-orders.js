@@ -747,11 +747,13 @@ const OPS_RUN={
      const nm=price(pickT);if(!X.can('waveup',nm,nm-(l.mo||0)))continue;
      if(X.pay('waveup',()=>{const t0=l.tier;ACT.upLink({id:l.id,tier:pickT});return l.tier!==t0;})){
        const k=edgeKey(l);edgeCap.set(k,(edgeCap.get(k)||0)+capOf(l)-cap);X.did('waveup',l.a+'|'+l.b+' '+LT[pickT].n);yield;}}
-   // If all waves on a non-DF (or maxed-out C+L DF) route are already at max tier and combined load >= at (or under Safe-Metro failover need), add a parallel wave (up to 8).
+   // If all active waves on a non-DF (or maxed-out C+L DF) route are already at max tier and combined load >= at (or under Safe-Metro failover need),
+   // add a parallel wave (up to 24 active waves where DF is not allowed, e.g. China; 8 elsewhere).
    const byEdge=new Map();
-   for(const l of S.links){if(l.kind!=='wave'||l.fwv||linkDown(l))continue;const k=edgeKey(l);if(!okWaveE(k))continue;(byEdge.get(k)||byEdge.set(k,[]).get(k)).push(l);}
-   for(const [k,ls] of byEdge){if(ls.length>=8)continue;
-     const a=ls[0].a,b=ls[0].b;if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||!cnGateOk(a,b))continue;
+   for(const l of S.links){if(l.kind!=='wave'||l.fwv||l.standby||linkDown(l))continue;const k=edgeKey(l);if(!okWaveE(k))continue;(byEdge.get(k)||byEdge.set(k,[]).get(k)).push(l);}
+   for(const [k,ls] of byEdge){
+     const a=ls[0].a,b=ls[0].b,maxW=!dfAllowed(a,b)?24:8;
+     if(ls.length>=maxW||!S.pops[a]||!S.pops[b]||noTalk(a,b)||!cnGateOk(a,b))continue;
      if(ls.some(l=>{for(let t=l.tier+1;t<LT.length;t++)if(!subWaveWhy(t,l.km,l.sub)&&!soldOut(l.a,l.b,t,l.cable)&&waveOk(l.a,l.b,t))return true;return false;}))continue;
      const cap=ls.reduce((s,l)=>s+capOf(l),0),load=ls.reduce((s,l)=>s+((R.load&&R.load[l.id])||0),0)*opsAhead(),qNeed=qlNeed.get(k)||0;
      if(!(cap>0)||(load<cap*at&&!(qNeed>0&&(edgeCap.get(k)||cap)<qNeed))||portsMax(a)-portsUsed(a)<1-1e-9||portsMax(b)-portsUsed(b)<1-1e-9)continue;
