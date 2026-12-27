@@ -23,7 +23,10 @@
    enters the network there as business demand. Spats: pieSpatHome(cc) keeps a country's customers on its own dishes,
    pieAirBlock(a,b) keeps country a's traffic off country b's dishes; both apply to backhaul as to terminals. */
 const PIE_C=300,PIE_RE=6371,PIE_MIN_KM=3000,PIE_BENT=1000,PIE_SPILL=8,PIE_HOP=1,PIE_FOOT=3,PIE_LAT_PREM=0.5,PIE_BH_W=1e5;
-const pieKm=(a,b)=>{const A=CITY[a],B=CITY[b];return hav(A.lon,A.lat,B.lon,B.lat);};
+let PIE_KM=null;
+const pieKm=(a,b)=>{if(a===b)return 0;const nc=CITIES.length;if(!PIE_KM||PIE_KM.length!==nc*nc)PIE_KM=new Float64Array(nc*nc);
+  const i=CIDX[a],j=CIDX[b],k=i<j?i*nc+j:j*nc+i;let v=PIE_KM[k];if(v>0)return v-1;
+  const A=CITY[a],B=CITY[b];v=hav(A.lon,A.lat,B.lon,B.lat);PIE_KM[k]=v+1;return v;};
 // Does crust id cover city c? A shell reaches a few degrees past its inclination; a polar one reaches everywhere.
 const pieCovers=(id,c)=>!!CRUSTS[id].polar||Math.abs(CITY[c].lat)<=CRUSTS[id].inc+PIE_FOOT;
 const pieLased=id=>pieLiveLas(id)>CRUSTS[id].full*PIE_RAW;
@@ -36,22 +39,25 @@ const pieLandOk=(ca,dc)=>!(pieSpatHome(ca)&&dc!==ca)&&!pieAirBlock(ca,dc);
    crust any dish on the backbone. Some customers need lasers (flywifi, marsorb: T.las). cr: what each crust has left (none: no limit).
    Between crusts that land it as well, the one with most room left: overflow fills an idle crust, not the polar one far north depends on.
    A dish cut off from the backbone (a POP whose fiber is not lit yet) comes last: its traffic may have no way out. */
-function pieLand(c,t,ds,hubs,bw=0,cr=null){const T=BIZ_T[t],cc=CITY[c].cc;let best=null,bk=Infinity,bl=-1;
-  for(const id of hubs){if(!pieCovers(id,c))continue;const las=pieLased(id);if(T.las&&!las)continue;const cl=cr&&id in cr?cr[id]:Infinity;if(!(cl>0))continue;
-    for(let k=0;k<ds.length;k++){const d=ds[k];if(!pieCovers(id,d.city)||!pieLandOk(cc,d.cc)||T.home&&d.cc!==cc)continue;const km=c===d.city?0:pieKm(c,d.city),left=Math.min(d.left,cl);
-      if(d.left>0&&(km<=PIE_BENT||(las&&d.ok))){const v=km+(d.ok?0:PIE_BENT*3)+(left<bw?1e6:0);if(v<bk||v===bk&&cl>bl){bk=v;bl=cl;best={k,cr:id,left};}}}}
+function pieLand(c,t,ds,hubs,bw=0,cr=null,hm=null){const T=BIZ_T[t],cc=CITY[c].cc,clat=Math.abs(CITY[c].lat),home=pieSpatHome(cc);let best=null,bk=Infinity,bl=-1;
+  for(let hi=0;hi<hubs.length;hi++){const id=hubs[hi],H=CRUSTS[id];if(!H.polar&&clat>H.inc+PIE_FOOT)continue;const las=hm?hm[hi]:pieLased(id);if(T.las&&!las)continue;const cl=cr&&id in cr?cr[id]:Infinity;if(!(cl>0))continue;
+    const bit=1<<hi;
+    for(let k=0;k<ds.length;k++){const d=ds[k];if(!(d.left>0))continue;if(hm?!(d._cov&bit):!pieCovers(id,d.city))continue;if((home&&d.cc!==cc)||pieAirBlock(cc,d.cc)||T.home&&d.cc!==cc)continue;
+      const km=c===d.city?0:pieKm(c,d.city),left=Math.min(d.left,cl);
+      if(km<=PIE_BENT||(las&&d.ok)){const v=km+(d.ok?0:PIE_BENT*3)+(left<bw?1e6:0);if(v<bk||v===bk&&cl>bl){bk=v;bl=cl;best={k,cr:id,left};}}}}
   return best;}
-function pieGraph(adj,edges,COMP,pops,NE){const NC=CITIES.length,hubs=pieHubs(),ds=pieDishes();
+function pieGraph(adj,edges,COMP,pops,NE){const NC=CITIES.length,hubs=pieHubs(),ds=pieDishes(),hm=hubs.map(pieLased);
   const X={hubs,ds,term:{},gs:{},gx:{},gsBw:{},cr:{},isl:[],l2o:{},l2p:{},up:[],ne:NE,adj,nc:NC,sk:[],bh:[],bhNo:[],res:{},main:-1};
   for(const id of hubs)X.cr[id]=pieCap(id);
   // The backbone: the island with the most POPs (ties: the home city's).
   const cnt=new Map();for(const p of pops){const k=COMP[CIDX[p]];if(k>=0)cnt.set(k,(cnt.get(k)||0)+1);}
   let main=-1,mn=0;const hk=S.home&&S.pops[S.home]?COMP[CIDX[S.home]]:-1;for(const [k,n] of cnt)if(n>mn||(n===mn&&k===hk)){main=k;mn=n;}X.main=main;
-  for(const d of ds){const ci=CIDX[d.city];d.ok=COMP[ci]>=0&&COMP[ci]===main;d.left=d.g;if(!d.ok)X.isl.push(d.city);}
+  for(const d of ds){const ci=CIDX[d.city];d.ok=COMP[ci]>=0&&COMP[ci]===main;d.left=d.g;if(!d.ok)X.isl.push(d.city);
+    let cm=0;for(let hi=0;hi<hubs.length;hi++)if(pieCovers(hubs[hi],d.city))cm|=1<<hi;d._cov=cm;}
   // Terminals first: each takes what its dish and its crust have left, in S.biz order. What one dish cannot hold spills onto
   // the next one in reach (a customer bigger than a full dish); gs is the first dish, gx every [dish, Gbps] when split.
   if(hubs.length)for(const b of S.biz){const T=BIZ_T[b.type];if(!T.orbit)continue;let r=b.bw;const parts=[];
-    for(let i=0;i<PIE_SPILL&&r>0;i++){const L=pieLand(b.city,b.type,ds,hubs,r,X.cr);if(!L)break;const d=ds[L.k],a=Math.max(0,Math.min(r,d.left,X.cr[L.cr]));if(!(a>0))break;
+    for(let i=0;i<PIE_SPILL&&r>0;i++){const L=pieLand(b.city,b.type,ds,hubs,r,X.cr,hm);if(!L)break;const d=ds[L.k],a=Math.max(0,Math.min(r,d.left,X.cr[L.cr]));if(!(a>0))break;
       d.left-=a;X.cr[L.cr]-=a;r-=a;X.gsBw[d.city]=(X.gsBw[d.city]||0)+a;parts.push([d.city,a]);}
     if(!parts.length)continue;X.gs[b.id]=parts[0][0];X.term[b.id]=b.bw-r;if(parts.length>1)X.gx[b.id]=parts;}
   // Backhaul for cut-off POPs, after terminals and before sky circuits (see the top).

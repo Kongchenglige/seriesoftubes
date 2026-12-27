@@ -75,7 +75,7 @@ function after(){if(pzOn()){pzAfter();return;}NOC.dirty=true;if(S)purgeInc();rou
    not stall the game each time a sync lands. Without a worker (tests, a failed one) it is after(). */
 function afterOff(){if(pzOn()||!S){after();return;}const s=S;if(!rwRouteOff(()=>{if(S===s)after();}))after();}
 const isTablet=()=>innerWidth>760&&innerWidth<=1200;
-function selectLink(id){UI.sel={type:'link',id};UI.confirm=null;if(isTablet()||isPhone())UI.leftOpen=false;$('panel').classList.remove('full');renderPanel();renderLeft();}
+function selectLink(id){UI.sel={type:'link',id};if(R&&R.efLite)compute(true);UI.confirm=null;if(isTablet()||isPhone())UI.leftOpen=false;$('panel').classList.remove('full');renderPanel();renderLeft();}
 // Frame the whole drawn line (cables bend far from the straight one) in the part of the map the panel leaves free:
 // above a phone's bottom sheet, left of the side panel. Long links zoom out to fit; short ones zoom in like a city.
 // A puzzle keeps its own framing beside the puzzle card (pzCam).

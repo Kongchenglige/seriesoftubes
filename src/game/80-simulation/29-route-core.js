@@ -7,10 +7,10 @@
    code; only where it lives changed (tests/routing-reference.slow.test.js, tests/speed.slow.test.js, scripts/route-fuzz.js). */
 function routeCore(){
   // The day's state, set by nodes() and run(). (TR, base and eff, the ranks, are for the reference loop of the tests.)
-  let NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD,
+  let NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD,EFL=false,
     E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,ev,day,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
     TE,SPILL,TT,teCache,adj,CORE,OUT,REACH,DSEL,PREFC,BRJ,COMP,SDi,SPi,ALONE,TR,base,eff,
-    NX=0,USED=null,CAPX=null,CIX=null,HPX=null,DTX=null,VISX=null,TEF=null,EP=0;
+    NX=0,USED=null,CAPX=null,CIX=null,HPX=null,DTX=null,VISX=null,TEF=null,EP=0,REM_LEFT=0;
   // The flow being routed, and from its POP: distances, arriving edges and the paths walked so far, by city index.
   // F: its index; fci, fnj: its city and network index. BRX: BRJ with each list as a list object of one shape (lx()).
   let F=0,fci=0,fnj=0,Dv=null,Pv=null,PP=null,vis=0,GN=0,walked=[],BRX=[];const G=[],REST=[];
@@ -20,8 +20,10 @@ function routeCore(){
   const byRank=rank=>{const B=new Array(BRX.length);for(let j=0;j<BRX.length;j++){const l=BRX[j][rank];B[j]=l===undefined?null:l;}return B;};
   const nodeTake=(i,a)=>{const o=NRES[i];NRES[i]=o-a;if(o>1e-3&&NRES[i]<=1e-3)EP++;if(!NSEEN[i]){NSEEN[i]=1;NORD.push(i);}NLOAD[i]=(NLOAD[i]||0)+a;};
   // t.g gives each egress a slot in t.v, so adding to it allocates nothing (a Map of numbers boxes every new sum).
+  // In efLite mode (no link inspected / paper trial), keep only t.g for L2 scenic routing and skip ACN/ACD.
   const carry=(l,eg,nr,ci,a)=>{let t=l.tr;if(!t){t=l.tr={g:new Map(),v:[],n:[],d:[]};EL.push(l);}const s=t.g.get(eg);if(s===undefined){t.g.set(eg,t.v.length);t.v.push(0+a);}else t.v[s]+=a;
-    let k=l.i*NKN+nr;if(!SEN[k]){SEN[k]=1;t.n.push(nr);}ACN[k]=(ACN[k]||0)+a;k=l.i*NC+ci;if(!SED[k]){SED[k]=1;t.d.push(ci);}ACD[k]=(ACD[k]||0)+a;};
+    if(EFL)return;
+    let k=l.i*NKN+nr;if(!SEN[k]){SEN[k]=1;t.n.push(nr);}ACN[k]+=a;k=l.i*NC+ci;if(!SED[k]){SED[k]=1;t.d.push(ci);}ACD[k]+=a;};
   // TEF[src*NC+dst]: 1 once no detour exists for that pair (capacity only shrinks, so there never will be one again).
   // Most calls are those: a byte read, not a Map lookup. The kept path is still valid while every edge and node on it has room.
   const altPath=(src,dst,base)=>{const key=src*NC+dst;if(TEF[key]===1)return null;const c0=teCache.get(key);
@@ -73,16 +75,28 @@ function routeCore(){
   // path with one full link or node fits nothing for the rest of this pass: mark it, and later tries cost nothing
   // (most tries are into paths that filled up earlier).
   const push=(x,P,want,keep=0)=>{if(P.dead)return 0;const e=E[x];const path=P.path,ni=P.ni;let amt=want;
-    const PN=path.length;for(let k=0;k<PN;k++){const l=path[k],r=l.res;if(r<=1e-6){P.dead=1;return 0;}amt=Math.min(amt,r-l.cap*keep);}
-    const last=ni.length-1;
-    for(let k=0;k<=last;k++){const i=ni[k];if(!HAS[i])continue;const r=NRES[i];if(r<=1e-6){P.dead=1;return 0;}const w=k&&k<last?PASS[i]:1;amt=Math.min(amt,r/w);}
-    if(amt<=1e-6)return 0;
-    for(let k=0;k<=last;k++){const i=ni[k];if(HAS[i])nodeTake(i,k&&k<last?amt*PASS[i]:amt);}
+    const PN=path.length;
+    if(PN===0){
+      const ci=fci;
+      if(HAS[ci]){const r=NRES[ci];if(r<=1e-6){P.dead=1;return 0;}if(r<amt)amt=r;if(amt<=1e-6)return 0;nodeTake(ci,amt);}
+      else if(amt<=1e-6)return 0;
+    }else{
+      for(let k=0;k<PN;k++){const l=path[k],r=l.res;if(r<=1e-6){P.dead=1;return 0;}const av=r-l.cap*keep;if(av<amt)amt=av;}
+      const last=ni.length-1;
+      for(let k=0;k<=last;k++){const i=ni[k];if(!HAS[i])continue;const r=NRES[i];if(r<=1e-6){P.dead=1;return 0;}const w=k&&k<last?PASS[i]:1,av=r/w;if(av<amt)amt=av;}
+      if(amt<=1e-6)return 0;
+      for(let k=0;k<=last;k++){const i=ni[k];if(HAS[i])nodeTake(i,k&&k<last?amt*PASS[i]:amt);}
+    }
     const ek=e.ek,nr=fnj,ci=fci;if(!e.told||e.dup){R2.egDesc[ek]=e.desc||(e.desc={lab:e.lab,city:e.city,k:e.k});e.told=true;}
-    for(let k=0;k<PN;k++){const l=path[k],o=l.res;l.res=o-amt;if(o>1e-3&&l.res<=1e-3)EP++;l.ld+=amt;carry(l,ek,nr,ci,amt);}
-    USED[x]+=amt;FREM[F]-=amt;
+    if(PN>0){
+      if(EFL){for(let k=0;k<PN;k++){const l=path[k],o=l.res;l.res=o-amt;if(o>1e-3&&l.res<=1e-3)EP++;l.ld+=amt;}}
+      else{for(let k=0;k<PN;k++){const l=path[k],o=l.res;l.res=o-amt;if(o>1e-3&&l.res<=1e-3)EP++;l.ld+=amt;carry(l,ek,nr,ci,amt);}}
+    }
+    USED[x]+=amt;const r0=FREM[F],r1=r0-amt;FREM[F]=r1;if(r0>1e-6&&r1<=1e-6)REM_LEFT--;
     {let ok=amt;const cf=CNB[ci],ce=e.cn,cn=NCN[nr],bz=FBZ[F]===1;
-      if(cf!==ce||(cf&&!cn)||(!cf&&cn&&e.k==='t')){const prem=(e.k==='t'&&e.prem)||(e.k==='p'&&e.pnc)||path.some(x=>x.links&&x.links.some(y=>y.premium));const loss=gfwLoss(prem,ev.gfw>day);R2.gfwLost+=amt*loss;R2.gfwCross+=amt;ok=amt*(1-loss);}
+      if(cf!==ce||(cf&&!cn)||(!cf&&cn&&e.k==='t')){let prem=(e.k==='t'&&e.prem)||(e.k==='p'&&e.pnc);
+        if(!prem)for(let k=0;k<PN;k++)if(path[k].hasPrem){prem=true;break;}
+        const loss=gfwLoss(prem,ev.gfw>day);R2.gfwLost+=amt*loss;R2.gfwCross+=amt;ok=amt*(1-loss);}
       SRV[ci]+=ok;R2.served+=ok;if(bz)R2.bizSrv[CITIES[ci].id]+=ok;if(e.rank<=2)R2.peered+=ok;if(e.k==='t'){const k=e.ts*NN+nr;if(!TNS[k]){TNS[k]=1;if(!TNK[e.ts]){TNK[e.ts]=[];TORD.push(e);}TNK[e.ts].push(nr);}TNA[k]+=ok;}
         // Backhaul to transit: users notice the round trip to the exit. Up to 20 ms (about 1,500 km) is free, then
         // it gets worse, and past 50 ms broadband and internet services count as bad service (#…). Under sender pays,
@@ -171,33 +185,20 @@ function routeCore(){
      function quickly and keeps it, while compute() as a whole is too big to optimise cheaply (it would run unoptimised,
      boxing every number, and be compiled again and again in the background). The tables of a flow's city (distances,
      paths) are set up only once it has an exit list at this rank. */
+  let CA_IDX=null,ACT_F=null,ACT_N=-1;
   const rankPass=(rank,pass)=>{const BR=byRank(rank);
-    for(F=0;F<NF;F++){
-      if(FREM[F]<=1e-6||(rank===0&&FCA[F]===0)||(pass!==0&&FBZ[F]!==(pass===1?1:0)))continue;
+    const useArr=rank===0?CA_IDX:ACT_N>=0?ACT_F:null,lim=rank===0?CA_IDX.length:ACT_N>=0?ACT_N:NF;
+    for(let fi=0;fi<lim;fi++){
+      F=useArr?useArr[fi]:fi;
+      if(FREM[F]<=1e-6||(pass!==0&&FBZ[F]!==(pass===1?1:0)))continue;
       fnj=FNJ[F];let lst=BR[fnj];if(!lst)continue;fci=FCI[F];if(lst.cs){lst=lst.cs[COMP[fci]];if(!lst)continue;}
       Dv=SDi[fci];Pv=SPi[fci];PP=walked[fci]||(walked[fci]=[]);vis++;
-      /* Groups are tried nearest first, preferred exits before the rest, in the order a stable sort of the usable
-         exits gives. Exits only fill up once tried, so the usable ones stay the same until then. Nearly every flow
-         fits in its first group: find that one with a scan (nothing is visited yet), and sort only what is left
-         when it does not fit. Most often the group is the POP's own exits: with no preferred exit on the list
-         and no other city at distance 0, the usable ones here are exactly the first group, already in order.
-         The group is G[0..GN): emptying an array (length=0) gives back its storage, and the next push allocates it again. */
       GN=0;
       if(!lst.hi&&!lst.mx&&ALONE[fci]){const here=lst.xat.get(fci);if(here)for(let h=0;h<here.length;h++){const x=here[h];if(USED[x]<CAPX[x]&&!gone(x))G[GN++]=x;}}
       if(!GN){
-        // One scan: the best (preference, distance) so far and, in list order, the exits within 1e-6 of it. The best
-        // distance only goes down, so dropping the ones it leaves behind gives exactly the exits a second scan would.
-        // Exits that are full stay full for this pass: when a quarter of a list is, it is rewritten without them.
-        /* gc[ci]: the first group this list gave a flow from city ci. Exits only fill up during routing, so while all of
-           them still have room no other exit can have become better, and the scan would find the same group (an
-           empty one, no usable exit, stays empty). */
         const gc=lst.gc,c=gc[fci];
         if(c!==undefined&&allRoom(c)){if(!c.length)continue;for(let k=0;k<c.length;k++)G[GN++]=c[k];}else{
         if(lst.ord){
-        /* The list in this city's order, kept by the route cache (xOrder()): the first group is where it starts, past
-           the exits that are full or on a full path. Those stay so for the rest of the routing, so the start (cur) only
-           moves on. The group is the next exits of the same preference within 1e-6 of the first one's distance, in the
-           order the sort gave them: what the scan below finds. */
         const A=xOrder(lst,fci),N=A.length,cur=lst.cur;let k=cur[fci]|0;while(k<N&&(USED[A[k]]>=CAPX[A[k]]||gone(A[k])))k++;cur[fci]=k;
         if(k===N){gc[fci]=NOG;continue;}
         const bh=HPX[A[k]],bd=Dv[CIX[A[k]]]+DTX[A[k]];
@@ -210,9 +211,9 @@ function routeCore(){
         if(full*4>=L.length&&full){let k=0;for(let li=0;li<L.length;li++){const e=L[li];if(USED[e]<CAPX[e])L[k++]=e;}L.length=k;}
         if(bh>1){gc[fci]=NOG;continue;}
         if(GN>1)sortD(G,GN);gc[fci]=G.slice(0,GN);}}}
-      sendGroup(G,0,GN);
+      if(GN===1){const x=G[0];VISX[x]=vis;if(!dud(x))send(x,FREM[F]);}
+      else sendGroup(G,0,GN);
       if(FREM[F]<=1e-6)continue;
-      // What is left, nearest first: with a kept order, the usable exits in it (the order sorting them gives).
       REST.length=0;if(lst.ord){const A=xOrder(lst,fci);for(let i=lst.cur[fci]|0;i<A.length;i++)if(usable(A[i]))REST.push(A[i]);}
       else{const L=lst.x;for(let li=0;li<L.length;li++)if(usable(L[li]))REST.push(L[li]);sortD(REST);}
       for(let i=0;i<REST.length&&FREM[F]>1e-6;){
@@ -235,24 +236,30 @@ function routeCore(){
     else{const xat=new Map();for(const [c,h] of A.at)xat.set(c,h.map(e=>e.xi));w={x:A.map(e=>e.xi),xat,hi:!!A.hi,mx:!!A.mx,gc:[],ord:A.ord||null,cur:[],cs:null};}
     W.set(A,w);return w;};
   return {nodeTake,carry,
-    nodes(o){({NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD}=o);},
+    nodes(o){({NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD}=o);EFL=!!o.EFL;},
     run(o,PASSES,RANKS,RSET){({E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,ev,day,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
         TE,SPILL,TT,teCache,adj,CORE,OUT,REACH,DSEL,PREFC,BRJ,COMP,SDi,SPi,ALONE,TR,base,eff}=o);
       NX=E.length;USED=new Float64Array(NX);CAPX=new Float64Array(NX);CIX=new Int32Array(NX);HPX=new Uint8Array(NX);DTX=new Float64Array(NX);VISX=new Int32Array(NX);
       for(let x=0;x<NX;x++){const e=E[x];USED[x]=e.used;CAPX[x]=e.cap;CIX[x]=e.ci;HPX[x]=e.hp;DTX[x]=e.dt;}
       F=0;fci=0;fnj=0;Dv=null;Pv=null;PP=null;vis=0;GN=0;walked=[];EP=0;LRs=-1;LRD=null;
+      REM_LEFT=0;let caN=0;for(let i=0;i<NF;i++){if(FREM[i]>1e-6)REM_LEFT++;if(FCA[i])caN++;}
+      CA_IDX=new Int32Array(caN);for(let i=0,k=0;i<NF;i++)if(FCA[i])CA_IDX[k++]=i;
+      ACT_F=null;ACT_N=-1;
       TC=TT?new Map():null;
-      if(TE){const n=adj.length;TEO=new Int32Array(n+1);let k=0;for(let u=0;u<n;u++){TEO[u]=k;const a=adj[u];if(a)k+=a.length;}TEO[n]=k;
-        TEN=new Int32Array(k);TEE=new Array(k);k=0;for(let u=0;u<n;u++){const a=adj[u];if(a)for(let j=0;j<a.length;j++){TEN[k]=a[j][0];TEE[k]=a[j][1];k++;}}}TEF=TE?new Uint8Array(NC*NC):null;
+      // Only ground nodes (<NC) and finite-weight IGP edges enter TEO/TEN/TEE: orbit edges (w=Infinity) never carry IP traffic.
+      if(TE){const n=Math.min(adj.length,NC);TEO=new Int32Array(n+1);let k=0;for(let u=0;u<n;u++){TEO[u]=k;const a=adj[u];if(a)for(let j=0;j<a.length;j++)if(a[j][0]<n&&a[j][1].w!==Infinity)k++;}TEO[n]=k;
+        TEN=new Int32Array(k);TEE=new Array(k);k=0;for(let u=0;u<n;u++){const a=adj[u];if(a)for(let j=0;j<a.length;j++){const v=a[j][0],e=a[j][1];if(v<n&&e.w!==Infinity){TEN[k]=v;TEE[k]=e;k++;}}}}TEF=TE?new Uint8Array(NC*NC):null;
       const W=new Map();BRX=new Array(BRJ.length);for(let j=0;j<BRJ.length;j++){const m=BRJ[j],b={};for(const r in m)b[r]=lx(m[r],W);BRX[j]=b;}
-      for(const pass of PASSES)for(const rank of RANKS){
+      for(const pass of PASSES){ACT_N=-1;for(const rank of RANKS){
+        if(!REM_LEFT)break;
         if(!RSET.has(rank))continue;
         if(DSEL.has(rank)){directPass(rank,pass);continue;}
         rankPass(rank,pass);
-      }
+        if(rank>0&&REM_LEFT>0&&REM_LEFT*3<NF&&ACT_N<0){ACT_F=new Int32Array(REM_LEFT);let k=0;for(let i=0;i<NF;i++)if(FREM[i]>1e-6)ACT_F[k++]=i;ACT_N=k;}
+      }}
       for(let x=0;x<NX;x++)E[x].used=USED[x];
       // Nothing of this day is kept: the next run() sets its own.
-      E=R2=BRJ=BRX=SDi=SPi=teCache=TEF=TEE=TC=null;TSD=TSP=null;walked=[];}};
+      E=R2=BRJ=BRX=SDi=SPi=teCache=TEF=TEE=TC=CA_IDX=ACT_F=null;TSD=TSP=null;walked=[];}};
 }
 // The core in use (a test can put the plain one in its place: tests/speed.slow.test.js).
 let ROUTE=routeCore();

@@ -52,7 +52,7 @@ function rwGo(g,v,fin){const t0=performance.now();for(;;){let s;try{s=dayStep(g,
   // The worker also needs what compute() reads from yesterday's R: link loads, and the scenic circuits' paths.
   // While R is the worker's own last answer (RW.wR), it keeps its R.efg rather than getting it back (efg 0, rwServe()).
   const mine=R===RW.wR;
-  try{w.postMessage({seq,S,load:R.load,l2route:R.l2route,efg:mine?0:rwEfgOut(R.efg),wseq:mine?RW.wseq:0,...(tr?{trial:tr.metro?{metro:tr.metro,f0:tr.f0}:tr.dark?{dark:tr.dark,s0:tr.s0,L0:tr.L0}:{b:tr.trial,hx:tr.hx}}:{})});}
+  try{w.postMessage({seq,S,load:R.load,l2route:R.l2route,efFull:!!(UI.sel&&UI.sel.type==='link')||pzOn()||!!window.__TUBES_TEST__,efg:mine?0:rwEfgOut(R.efg),wseq:mine?RW.wseq:0,...(tr?{trial:tr.metro?{metro:tr.metro,f0:tr.f0}:tr.dark?{dark:tr.dark,s0:tr.s0,L0:tr.L0}:{b:tr.trial,hx:tr.hx}}:{})});}
   catch(e){console.error('[tubes] route worker post',e);rwKill();try{here();}catch(e){tickErr(e);rwEnd(fin);return;}continue;}
   const t1=performance.now();RW.stat.post+=t1-t;RW.job={seq,g,gen:RW.gen,t:t1,state:S,tr,fin};RW.gap++;return;}}
 /* Where a resting day goes on. A frame drawn moments ago leaves time before the next one: the day goes on in a task of
@@ -168,7 +168,7 @@ function rwServe(m){if(m.gz!==undefined){gzB64(m.txt).then(data=>postMessage({gz
     else if(m.efg)Object.defineProperty(R,'efg',{value:rwEfgIn(m.efg)});
     // A sales trial (offerTrial()) or the intern's fiber test (opsDarkTrial()): its answer only. What the worker keeps
     // for the next routing (RW.last, RW.desc) stays.
-    if(m.trial){const t=performance.now(),ok=m.trial.metro?qlMetroTrial(m.trial):m.trial.dark?opsDarkTrial(m.trial):!!offerTrial(m.trial.b,m.trial.hx);postMessage({seq:m.seq,ok,ms:performance.now()-t});return;}
-    const t=performance.now();compute();const ms=performance.now()-t,{o,p,tr}=rwPack(R);RW.last={seq:m.seq,efg:R.efg};
+    if(m.trial){EF_LITE=true;let t,ok;try{t=performance.now();ok=m.trial.metro?qlMetroTrial(m.trial):m.trial.dark?opsDarkTrial(m.trial):!!offerTrial(m.trial.b,m.trial.hx);}finally{EF_LITE=false;}postMessage({seq:m.seq,ok,ms:performance.now()-t});return;}
+    const t=performance.now();const full=m.efFull!==false;EF_LITE=!full;try{compute(full);}finally{EF_LITE=false;}const ms=performance.now()-t,{o,p,tr}=rwPack(R);RW.last={seq:m.seq,efg:R.efg};
     if(rwSameDesc(RW.desc,o.egDesc))o.egDesc=0;else{const d=o.egDesc;o.egDesc=rwDescOut(d,RW.desc);RW.desc=d;}postMessage({seq:m.seq,R:o,ef:p,hot:UI.hotMap,ms},tr);}
   catch(e){postMessage({seq:m.seq,err:String(e&&e.stack||e)});}}

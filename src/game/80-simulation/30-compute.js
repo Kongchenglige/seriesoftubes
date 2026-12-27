@@ -25,15 +25,17 @@ function mkEx(k,id,city,cap,rank,pref,lab,ok,nets,net){return {k,net,id,city,lab
   ek:'',J:0,byC:null,desc:null,dup:false,told:false,hp:1,dt:0,ci:0,cn:false,ts:-1,ho:null,hoL:null,hoC:null,eve:0,xi:0,kx:EXK.indexOf(k),fac:undefined};}
 // The exit kinds by number (mkEx's kx), for what routing adds up per kind in typed arrays.
 const EXK=['t','ix','p','c'];
-function compute(){RW.gen++;fedNetsSync();
+let EF_LITE=false;
+function compute(efFull=false){RW.gen++;fedNetsSync();
+  const efLite=!efFull&&(EF_LITE||(!RW_IN&&!window.__TUBES_TEST__&&!pzOn()&&!(UI.sel&&UI.sel.type==='link')));
   const day=S.day, R2=emptyR(), pops=Object.keys(S.pops).filter(popUp), NC=CITIES.length;
   // The graph works on city indices: adj[i] lists [neighbour, edge] in S.links order.
   const remote=remoteCities(),adj=new Array(NC); pops.concat(remote).forEach(p=>adj[CIDX[p]]=[]);
   const edges={},EA=[],TRX=teRules(),live=[];let NE=0,OWN=null;R2.bizDem={};R2.bizSrv={};
   for(const l of lpAll()){const ai=CIDX[l.a],bi=CIDX[l.b];if(linkDown(l)||!adj[ai]||!adj[bi])continue;live.push(l);const key=l.a<l.b?l.a+'|'+l.b:l.b+'|'+l.a;let e=edges[key];
     // Links on standby add capacity that fills only after the others (#122).
-    if(!e){e=edges[key]={id:key,a:l.a,b:l.b,ai,bi,i:NE++,km:l.km,cap:0,scap:0,w:Infinity,lat:Infinity,slat:Infinity,links:[],res:0,ld:0,tr:null,pl:0,jk:0,f:TRX&&TRX.avoid.has(key)?60:1};EA.push(e);adj[ai].push([bi,e]);adj[bi].push([ai,e]);}
-    const c=capOf(l),lt=linkLat(l);e.cap+=c;e.links.push(l);e.w=Math.min(e.w,linkW(l,key)*e.f);if(l.met!==undefined)(OWN||(OWN=new Set())).add(e);if(l.standby){e.scap+=c;e.slat=Math.min(e.slat,lt);}else e.lat=Math.min(e.lat,lt);}
+    if(!e){e=edges[key]={id:key,a:l.a,b:l.b,ai,bi,i:NE++,km:l.km,cap:0,scap:0,w:Infinity,lat:Infinity,slat:Infinity,links:[],res:0,ld:0,tr:null,pl:0,jk:0,f:TRX&&TRX.avoid.has(key)?60:1,hasPrem:false};EA.push(e);adj[ai].push([bi,e]);adj[bi].push([ai,e]);}
+    const c=capOf(l),lt=linkLat(l);e.cap+=c;e.links.push(l);if(l.premium)e.hasPrem=true;e.w=Math.min(e.w,linkW(l,key)*e.f);if(l.met!==undefined)(OWN||(OWN=new Set())).add(e);if(l.standby){e.scap+=c;e.slat=Math.min(e.slat,lt);}else e.lat=Math.min(e.lat,lt);}
   for(const k in edges){const e=edges[k];if(e.lat===Infinity)e.lat=e.slat;}
   // Links with a metric of their own (#437): the edge costs, and is as fast as, the links that fill first.
   if(OWN)for(const e of OWN){const q=pairLead(e.links,e.id);e.w=q.w*e.f;e.lat=Infinity;for(const l of q.first)e.lat=Math.min(e.lat,linkLat(l));}
@@ -147,9 +149,9 @@ function compute(){RW.gen++;fedNetsSync();
   // The core (backbone technology): what passing-through traffic costs each router, and which POPs TE must avoid.
   const CORE=coreOn()&&S.core.run>=1;if(CORE)for(const c of pops){const i=CIDX[c];PASS[i]=corePass(c);OUT[i]=inCore(c)?0:1;}
   const TNA=new Float64Array(TSL.size*NN),TNS=new Uint8Array(TSL.size*NN),TNK=[],TORD=[];
-  const NKN=NN+3,ACN=new Float64Array(NE*NKN),SEN=new Uint8Array(NE*NKN),ACD=new Float64Array(NE*NC),SED=new Uint8Array(NE*NC),EL=[];
+  const NKN=NN+3,ACN=efLite?new Float64Array(0):new Float64Array(NE*NKN),SEN=efLite?new Uint8Array(0):new Uint8Array(NE*NKN),ACD=efLite?new Float64Array(0):new Float64Array(NE*NC),SED=efLite?new Uint8Array(0):new Uint8Array(NE*NC),EL=[];
   // The routing core (29-route-core.js) adds up what floods and circuits carry too.
-  ROUTE.nodes({NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD});const nodeTake=ROUTE.nodeTake,carry=ROUTE.carry;
+  ROUTE.nodes({NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD,EFL:efLite});const nodeTake=ROUTE.nodeTake,carry=ROUTE.carry;
   const TE=!!(S.te&&S.te.on)&&coreTE(),TR=TE?teRules():null,REACH=coreTeReach();
   const l2TE=TE&&S.te.l2?l2TeRouter({adj,HAS,NRES,CORE,OUT,TR,REACH,SPD,nodeTake,carry,NN,R2}):null;
   R2.l2route={};R2.l2split={};
@@ -276,6 +278,7 @@ function compute(){RW.gen++;fedNetsSync();
   // R.ef is read for the link you inspect: each edge's record is put together the first time it is asked for. Scenic
   // routing only needs the egress amounts, so R.efg keeps those as they are (not listed, so R reads the same).
   efBuild(R2,EL.map(l=>[l.id,l.i,l.tr]),ACN,ACD,NKN,NC,NN);
+  if(efLite)R2.efLite=true;
   // Active links fill first, by capacity; standby links take what is left over. Links with a metric of their own: l2Loads().
   for(const k in edges){const e=edges[k],P=L2K.get(e)||(OWN&&OWN.has(e)?l2Links(e):null);if(P){l2Loads(e,P,R2);continue;}const ld=e.ld||0,ac=e.cap-e.scap,a=Math.min(ld,ac),sp=ld-a;for(const l of e.links){const c=capOf(l);R2.load[l.id]=l.standby?(e.scap>0?sp*c/e.scap:0):(ac>0?a*c/ac:0);}}
   for(const e of TORD){const m=R2.tNet[e.id]={},b=e.ts*NN;for(const j of TNK[e.ts])m[NET_IDS[j]]=TNA[b+j];}

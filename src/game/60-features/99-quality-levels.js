@@ -32,11 +32,11 @@ const qlCanTest=()=>qlOn()&&(qlKind()==='metro'||qlWanted());
    moves their keys, and tomorrow would build them all again. */
 const qlShare=x=>R.cityDem[x]>1?(R.citySrv[x]||0)/R.cityDem[x]:0;
 // The key may also name a cut, alone or with the metro (levels 17 to 32: qxSplit() in 99-quality-trials.js).
-function qlMetroTrial({metro:key,f0}){const {c,u,keep}=qxSplit(key),p=c&&S.pops[c];if(c&&!p)return [];const R0=R,hot=UI.hotMap,d0=p&&p.down,K={...RC},
+function qlMetroTrial({metro:key,f0}){const {c,u,keep}=qxSplit(key),p=c&&S.pops[c];if(c&&!p)return [];const R0=R,hot=UI.hotMap,d0=p&&p.down,K={...RC},ef0=EF_LITE,
     L=u?S.links.filter(l=>cutHits(l,u)):[],e0=L.map(l=>l.cut);
-  try{if(p)p.down=S.day+1;for(const l of L)l.cut=Math.max(l.cut||0,S.day+1);compute();const out=[];for(const x in f0)if(x!==c&&f0[x]>0&&R.cityDem[x]>1){const f=qlShare(x)/f0[x];if(f<keep)out.push([x,f]);}
+  try{EF_LITE=true;RC.on=false;if(p)p.down=S.day+1;for(const l of L)l.cut=Math.max(l.cut||0,S.day+1);compute();const out=[];for(const x in f0)if(x!==c&&f0[x]>0&&R.cityDem[x]>1){const f=qlShare(x)/f0[x];if(f<keep)out.push([x,f]);}
     return out.sort((a,b)=>a[1]-b[1]).map(x=>x[0]);}
-  finally{if(p){if(d0===undefined)delete p.down;else p.down=d0;}L.forEach((l,i)=>{if(e0[i]===undefined)delete l.cut;else l.cut=e0[i];});R=R0;UI.hotMap=hot;Object.assign(RC,K);}}
+  finally{EF_LITE=ef0;if(p){if(d0===undefined)delete p.down;else p.down=d0;}L.forEach((l,i)=>{if(e0[i]===undefined)delete l.cut;else l.cut=e0[i];});R=R0;UI.hotMap=hot;Object.assign(RC,K);}}
 const qlAsk=c=>({metro:c,f0:Object.fromEntries(Object.keys(S.pops).map(x=>[x,qlShare(x)]))});
 const qlPut=(c,b)=>{S.ql.m[c]={d:S.day,b:b.slice(0,12)};};
 // Which metro is due: never tested first, then the oldest; one that passed keeps for QL_AGAIN days. Past level 14 only an
