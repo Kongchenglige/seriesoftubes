@@ -2,7 +2,7 @@
    A NOC intern runs the player's standing orders once per game day. Every job goes through the same action a click
    would (ACT.*, pniPlace, the #185/#192 planners), so it costs exactly what the click costs, with toasts and redraws
    muted and one recompute at the end. Without an intern nothing here runs and no random numbers are drawn. */
-const INTERN_MO=6000,OPS_LOG=12,OPS_CAPS=[10000,50000,250000,1e6,5e6,0],OPS_CAPS_MO=[1000,2500,5000,10000,25000,0],OPS_FLOORS=[0,50000,250000,1e6,5e6];
+const INTERN_MO=6000,OPS_LOG=12,OPS_CAPS=[10000,50000,250000,1e6,5e6,0],OPS_CAPS_MO=[1000,2500,5000,10000,25000,0],OPS_FLOORS=[0,50000,250000,1e6,5e6],EXP_CAPS=[50000,250000,1e6,5e6,25e6,0];
 // Every intern runs every order, the same way and at the same price; each is better at one part of the job (g: what).
 // Annie peers: the IX order every day, the PNI order twice a week. Kevin does maintenance: two line systems a night,
 // and never a fat finger. Tracy plans ahead: the capacity orders act as if traffic were OPS_AHEAD higher already.
@@ -21,6 +21,10 @@ const OPS=[
  {k:'transit',i:'📈',pop:1,cap:50000,t:N_('ops.o_transit'),d:N_('ops.o_transit_d'),p:{x:{d:1.5,v:[1.25,1.5,2,3],l:N_('ops.p_x'),f:v=>v+'×'},prov:{d:'cheap',ok:v=>v==='cheap'||v==='have'||(isNet(v)&&!!NET[v].price),l:N_('ops.p_prov')}}},
  {k:'ports',i:'🔌',pop:1,cap:50000,t:N_('ops.o_ports'),d:N_('ops.o_ports_d'),p:{x:{d:1.5,v:[1.25,1.5,2,3],l:N_('ops.p_x'),f:v=>v+'×'}}},
  {k:'vxcup',i:'🔗',pop:1,cap:50000,t:N_('ops.o_vxcup'),d:N_('ops.o_vxcup_d'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},add:{d:true,v:[true,false],l:N_('ops.p_vxc_add'),f:v=>v?tr('common.on'):tr('common.off')}}},
+ {k:'expand',i:'🗺️',cap:250000,caps:EXP_CAPS,show:()=>!hyper(),t:N_('ops.o_expand'),d:N_('ops.o_expand_d'),p:{
+   via:{d:'auto',v:['auto','wave','iru','build'],l:N_('ops.p_exp_via'),f:v=>tr({auto:N_('ops.exp_auto'),wave:N_('ops.exp_wave'),iru:N_('ops.exp_iru'),build:N_('ops.exp_build')}[v])},
+   pay:{d:24,v:[12,18,24,36,60],l:N_('ops.p_exp_pay'),f:v=>trn('ops.exp_mo',v)},
+   pace:{d:7,v:[3,7,14,30],l:N_('ops.p_exp_pace'),f:v=>trn('ops.exp_dy',v)}}},
  {k:'routers',i:'🧠',pop:1,cap:250000,t:N_('ops.o_routers'),d:N_('ops.o_routers_desc'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},how:{d:'auto',v:['auto','add','swap'],l:N_('ops.p_how'),f:v=>tr({auto:N_('ops.how_auto'),add:N_('ops.how_add'),swap:N_('ops.how_swap')}[v])},
    // A model to standardize on: every POP on a smaller one is swapped to it, busiest first, within the budget.
    model:{d:'next',ok:v=>v==='next'||(Number.isInteger(v)&&!!RG[v]),l:N_('ops.p_model'),f:v=>v==='next'?tr('ops.model_next'):RG[v].n}}},
@@ -61,11 +65,11 @@ const opsUse=k=>{const d=OPSK[k];return !opsModeOff(k)&&(!d.show||d.show());};
 const opsCtl=k=>own(OPSK,k)&&!opsModeOff(k)&&(opsTeam(k)||opsPst(k)?true:opsMine(k)&&opsHired());
 const OPS_TPL=['bb','transit','ix','kit'];
 // What the shift log can say. One line per day: "{name} did this, that and the other."
-const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),vxcup:N_('ops.l_vxcup'),nniup:N_('ops.l_nniup'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze'),tpb:N_('ops.l_tpb'),tpc:N_('ops.l_tpc'),tpput:N_('ops.l_tpput'),tpcash:N_('ops.l_tpcash')};
+const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),vxcup:N_('ops.l_vxcup'),nniup:N_('ops.l_nniup'),expand:N_('ops.l_expand'),expbb:N_('ops.l_expbb'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze'),tpb:N_('ops.l_tpb'),tpc:N_('ops.l_tpc'),tpput:N_('ops.l_tpput'),tpcash:N_('ops.l_tpcash')};
 // Fat fingers: rare, visible, harmless. Only the LAG one costs anything, and only a little.
 const OPS_FF=[N_('ops.ff_desc'),N_('ops.ff_hostname'),N_('ops.ff_typo'),N_('ops.ff_lag'),N_('ops.ff_ping')];
 const OPS_FF_RATE={oncall:1/150,bgp:1/60};
-function opsNew(){return {intern:null,hired:0,on:Object.fromEntries(OPS.map(o=>[o.k,false])),p:{},cap:{},spent:Object.fromEntries(OPS.filter(o=>o.cap).map(o=>[o.k,0])),addMo:{},mon:0,skip:{},log:[],wk:null,rep:null,floor:50000,tpl:{bb:true,transit:true,ix:true,kit:true},noTr:[]};}
+function opsNew(){return {intern:null,hired:0,on:Object.fromEntries(OPS.map(o=>[o.k,false])),p:{},cap:{},spent:Object.fromEntries(OPS.filter(o=>o.cap).map(o=>[o.k,0])),addMo:{},mon:0,expDay:-1,skip:{},log:[],wk:null,rep:null,floor:50000,tpl:{bb:true,transit:true,ix:true,kit:true},noTr:[]};}
 const opsO=()=>S.ops||(S.ops=opsNew());
 const opsHired=()=>!!(S&&S.ops&&S.ops.intern&&own(INTERNS,S.ops.intern));
 const opsCanHire=()=>lvl()>=2;
@@ -93,7 +97,7 @@ const opsPops=k=>Object.keys(S.pops).filter(c=>opsHere(k,c)&&!homeCut(c));
 // the repair order. A sales order the intern was running moves to the sales desk (slAutoFrom); #185's auto-accept never
 // ran without an intern, so it goes.
 function opsSanitize(s){const o=s.ops&&typeof s.ops==='object'&&!Array.isArray(s.ops)?s.ops:{},n=opsNew(),ob=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
-  n.intern=typeof o.intern==='string'&&own(INTERNS,o.intern)?o.intern:null;n.hired=int(o.hired,0,1e7,0);n.mon=int(o.mon,0,1e6,0);
+  n.intern=typeof o.intern==='string'&&own(INTERNS,o.intern)?o.intern:null;n.hired=int(o.hired,0,1e7,0);n.mon=int(o.mon,0,1e6,0);n.expDay=int(o.expDay,-1,1e7,-1);
   n.floor=OPS_FLOORS.includes(o.floor)?o.floor:n.floor;
   const on=ob(o.on),p=ob(o.p),cap=ob(o.cap),sp=ob(o.spent);
   for(const d of OPS){const k=d.k;n.on[k]=on[k]===true;const q=ob(p[k]),r={};
@@ -146,7 +150,7 @@ const opsPaid=e=>e.up||e.mo?' '+tr('ops.l_paid',{cost:fmt$(e.up||0),mo:opsMo$(e.
 // What the network costs every month before traffic: what a job adds to the bill (ports, routers, rent, links, cache boxes).
 // PNIs count from the day they are ordered, at the size they are going to be.
 function opsMoNow(){let m=cachesMo();
-  for(const c in S.pops){const p=S.pops[c],rt=p.routers||1;m+=(rt-1)*ROUTER_MO+cageMo(rt)+rt*RG[p.rgen||0].mo;}
+  for(const c in S.pops){const p=S.pops[c],rt=p.routers||1;m+=popMo(c)+(ruCity(c)?RU_BOX_MO:0)+(rt-1)*ROUTER_MO+cageMo(rt)+rt*RG[p.rgen||0].mo;}
   for(const l of S.links)m+=(l.mo||0)+(l.kind==='df'?(l.spares?Math.round(150+(l.ch||[]).length*80):0)+(l.regen|0)*REGEN_MO:0);
   if(realEco())m+=txBill(S.transit);else for(const t of S.transit)m+=transitMo(t,0);
   for(const p of S.pni){const q=p.up||p,N=NET[p.net],v=(q.g1?Math.round(PORT[0].pni/2):PORT[q.tier].pni)*(q.n||1)+(N.pol==='paid'&&!paidFree(N)?N.paidFee:0);m+=p.sh&&txOn()?Math.round(v*(1-p.sh)):v;}
@@ -327,6 +331,102 @@ const OPS_RUN={
      if(pa.cost>0&&!(yield* nniGrow(a,prov,na)))continue;
      if(pb.cost>0&&!(yield* nniGrow(b,prov,nb)))continue;
      if(X.pay('vxcup',()=>{const n0=S.links.length;ACT.buyVxc({a,b,prov,t:top});return S.links.length>n0;})){X.did('vxcup',a+'|'+b+' +'+VXC[top].n);yield;}}},
+ // Profitable broadband-driven map expansion: launch broadband on connected POPs that lack it, and periodically open
+ // the quickest-payback profitable unbuilt city via leased wave, dark-fiber IRU, or self-built land/subsea cable.
+ // Never buys transit when Tier 1 or already transit-free; delays broadband on IRU/self-build POPs until fiber is lit.
+ *expand(X){if(hyper())return;
+   const via=opsP('expand','via'),pay=opsP('expand','pay'),pace=opsP('expand','pace');
+   const t1Free=isTier1()||S.transit.length===0||scnRule('noTransit');
+   const bbRevMo=c=>{const cap=eyeP(c)*rvBbCap(c),gross=cap*EYE_RATE*arpuOf(c)*rvBbArpu(c),
+     lev=scnRule('levy'),ac=realEco(),cut=CITY[c].au?(lev?AU_LEVY:(ac?accessCut(c):AU_WHOLESALE)):(ac?accessCut(c):0);
+     return gross*(1-cut);};
+   const avgTrRate=t1Free?0:(S.transit.length?Math.min(...S.transit.map(t=>transitPerG(NET[t.net],t.city,premOn(t)))):20);
+   const estTrMo=c=>t1Free?0:eyeP(c)*rvBbCap(c)*0.45*avgTrRate;
+   const popLive=c=>!!S.pops[c]&&!homeCut(c)&&(S.transit.some(t=>t.city===c)||S.links.some(l=>(l.a===c||l.b===c)&&!linkDown(l)&&capOf(l)>0));
+   const affordMo=mo=>!R||!Number.isFinite(R.revMo)||!Number.isFinite(R.costMo)||R.revMo-R.costMo-mo>0;
+   // 1. Launch broadband on already-built connected POPs that are profitable (e.g. newly lit IRU/self-built POPs).
+   for(const c of Object.keys(S.pops).filter(c=>!S.pops[c].bb&&popLive(c)).sort((a,b)=>bbRevMo(b)-bbRevMo(a)||(a<b?-1:1))){
+     const net=bbRevMo(c)-estTrMo(c),cost=bbCost(c);
+     if(!(net>0)||cost/net>pay||!X.can('expand',cost))continue;
+     if(X.pay('expand',()=>{ACT.launchBB({city:c});return !!S.pops[c].bb;})){X.did('expbb',c);yield;}}
+   // 2. Open at most one new profitable city per pace interval, only while the network itself is profitable.
+   if(S.ops.expDay>=0&&S.day-S.ops.expDay<pace)return;
+   if(!affordMo(1))return;
+   const anchors=Object.keys(S.pops).filter(popLive);if(!anchors.length)return;
+   const sq=popStdQuote(),stdCost=sq?sq.cost:0,stdMo=sq?sq.mo:0;
+   const dfRg=(sq?RG[sq.g].cls:0)<1?mainRG(1):-1,dfRgOk=dfRg>=0&&rgOpen(dfRg)&&rgNew(dfRg);
+   const dfRgUp=dfRgOk?Math.max(0,Math.round(RG[dfRg].cost*hwMul('rt')*techMul(RG[dfRg].lvl))-tradeIn(0,1)):0;
+   const dfRgMo=dfRgOk?RG[dfRg].mo-RG[0].mo:0;
+   const kinds=via==='auto'?['iru','build','wave']:[via];
+   let seaFresh=typeof Worker==='undefined'||(typeof SEA_SURVEY!=='undefined'&&SEA_SURVEY.failed)?1:4;
+   const quoteLink=(a,b,kind)=>{
+     if(kind==='wave'){
+       if(modeOn('autarky')||noTalk(a,b)||!cnGateOk(a,b)||portsMax(a)-portsUsed(a)<1-1e-9)return null;
+       const ui={v:UI.via,c:UI.cnPrem,r:UI.route};UI.via='';UI.cnPrem=false;UI.route='';
+       try{const border=cnCity(a)!==cnCity(b),mult=border?3:1,wr=waveRoute(a,b,mult,border);if(!wr)return null;
+         const ok=LT.map((x,i)=>i).filter(i=>waveOk(a,b,i)&&!subWaveWhy(i,wr.km,wr.sub)&&!soldOut(a,b,i,wr.cab));if(!ok.length)return null;
+         const need=Math.min(eyeP(b)*rvBbCap(b),Math.max(bbStart(b)*2,10)),tier=ok.find(i=>LT[i].g>=need)??ok.at(-1);
+         const linkUp=Math.round(waveMo(wr.km,wr.sub,tier)*wr.wm);
+         return {a,b,kind:'wave',tier,km:wr.km,sub:wr.sub,linkUp,linkMo:linkUp,instant:true,tag:LT[tier].n};
+       }finally{UI.via=ui.v;UI.cnPrem=ui.c;UI.route=ui.r;}}
+     if(kind==='iru'){
+       if(modeOn('autarky')||glassLvl()<2||RG[S.pops[a].rgen||0].cls<1||!dfAllowed(a,b))return null;
+       const sc=isSub(a,b)?subDfCable(a,b):null,km=sc?sc.km:landKm(a,b),sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
+       if(!sysSpanOk(sys,km)||glassNoWhy(km,!!sc,false))return null;
+       const linkUp=sysCost(sys)+ampCount(km)*ampUp(false)*sysHx(sys),linkMo=dfLeaseAB(a,b,km)+ampCount(km)*AMP_MO;
+       return {a,b,kind:'iru',sys,km,sub:!!sc,linkUp,linkMo,instant:false,tag:'IRU'};}
+     if(kind==='build'){
+       if(RG[S.pops[a].rgen||0].cls<1)return null;
+       if(!isSub(a,b)){
+         if(glassLvl()<2||!dfAllowed(a,b))return null;
+         const km=landKm(a,b),sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
+         if(!sysSpanOk(sys,km)||glassNoWhy(km,false,true))return null;
+         const linkUp=digCost(km)+sysCost(sys)+ampCount(km)*ampUp(true)*sysHx(sys),linkMo=Math.round(km*0.15)+ampCount(km)*AMP_MO;
+         return {a,b,kind:'build',sys,km,sub:false,linkUp,linkMo,instant:false,tag:'DF'};}
+       if(!cabOpen()||!landing(a)||!landing(b)||cnCity(a)||cnCity(b)||noTalk(a,b))return null;
+       seaSync();if(!SEA_NAV.routes.has(seaKey(a,b))&&!SEA_SURVEY.pending.has(seaKey(a,b))){if(seaFresh<=0)return null;seaFresh--;}
+       if(ownCabWhy(a,b))return null;
+       const u=optxUps(seaQuote(a,b,'standard').km);if(!u)return null;
+       const q=sysQuote({lands:[a,b],routes:[[a,b,SUB_PAIRS_MAX]],design:'standard',up:u});if(q.why)return null;
+       return {a,b,kind:'build',sub:true,u,km:q.km,linkUp:q.cost,linkMo:Math.round(q.km*OWNCAB_OM),instant:false,tag:'SUB'};}
+     return null;};
+   let best=null,miss=null;
+   for(const C of CITIES){const b=C.id;if(S.pops[b]||!cityOn(b)||(cnCity(b)&&!cnOk())||osOn(b))continue;
+     const rev=bbRevMo(b),popFixed=popMo(b)+RG[0].mo+stdMo+(ruCity(b)?RU_BOX_MO:0),trMo=estTrMo(b),maxNet=rev-popFixed-trMo;
+     if(!(maxNet>0))continue;
+     const baseUp=popCost(b)+stdCost+bbCost(b);if(baseUp/maxNet>pay)continue;
+     const near=anchors.slice().sort((x,y)=>kmBetween(x,b)-kmBetween(y,b)).slice(0,6);
+     if(cnCity(b))for(const x of anchors.filter(x=>cnGateOk(x,b)&&!near.includes(x)).sort((x,y)=>kmBetween(x,b)-kmBetween(y,b)).slice(0,2))near.push(x);
+     const wantIx=S.ops.tpl.ix&&!modeOn('outcast')&&!!C.ix&&!isDk(b),ixMo=wantIx?ixPortMo(b,0):0;
+     for(const a of near)for(const kind of kinds){
+       if(kind!=='wave'&&dfRg>=0&&!dfRgOk)continue;
+       const q=quoteLink(a,b,kind);if(!q)continue;
+       const rUp=kind!=='wave'?dfRgUp:0,rMo=kind!=='wave'?dfRgMo:0;
+       const totUp=baseUp+rUp+q.linkUp+ixMo,upNow=popCost(b)+stdCost+rUp+q.linkUp+(q.instant?bbCost(b):0)+ixMo,fixMo=popFixed+rMo+q.linkMo+ixMo,netMo=rev-fixMo-trMo;
+       if(!(netMo>0))continue;
+       const pb=totUp/netMo;if(pb>pay||!affordMo(fixMo))continue;
+       const score=via==='auto'&&kind!=='wave'?pb*0.85:pb;
+       const cand={...q,totUp,upNow,fixMo,netMo,pb,score,wantIx};
+       if(!X.can('expand',upNow,fixMo,true)){if(!miss||cand.upNow<miss.upNow)miss=cand;continue;}
+       if(!best||cand.score<best.score-1e-9||(Math.abs(cand.score-best.score)<=1e-9&&(cand.netMo>best.netMo||(cand.netMo===best.netMo&&cand.b<best.b))))best=cand;}}
+   if(!best){if(miss)X.can('expand',miss.upNow,miss.fixMo);return;}
+   if(!X.can('expand',best.upNow,best.fixMo))return;
+   const ok=X.pay('expand',()=>{
+     const ui={p:UI.pending,v:UI.via,c:UI.cnPrem,r:UI.route,m:UI.lmode,s:UI.dfSrc,y:UI.dfSys,d:UI.seaDesign,t:UI.seaterminal,e:UI.seaengineering,st:UI.dfStr,hc:UI.dfHc};
+     try{UI.pending={a:best.a,b:best.b};UI.via='';UI.cnPrem=false;UI.route='';UI.dfStr=UI.dfHc=false;
+       if(best.kind==='wave')ACT.buildLink({tier:best.tier});
+       else if(best.kind==='iru'){UI.lmode='df';UI.dfSrc='lease';UI.dfSys=best.sys;ACT.orderDf();}
+       else if(best.kind==='build'&&!best.sub){UI.lmode='df';UI.dfSrc='build';UI.dfSys=best.sys;ACT.orderDf();}
+       else if(best.kind==='build'&&best.sub){UI.lmode='df';UI.dfSrc='cable';UI.seaDesign='standard';UI.seaterminal=best.u.terminal;UI.seaengineering=best.u.engineering;ACT.orderCable();}
+       if(!S.pops[best.b])return false;
+       if(best.kind!=='wave'&&dfRgOk&&RG[S.pops[best.b].rgen||0].cls<1&&S.cash>=swapCost(best.b,dfRg))ACT.upRouter({city:best.b,g:dfRg});
+       if(best.instant&&!S.pops[best.b].bb&&S.cash>=bbCost(best.b))ACT.launchBB({city:best.b});
+       if(best.wantIx&&S.ixp[best.b]===undefined&&S.cash>=ixPortMo(best.b,0))ACT.buyIx({city:best.b,tier:0});
+       if(S.ops.tpl.kit){const k=utilityKit(best.b);if(k&&k.cost&&S.cash-k.cost>=S.ops.floor)ACT.utilityKit({city:best.b,cost:k.cost});}
+       if(!t1Free&&S.ops.tpl.transit&&best.instant&&best.km>1500){const pn=opsProv(best.b);if(pn&&S.cash-PORT[0].setup>=S.ops.floor)ACT.buyTransit({city:best.b,net:pn.id,tier:0});}
+       return true;
+     }finally{UI.pending=ui.p;UI.via=ui.v;UI.cnPrem=ui.c;UI.route=ui.r;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;UI.dfStr=ui.st;UI.dfHc=ui.hc;}});
+   if(ok){S.ops.expDay=S.day;X.did('expand',best.b+' '+best.tag);yield;}},
  // The optics orders add up what is sold on each fiber once per run (fiberUse(), #533), not once per fiber: optics never
  // change what is sold, and ACT.setChCount() still checks for itself.
  *optics(X){const at=opsP('optics','at')/100,big=opsP('optics','pick')==='big',fresh=opsP('optics','fresh'),gpd=(o,l)=>optG(o,l)/optCost(o),fu=fiberUse();
@@ -501,7 +601,7 @@ function promiseCheck(){let dg=null,ti=null,lg=null;const dv=new Map(),ld=new Ma
 // The links between each pair of cities, VXCs left out.
 function opsPairs(){const by=new Map();for(const l of S.links)if(l.kind!=='vxc'){const k=edgeKey(l);(by.get(k)||by.set(k,[]).get(k)).push(l);}return by;}
 const opsDecomWaits=()=>[...opsPairs().values()].some(ls=>ls.length>1&&ls.some(l=>l.kind==='wave'));
-const OPS_ORDER=['repair','routers','transit','ports','vxcup','fabric','optup','pair','optmod','optics','waveup','caches','ix','pni','decom'];
+const OPS_ORDER=['repair','routers','transit','ports','vxcup','fabric','optup','pair','optmod','optics','waveup','caches','ix','pni','expand','decom'];
 // The shift: once per game day from dayTick, after outages and events have had their turn.
 // One shift. Like a day (dayRun()), it is a generator: each yield is a compute() it needs, answered by the route worker
 // in play, so the shift never routes on the page. opsDay() runs it in one go.
