@@ -212,6 +212,14 @@ function rtrNext(c){const p=S.pops[c],rt=p.routers||1,nx=rgNext(p.rgen||0),swap=
 // How busy the intern finds a POP: forwarding load with its look-ahead, or the share of router ports in use (u, from
 // portsAt()), whichever is higher. It works on POPs at or over its "at" setting.
 const rtrLoad=(c,u)=>Math.max((R.nodeLoad[c]||0)*opsAhead()/(R.nodeCap[c]||nodeCap(c)||1),u/Math.max(1,portsMax(c)));
+// How many LAG members a hot PNI wants at its current port speed (including local overflow when saturated).
+function opsPniWantN(x){if(!pniOn(x))return x.n||1;const cap=lagCap(pniG(x),x.n),use=(R.usePni[x.id]||0)*opsAhead();
+  if(!(cap>0)||use<cap*0.85)return Math.max(x.n||1,(x.up&&x.up.n)||1);
+  const Np=S.ops.on.lean&&opsP('lean','port')?Math.min(opsP('ports','x'),1.25):opsP('ports','x');
+  const ov=use>=cap*0.96?pniWant(x.city,x.net):0,wantG=(use+ov)*Np,g=pniG(x);
+  let k=Math.max(x.n||1,(x.up&&x.up.n)||1);const lim=PNI_LAG_MAX*SITE_MAX;
+  while(k<lim&&lagCap(g,k)<wantG)k++;
+  return k;}
 // The orders. Each takes the shift and does its jobs through the player's own actions. Most are generators: a yield
 // after a job is only a place where a long shift may let a frame through (opsRun()), nothing changes there.
 const OPS_RUN={
@@ -222,7 +230,8 @@ const OPS_RUN={
    const gen=opsP('infra','gen'),site=opsP('infra','site'),r2=opsP('infra','r2')&&!(S.ops.on.lean&&opsP('lean','watts')),spread=opsP('infra','spread');
    const scrub=opsP('infra','scrub'),sbuild=opsP('infra','sbuild');
    const pniSite=new Set();
-   for(const x of S.pni){if(!pniOn(x)||x.up)continue;const cap=lagCap(pniG(x),x.n);if(cap>0&&(R.usePni[x.id]||0)>=cap*0.85&&(x.n||1)>=PNI_LAG_MAX)pniSite.add(x.city);}
+   for(const x of S.pni){if(!pniOn(x))continue;const P=S.pops[x.city];if(!P||siteN(P)>=SITE_MAX)continue;
+     if(opsPniWantN(x)>pniLagTop(P))pniSite.add(x.city);}
    const cs=opsPops('infra').sort((a,b)=>(pniSite.has(b)-pniSite.has(a))||((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)||(a<b?-1:1));
    let addedMo=0;
    const affordMo=mo=>!R||!Number.isFinite(R.revMo)||!Number.isFinite(R.costMo)||R.revMo-R.costMo-addedMo-mo>Math.max(0,R.costMo*0.05);
@@ -231,6 +240,8 @@ const OPS_RUN={
    for(const c of cs){if(++n1%64===0)yield;const p=S.pops[c];
      if(gen&&!p.gen&&affordMo(GEN_MO)&&X.can('infra',GEN_COST,GEN_MO)&&X.pay('infra',()=>{ACT.addGen({city:c});return !!p.gen;})){addedMo+=GEN_MO;X.did('infkit',c+' +GEN');yield;}
      if(site&&!p.site2&&affordMo(SITE2_MO)&&X.can('infra',SITE2_COST,SITE2_MO)&&X.pay('infra',()=>{ACT.addSite({city:c});return !!p.site2;})){addedMo+=SITE2_MO;X.did('infkit',c+' +DC2');yield;}
+     if(site&&p.site2&&pniSite.has(c)&&siteN(p)<SITE_MAX&&!pzOn()){const sn=siteN(p),sc=SITE_COST[sn],sm=SITE_MO[sn];
+       if(affordMo(sm)&&X.can('infra',sc,sm)&&X.pay('infra',()=>{ACT.addSite({city:c});return siteN(p)>sn;})){addedMo+=sm;X.did('infkit',c+' +DC'+(sn+1));yield;}}
      if(r2&&(p.routers||1)<2&&rMax(c)>=2){const cost=addCost(c),mo=routerMo(p.rgen||0)+ROUTER_MO+cageMo((p.routers||1)+1)-cageMo(p.routers||1);
        if(affordMo(mo)&&X.can('infra',cost,mo)&&X.pay('infra',()=>{ACT.addRouter({city:c});return (p.routers||1)>=2;})){addedMo+=mo;X.did('infkit',c+' +R2');yield;}}
      if(spread&&p.site2&&siteSpreadPlan(c).length){
@@ -290,19 +301,22 @@ const OPS_RUN={
      if(p.rupDay===S.day||g===m||RG[m].cap<=RG[g].cap||!(rgNew(m)||shelfN(m)>=(p.routers||1))||modelFits(c,m)||!((p.routers||1)>1||popIdle(c)))continue;
      const cost=swapCost(c,m);if(!X.can('routers',cost))continue;
      if(X.pay('routers',()=>ACT.upRouter({city:c,g:m}))){X.did('routers',c+' ⇧'+RG[m].pn);yield;}}}
-   const pniNeed=new Set();
-   for(const x of S.pni){if(!pniOn(x)||x.up)continue;const cap=lagCap(pniG(x),x.n),P=S.pops[x.city];
-     if(P&&cap>0&&(R.usePni[x.id]||0)>=cap*0.85&&(x.n||1)>=pniLagMax(x.city)&&(x.n||1)<pniLagTop(P))pniNeed.add(x.city);}
+   const pniNeed=new Map();
+   for(const x of S.pni){if(!pniOn(x))continue;const P=S.pops[x.city];if(!P)continue;
+     const wn=Math.min(pniLagTop(P),opsPniWantN(x));
+     if(wn>pniLagMax(x.city)&&wn>(pniNeed.get(x.city)||0))pniNeed.set(x.city,wn);}
    const pu=portsAt(cs);
    for(const c of cs){const p=S.pops[c];if(p.rupDay===S.day)continue;
-     const ld=load(c,pu.get(c)),needPni=pniNeed.has(c);if(ld<at&&!needPni)continue;
-     const rt=p.routers||1,g=p.rgen||0,nr=rtrNext(c),nx=nr.nx;
-     // A swap with one router is a maintenance window: the intern only swaps where a second router carries the traffic.
-     // With a chosen model the swaps are the ones above; a busy POP only gets more routers.
-     const swap=!fix&&nr.swap,add=nr.add;
-     const doSwap=needPni?false:how==='swap'?swap:how==='add'?false:swap&&(rt>=4||!add);if(!doSwap&&(how==='swap'||!add))continue;
-     const cost=doSwap?swapCost(c,nx):addCost(c);if(!X.can('routers',cost))continue;
-     if(X.pay('routers',()=>doSwap?ACT.upRouter({city:c,g:nx}):ACT.addRouter({city:c})))X.did('routers',c+(doSwap?' ⇧'+RG[nx].pn:' +1'));yield;}},
+     const ld=load(c,pu.get(c)),wn=pniNeed.get(c)||0,needPni=wn>pniLagMax(c);if(ld<at&&!needPni)continue;
+     const steps=needPni?Math.min(4,Math.max(1,Math.ceil(wn/PNI_LAG_RT)-(p.routers||1))):1;
+     for(let st=0;st<steps;st++){const rt=p.routers||1,nr=rtrNext(c),nx=nr.nx;
+       // A swap with one router is a maintenance window: the intern only swaps where a second router carries the traffic.
+       // With a chosen model the swaps are the ones above; a busy POP only gets more routers.
+       const swap=!fix&&nr.swap,add=nr.add;
+       const doSwap=needPni?false:how==='swap'?swap:how==='add'?false:swap&&(rt>=4||!add);if(!doSwap&&(how==='swap'||!add))break;
+       const cost=doSwap?swapCost(c,nx):addCost(c);if(!X.can('routers',cost))break;
+       if(!X.pay('routers',()=>doSwap?ACT.upRouter({city:c,g:nx}):ACT.addRouter({city:c})))break;
+       X.did('routers',c+(doSwap?' ⇧'+RG[nx].pn:' +1'));yield;if(doSwap)break;}}},
  // Wholesale's transit policy steps first (tpDay(), 49-transit-policy.js); a port it set to backup (tp) is not grown for traffic.
  *transit(X){if(scnRule('noTransit'))return;const N=opsP('transit','x');tpDay(X);
    for(const c of opsPops('transit')){let ts=S.transit.filter(t=>t.city===c&&!t.tp);if(!ts.length)continue;
@@ -334,10 +348,21 @@ const OPS_RUN={
    resv=c=>{if(!KV.rv){KV.rv=new Map();for(const p of S.pni)if(p.up)KV.rv.set(p.city,(KV.rv.get(p.city)||0)+Math.max(0,PORT_SLOT(p.up.tier)*(p.up.n||1)-PORT_SLOT(p.tier)*(p.n||1)));}return KV.rv.get(c)||0;},
    used=c=>{let u=KV.pu.get(c);if(u===undefined)KV.pu.set(c,u=portsUsed(c));return u;},room=c=>portsMax(c)-used(c)+1e-9-resv(c);
    // Each port: cap() now, use today, lag() and ups() the jobs it could have as {cost, cap after, w for the log, go}, sig() to see a job took.
-   for(const p of S.pni){const c=p.city,use=(R.usePni[p.id]||0)*opsAhead(),cap=()=>lagCap(pniG(p),p.n),n=()=>p.n||1,qlP=qh.P.has(p.id),want=qlP?Math.max(N*use,cap()*1.5):N*use;if(!pniOn(p)||p.up||(!qlP&&!(use>0))||cap()>=want||!opsHere('ports',c))continue;
-     L.push({city:c,at:c,use,want,u:qlP?Math.max(use/cap(),1.1):use/cap(),cap,n,rt:(S.pops[c]||{}).routers||1,busy:()=>!!p.up,sig:()=>[p.tier,n(),!!p.g1,!!p.up].join(),
-       lag:()=>n()<pniLagMax(c)&&!msfNope(p.net,c)&&PORT_SLOT(p.tier)<=room(c)?{cost:1500+PORT[p.tier].setup/2,cap:lagCap(pniG(p),n()+1),w:'+1×'+pniPN(p),go:()=>ACT.lagP({id:p.id,d:1})}:null,
-       ups:()=>{const out=[];for(let t=p.g1?0:p.tier+1;t<PORT.length&&portShown(t);t++){const q=pniQuote(c,p.net,t,resv(c));if(q&&!q.why)out.push({cost:q.cost,cap:lagCap(PORT[t].g,n()),w:pniPN(p)+'→'+PORT[t].n,go:()=>ACT.pni({city:c,net:p.net,tier:t})});}return out;}});}
+   for(const p of S.pni){const c=p.city,use=(R.usePni[p.id]||0)*opsAhead(),sameUp=!!p.up&&p.up.tier===p.tier&&!!p.up.g1===!!p.g1;
+     if(!pniOn(p)||(p.up&&!sameUp)||!opsHere('ports',c))continue;
+     const curCap=lagCap(pniG(p),p.n),qlP=qh.P.has(p.id),ov=use>=curCap*0.96?pniWant(c,p.net):0;
+     const want=qlP?Math.max(N*(use+ov),curCap*1.5):N*(use+ov);
+     const effN=()=>p.up?(p.up.n||1):(p.n||1),cap=()=>lagCap(pniG(p),effN());
+     if((!qlP&&!(use>0))||cap()>=want)continue;
+     if(sameUp&&(cap()>=want*0.95||(use<curCap*0.90&&lagCap(pniG(p),effN()+1)>=want)))continue;
+     L.push({city:c,at:c,use,want,u:qlP?Math.max(use/Math.max(1,curCap),1.1):(use+ov)/Math.max(1,curCap),cap,n:effN,rt:(S.pops[c]||{}).routers||1,
+       busy:()=>!!p.up&&!(p.up.tier===p.tier&&!!p.up.g1===!!p.g1),sig:()=>[p.tier,p.n||1,!!p.g1,p.up?p.up.tier+':'+p.up.n:''].join(),
+       lag:()=>{const cur=effN(),maxAdd=Math.min(pniLagMax(c)-cur,Math.floor(room(c)/PORT_SLOT(p.tier)));if(maxAdd<=0||msfNope(p.net,c))return null;
+         const g=pniG(p),uc=1500+PORT[p.tier].setup/2,canUpT=!p.up&&PORT.some((_,ti)=>(p.g1?ti===0:ti>p.tier)&&portShown(ti)&&portOk(c,ti));
+         let add=1;if(!canUpT)while(add<maxAdd&&lagCap(g,cur+add)<want)add++;
+         if(add>1&&!X.can('ports',uc*add,0,true)){let lo=1,hi=add;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(X.can('ports',uc*m,0,true))lo=m;else hi=m-1;}add=lo;}
+         return {cost:uc*add,cap:lagCap(g,cur+add),w:'+'+add+'×'+pniPN(p),go:()=>ACT.lagP({id:p.id,d:add})};},
+       ups:()=>{if(p.up)return [];const out=[];for(let t=p.g1?0:p.tier+1;t<PORT.length&&portShown(t);t++){const q=pniQuote(c,p.net,t,resv(c));if(q&&!q.why)out.push({cost:q.cost,cap:lagCap(PORT[t].g,effN()),w:pniPN(p)+'→'+PORT[t].n,go:()=>ACT.pni({city:c,net:p.net,tier:t})});}return out;}});}
    // Nominal capacity, not ixCap(): a LACP fault or one building down halves a LAG for a day or two, not worth a bigger port.
   for(const x in S.ixp){if(modeOn('outcast'))continue;const c=ixCity(x),use=(R.useIx[x]||0)*opsAhead(),n=()=>(S.ixn||{})[x]||1,cap=()=>lagCap(PORT[S.ixp[x]].g,n())*(isRemote(x)?REMOTE_CAP:1),pop=S.pops[c],qlX=qh.X.has(x),want=qlX?Math.max(N*use,cap()*1.5):N*use;if(S.myIx[x]||(!qlX&&!(use>0))||!(cap()>0)||cap()>=want||!opsHere('ports',c))continue;
      const g=()=>PORT[S.ixp[x]].g;
@@ -916,23 +941,41 @@ const OPS_RUN={
          if(pickM){const cost=Math.max(0,swapNet(c,pickM.i,0));if(X.can('lean',cost)&&X.pay('lean',()=>{const g0=p.rgen||0;ACT.upRouter({city:c,g:pickM.i});return (p.rgen||0)!==g0;})){X.did('lean',c);opsW++;yield;continue;}}}
        // Then remove redundant extra idle routers (keeps resale cash, instant, hitless), leaving headroom below routers.at so routers/lean never ping-pong.
        if(rt>1&&!needR2.has(c)&&(rt-1)*m.cap>=ld*Math.max(1.35,1/pKeep)&&pu<=portsMax(c,undefined,rt-1)*pKeep&&
-         !S.pni.some(x=>x.city===c&&(Math.max(x.n||1,(x.up&&x.up.n)||1)>pniLagMax(c,rt-1)||(pniOn(x)&&(x.n||1)>=pniLagMax(c,rt-1)&&(R.usePni[x.id]||0)>=lagCap(pniG(x),x.n)*0.7)))){
+         !S.pni.some(x=>x.city===c&&(Math.max(x.n||1,(x.up&&x.up.n)||1,opsPniWantN(x))>pniLagMax(c,rt-1)||(pniOn(x)&&(x.n||1)>=pniLagMax(c,rt-1)&&(R.usePni[x.id]||0)>=lagCap(pniG(x),x.n)*0.7)))){
          if(X.pay('lean',()=>{const r0=p.routers;ACT.rmRouter({city:c});return (p.routers||1)<r0;})){X.did('lean',c);opsW++;yield;}}}
    }
-   // 3. Port efficiency: trim oversized PNI/IX/Transit LAGs and downgrade oversized idle ports (paying real ETFs).
-   if(doPort){const L=qxPorts();
-     if(L.length&&qxPortUse(L)<0.44){const jobs=[];
+   // 3. Port efficiency: offload maxed-out saturated public IX ports to low pref when alternate peering exists,
+   // and trim oversized PNI/IX/Transit LAGs and idle ports (paying real ETFs).
+   if(doPort){const L=qxPorts(),ixd=S.ev&&S.ev.ixdown||{};
+     // 3a. Saturated public IX at max port & LAG ceiling: demote to low pref so traffic shifts to nearby PNIs/IXs without spilling onto transit.
+     const pniNets=new Set(S.pni.filter(pniOn).map(p=>p.net));
+     for(const x in S.ixp){if(S.myIx[x]||homeCut(ixCity(x))||(ixd[x]>S.day))continue;
+       if(((S.ixPref&&S.ixPref[x])||'normal')==='low')continue;
+       const cap=ixCap(x),u=R.useIx[x]||0;if(!(cap>0)||u<cap*QX_PORT_HI)continue;
+       const c=ixCity(x),pop=S.pops[c],t=S.ixp[x],n=(S.ixn||{})[x]||1;
+       const canUp=PORT.some((_,ti)=>ti>t&&portShown(ti)&&(pop?portOk(c,ti):ti<=1));
+       const canLag=!!pop&&n<LAG_MAX;
+       if(canUp||canLag)continue;
+       let safe=!S.transit.length;
+       if(!safe){const ses=ixSessions(x);safe=true;
+         for(const id of ses){if((NET[id]&&NET[id].share||0)<0.01||pniNets.has(id))continue;
+           const altIx=Object.keys(S.ixp).some(k=>k!==x&&!(ixd[k]>S.day)&&((S.ixPref&&S.ixPref[k])||'normal')!=='low'&&ixSessions(k).has(id));
+           if(!altIx){safe=false;break;}}}
+       if(safe&&X.pay('lean',()=>{ACT.setPref({kind:'ix',id:x,v:'low'});return (S.ixPref&&S.ixPref[x])==='low';})){X.did('lean',c);yield;}}
+     // 3b. Trim idle low-pref public IX ports immediately, and trim oversized edge ports whenever overall port use < 44%.
+     const lowUse=L.length&&qxPortUse(L)<0.44,jobs=[];
+     for(const x in S.ixp){if(S.myIx[x]||homeCut(ixCity(x)))continue;const t=S.ixp[x],n=(S.ixn||{})[x]||1,u=R.useIx[x]||0,mul=isRemote(x)?REMOTE_CAP:1,cap=lagCap(PORT[t].g,n)*mul,isLow=((S.ixPref&&S.ixPref[x])||'normal')==='low';
+       if(!lowUse&&!(isLow&&u<=10))continue;
+       if(n>1&&S.pops[ixCity(x)]&&u<=lagCap(PORT[t].g,n-1)*mul*0.78)jobs.push({idle:cap-u,fee:0,go:()=>{const n0=(S.ixn||{})[x]||1;ACT.lagIx({city:x,d:-1});return ((S.ixn||{})[x]||1)<n0;},w:ixCity(x)});
+       else if(t>0&&u<=lagCap(PORT[t-1].g,n)*mul*0.78)jobs.push({idle:cap-u,fee:0,go:()=>{const t0=S.ixp[x];ACT.downIx({city:x});return S.ixp[x]<t0;},w:ixCity(x)});}
+     if(lowUse){
        for(const p of S.pni){if(!pniOn(p)||p.up||homeCut(p.city))continue;const u=R.usePni[p.id]||0,n=p.n||1,cap=lagCap(pniG(p),n);
          if(n>1&&u<=lagCap(pniG(p),n-1)*0.78){const fee=etfDiff(etfP,p,{n:n-1});jobs.push({idle:cap-u,fee,go:()=>{const n0=p.n||1;ACT.lagP({id:p.id,d:-1});return (p.n||1)<n0;},w:p.city});}
          else if(!p.g1&&p.tier>pniMin(p.net)&&u<=lagCap(PORT[p.tier-1].g,n)*0.78){const fee=etfDiff(etfP,p,{tier:p.tier-1});jobs.push({idle:cap-u,fee,go:()=>{const t0=p.tier;ACT.downP({id:p.id});return p.tier<t0;},w:p.city});}}
-       for(const x in S.ixp){if(S.myIx[x]||homeCut(ixCity(x)))continue;const t=S.ixp[x],n=(S.ixn||{})[x]||1,u=R.useIx[x]||0,mul=isRemote(x)?REMOTE_CAP:1,cap=lagCap(PORT[t].g,n)*mul;
-         if(n>1&&S.pops[ixCity(x)]&&u<=lagCap(PORT[t].g,n-1)*mul*0.78)jobs.push({idle:cap-u,fee:0,go:()=>{const n0=(S.ixn||{})[x]||1;ACT.lagIx({city:x,d:-1});return ((S.ixn||{})[x]||1)<n0;},w:ixCity(x)});
-         else if(t>0&&u<=lagCap(PORT[t-1].g,n)*mul*0.78)jobs.push({idle:cap-u,fee:0,go:()=>{const t0=S.ixp[x];ACT.downIx({city:x});return S.ixp[x]<t0;},w:ixCity(x)});}
        for(const t of S.transit){if(t.tp||t.down>S.day||homeCut(t.city))continue;const n=t.n||1,u=R.useT[t.id]||0,cap=lagCap(PORT[t.tier].g,n);
          if(n>1&&u<=lagCap(PORT[t.tier].g,n-1)*0.78){const fee=etfTo(t,{n:n-1});jobs.push({idle:cap-u,fee,go:()=>{const n0=t.n||1;ACT.lagT({id:t.id,d:-1});return (t.n||1)<n0;},w:t.city});}
-         else if(t.tier>0&&u<=lagCap(PORT[t.tier-1].g,n)*0.78){const fee=etfTo(t,{tier:t.tier-1});jobs.push({idle:cap-u,fee,go:()=>{const t0=t.tier;ACT.downT({id:t.id});return t.tier<t0;},w:t.city});}}
-       jobs.sort((a,b)=>b.idle-a.idle);
-       let trimmed=0;
+         else if(t.tier>0&&u<=lagCap(PORT[t.tier-1].g,n)*0.78){const fee=etfTo(t,{tier:t.tier-1});jobs.push({idle:cap-u,fee,go:()=>{const t0=t.tier;ACT.downT({id:t.id});return t.tier<t0;},w:t.city});}}}
+     if(jobs.length){jobs.sort((a,b)=>b.idle-a.idle);let trimmed=0;
        for(const j of jobs){if(trimmed>=24)break;if(!X.can('lean',j.fee))continue;if(X.pay('lean',j.go)){X.did('lean',j.w);trimmed++;yield;}}}}},
  *drill(X){if(!mkDrillOn()||qlKind()!=='drill')return;
    const clean=opsP('drill','clean');
