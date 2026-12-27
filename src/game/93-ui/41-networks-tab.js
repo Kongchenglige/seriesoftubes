@@ -8,14 +8,20 @@ const netQuery=q=>(q||'').trim().toLowerCase().replace(/^as\s*(?=\d)/,'');
 const nlQ=()=>netQuery(UI.nlQ);
 // Premium and international ASNs share a carrier row with the domestic backbone.
 const NL_ALIASES={
-  abc:'阿里云 中国 淘宝',ali:'阿里云 国际',bdc:'抖音国际版',bil:'b站 哔哩哔哩 bilibili',byd:'百度云',cer:'中国教育和科研计算机网',
-  cmb:'移动国际 cmi cmnet 58453 58807',cnt:'中信国际电讯',cqb:'重庆广电 重庆有线',csn:'中科院',ctc:'chinanet 163 4809',
-  ctt:'铁通 中国铁通 中移铁通',cun:'china169 9929',fdr:'方正宽带 方正',gdcn:'广东广电 珠江数码',gds:'万国数据 gds',
-  geh:'北京歌华 歌华有线',gwb:'鹏博士 长城宽带',hwc:'华为云 中国',hwi:'华为云 全球',iqy:'爱奇艺 iqiyi',
-  jdc:'京东 京东云 jd',jsc:'江苏广电 江苏有线 jsbc',ksc:'金山云 小米 kingsoft',kua:'快手 kuaishou',
-  mtn:'美团 点评 meituan',ntes:'网易 网易云 netease',ocn:'上海东方有线 东方有线 ocn',sna:'新浪 微博 weibo sina',
+  abc:'阿里云 中国 淘宝',ali:'阿里云 国际',axv:'axivora 204539',bdc:'抖音国际版',bil:'b站 哔哩哔哩 bilibili',byd:'百度云',cer:'中国教育和科研计算机网',
+  cgl:'compute global 牛津校长 9515',cm2:'cmin2 58807 移动国际',cmb:'cmnet 9808 中国移动',cmi:'移动国际 cmi 58453',
+  cn2:'cn2 gia 4809 电信cn2',cnt:'中信网络 17622',cqb:'重庆广电 重庆有线',csn:'中科院',ctc:'chinanet 163 4134 中国电信',
+  ctcp:'中信国际电讯 cpc 9931',ctg:'电信国际 ctg ctgnet 23764',ctt:'铁通 中国铁通 中移铁通',cug:'联通国际 cug 10099',
+  cui:'cuii 9929 a网 联通a网',cun:'china169 4837 中国联通',dhm:'dahuamao 宁波大花猫 大花猫 139317',
+  fdr:'方正宽带 方正',gdcn:'广东广电 珠江数码',gds:'万国数据 gds',geh:'北京歌华 歌华有线',gwb:'鹏博士 长城宽带',
+  hwc:'华为云 中国',hwi:'华为云 全球',iqy:'爱奇艺 iqiyi',jdc:'京东 京东云 jd',jsc:'江苏广电 江苏有线 jsbc',
+  ksc:'金山云 小米 kingsoft',ktn:'kevin tan 204535',kua:'快手 kuaishou',lcy:'locyan 乐青 乐青网络 204211',
+  lly:'lily 203236',lps:'lapis lapisnetwork 65421',mds:'moedove sha 萌鸽上海 198304',mdv:'moedove 萌鸽 44324 oracle',
+  mtn:'美团 点评 meituan',ntes:'网易 网易云 netease',nyl:'nyanloli 207529',ocn:'上海东方有线 东方有线 ocn',
+  pa7:'pa733 214963',pma:'poema 203472',qfl:'qflink 199310',sna:'新浪 微博 weibo sina',snk:'sunoaki 47778',
   tcs:'腾讯云 中国 微信',tgi:'腾讯云 国际',tpw:'深圳天威 天威视讯 topway',vnt:'世纪互联 21vianet vnet',
-  wsc:'网宿 网宿科技 chinanetcenter',wsu:'杭州华数 华数传媒 wasu'
+  wjy:'wjy 62246',wsc:'网宿 网宿科技 chinanetcenter',wsu:'杭州华数 华数传媒 wasu',
+  ...CN_REG_ALIAS
 };
 const netAliases=n=>n.fed?'':[(NET_ZH[n.id]||''),NL_ALIASES[n.id],n.premName].join(' ').toLowerCase();
 function nlHit(n,query){const q=netQuery(query);

@@ -60,7 +60,7 @@ function* failureRun(only){
     if(!thru.length)return;const c=pick(thru),r=S.roadm[c]||(S.roadm[c]={}),ws=lpIx().all.filter(k=>{const i=k.cs.indexOf(c);return i>0&&i<k.cs.length-1;});r.f=S.day+1+Math.floor(Math.random()*2);
     addInc({type,ref:c,until:r.f,msg:trn('optical_grid.rdeg_msg',ws.length,{city:cityName(c),paths:ws.slice(0,3).map(lpPathName).join('; ')}),cost:3000,fix:tr('optical_grid.rdeg_fix')});
   }else if(type==='fatwave'||type==='label'){
-    const l=pick(live),dur=1+Math.floor(Math.random()*2),A=cityName(l.a),B=cityName(l.b),W=pick(WAVECO);l.cut=Math.max(l.cut||0,S.day+dur);
+    const l=pick(live),dur=1+Math.floor(Math.random()*2),A=cityName(l.a),B=cityName(l.b),W=(l.cnProv&&cnWaveProvName(l.cnProv))||pick(WAVECO);l.cut=Math.max(l.cut||0,S.day+dur);
     const msg=type==='label'?pick([tr('failures.someone_in_dc_labeled_every_patch',{dc:siteName(l.a,'a'),a:A,b:B}),tr('failures.a_remote_hands_tech_in_a',{a:A,b:B}),tr('failures.a_new_tech_in_a_tidied',{a:A,b:B})])
       :l.kind==='df'?pick([tr('failures.the_landlord_in_a_re_routed',{a:A,b:B}),tr('failures.a_splicer_fusing_someone_else_s',{b:B})])
       :pick([tr('failures.co_fat_fingered_a_cross_connect',{co:W,a:A,b:B}),tr('failures.co_did_quick_maintenance_on_the',{co:W,a:A,b:B}),tr('failures.co_scheduled_maintenance_in_utc_your',{co:W,a:A,b:B}),tr('failures.an_engineer_at_co_swapped_tx',{co:W,a:A,b:B}),tr('failures.co_decommissioned_your_a_b_wave',{co:W,a:A,b:B})]);

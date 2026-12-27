@@ -23,7 +23,7 @@ const BANKS={
  shark:{name:'Loan Shark Telecom Finance',col:'#37474F',min:'C',apr:[.6,.9],amt:[1,2],term:[4,8],covs:[],shark:true,blurb:tr('banks.always_open_ask_no_questions_do')},
 };
 const RATINGS=['C','CCC','B','BB','BBB','A','AA','AAA'];
-const RURAL_REG=['AS','AF','OC','SA'];
+const RURAL_REG=['AS','CN','AF','OC','SA'];
 const COVS={
  peer30:{l:tr('banks.keep_your_peering_ratio_above_30'),ok:()=>(R.peerShare||0)>=0.3},
  continents2:{l:tr('banks.keep_pops_on_at_least_2'),ok:()=>regionsCount()>=2},

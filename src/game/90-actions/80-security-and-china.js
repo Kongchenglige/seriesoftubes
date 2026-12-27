@@ -26,5 +26,6 @@ Object.assign(ACT,{
    after();},
  cnPrem:({v})=>{UI.cnPrem=!!+v;UI.cnL2Only=false;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
  cnL2Only:({v})=>{UI.cnL2Only=!!+v;if(UI.cnL2Only)UI.cnPrem=false;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
+ cnWaveProv:({p})=>{if(!own(CN_WAVE_PROVS,p))return;UI.cnWaveProv=p;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
  toggleNoL2:({id})=>{const l=S.links.find(x=>x.id===id);if(!l||!l.border||l.l2Only)return;if(l.noL2)delete l.noL2;else l.noL2=true;sfx('click');after();},
 });

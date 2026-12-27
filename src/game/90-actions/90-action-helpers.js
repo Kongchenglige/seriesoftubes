@@ -31,7 +31,8 @@ function linkFromOk(a,df){const w=linkFromWhy(a,df);if(w){toast(w,'bad');sfx('er
 // ...and ends at a city you could build a POP in (#203): a typed order can name one the map does not show.
 function linkToOk(b){if(S.pops[b]||cityOn(b))return true;toast(popOffWhy(b),'bad');sfx('err');return false;}
 // A retired small city (off: true) takes no new POP; the nearest open city in its country stands in for it.
-function popOffWhy(c){if(cnPark(CITY[c]))return tr('action_helpers.city_s_data_center_parks_are',{city:cityName(c)});const C=CITY[c],near=CITIES.filter(o=>!o.off&&o.cc===C.cc).sort((x,y)=>kmBetween(c,x.id)-kmBetween(c,y.id))[0];
+function popOffWhy(c){if(cnPark(CITY[c]))return tr('action_helpers.city_s_data_center_parks_are',{city:cityName(c)});const C=CITY[c],near=CITIES.filter(o=>cityOn(o.id)&&o.cc===C.cc).sort((x,y)=>kmBetween(c,x.id)-kmBetween(c,y.id))[0];
+  if(!C.off&&compactOn())return tr('action_helpers.city_hidden_compact',{city:cityName(c),near:near?cityName(near.id):''});
   return tr('action_helpers.city_is_off_the_map_small',{city:cityName(c),near:near?cityName(near.id):''});}
 // Why a city takes no exchange of your own. The reasons a POP would not fix come first.
 function foundIxWhy(c){const C=CITY[c];

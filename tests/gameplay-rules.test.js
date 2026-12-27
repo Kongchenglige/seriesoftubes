@@ -109,6 +109,34 @@ const EXCEPTIONS = {
     vnt: 'VNET (21Vianet) buys transit from the Chinese national carriers',
     vzn: 'transit-free incumbent',
     wsu: 'Wasu Media buys transit from China Broadnet and the national carriers',
+    lly: 'Lily Network buys transit from China Unicom and China Telecom',
+    lcy: 'LoCyan Network buys transit from the Chinese national carriers',
+    snk: 'Sunoaki Network buys transit from China Unicom and China Telecom',
+    tjb: 'provincial China Broadnet operator buying transit from national carriers',
+    heb: 'provincial China Broadnet operator buying transit from national carriers',
+    sxb: 'provincial China Broadnet operator buying transit from national carriers',
+    nmb: 'provincial China Broadnet operator buying transit from national carriers',
+    lnb: 'provincial China Broadnet operator buying transit from national carriers',
+    jlb: 'provincial China Broadnet operator buying transit from national carriers',
+    hlb: 'provincial China Broadnet operator buying transit from national carriers',
+    ahb: 'provincial China Broadnet operator buying transit from national carriers',
+    fjb: 'provincial China Broadnet operator buying transit from national carriers',
+    jxb: 'provincial China Broadnet operator buying transit from national carriers',
+    sdb: 'provincial China Broadnet operator buying transit from national carriers',
+    hnb: 'provincial China Broadnet operator buying transit from national carriers',
+    hbb: 'provincial China Broadnet operator buying transit from national carriers',
+    hunb: 'provincial China Broadnet operator buying transit from national carriers',
+    gxb: 'provincial China Broadnet operator buying transit from national carriers',
+    hib: 'provincial China Broadnet operator buying transit from national carriers',
+    scb: 'provincial China Broadnet operator buying transit from national carriers',
+    gzb: 'provincial China Broadnet operator buying transit from national carriers',
+    ynb: 'provincial China Broadnet operator buying transit from national carriers',
+    xzb: 'provincial China Broadnet operator buying transit from national carriers',
+    snxb: 'provincial China Broadnet operator buying transit from national carriers',
+    gsb: 'provincial China Broadnet operator buying transit from national carriers',
+    qhb: 'provincial China Broadnet operator buying transit from national carriers',
+    nxb: 'provincial China Broadnet operator buying transit from national carriers',
+    xjb: 'provincial China Broadnet operator buying transit from national carriers',
   },
   // N7: an exchange port where the network has no PoP.
   N7: {
@@ -150,7 +178,7 @@ const ex = (id, k) => Object.prototype.hasOwnProperty.call(EXCEPTIONS[id] || {},
 // ---------- World ----------
 
 test('W1: every city has a country code, a region and real coordinates', () => {
-  const bad = J(`CITIES.filter(c=>!/^[A-Z]{2}$/.test(c.cc||'')||!['AM','SA','EU','AS','OC','AF'].includes(c.reg)||!(Math.abs(c.lat)<=90&&Math.abs(c.lon)<=180&&CITY_LL[c.id])||!c.land).map(c=>c.id+' ('+c.name+')')`);
+  const bad = J(`CITIES.filter(c=>!/^[A-Z]{2}$/.test(c.cc||'')||!['AM','SA','EU','AS','CN','OC','AF'].includes(c.reg)||!(Math.abs(c.lat)<=90&&Math.abs(c.lon)<=180&&CITY_LL[c.id])||!c.land).map(c=>c.id+' ('+c.name+')')`);
   fail('W1', bad, 'give it cc (ISO 3166-1 alpha-2; territories have their own), reg, land and an entry in CITY_LL');
 });
 
@@ -190,7 +218,7 @@ test('W5: every island city can be reached: it shares its land, has a cable, or 
 test('W6: mainland waves need a physical channel, with licensed IP gateways and no dark fiber', () => {
   assert.equal(ev('Object.keys(CN_IGW).length'), 7);
   assert.equal(ev('Object.values(CN_IGW).flat().length'), 15);
-  fail('W6', J("Object.keys(CN_IGW).filter(g=>!CITY[g]||!cnCity(g)||CITY[g].off||!CN_IGW[g].every(n=>premCity(NET[n],g)))"), 'all gateway carriers sell premium transit at their IGWs');
+  fail('W6', J("Object.keys(CN_IGW).filter(g=>!CITY[g]||!cnCity(g)||CITY[g].off||!CN_IGW[g].every(n=>NETS.some(x=>CN_IGW_GROUP[x.id]===n&&premCity(x,g))))"), 'all gateway carrier groups sell premium transit at their IGWs');
   fail('W6', J("CN_CLS.filter(c=>!cnCity(c)||!landing(c))"), 'every mainland CLS is a landing');
   fail('W6', J("CITIES.filter(c=>cnCity(c.id)&&CITIES.some(x=>{if(cnCity(x.id))return false;const a=c.id,b=x.id,ok=!!cablesOk(a,b).length||(!isSub(a,b)&&landOk(c,x)&&!noTalk(a,b));return cnGateOk(a,b)!==ok||cnGateOk(b,a)!==ok})).map(c=>c.id)"), 'only catalog cables and the specified border corridors carry cross-border waves');
   fail('W6', J("CITIES.filter(c=>cnCity(c.id)&&CITIES.some(x=>x!==c&&dfAllowed(c.id,x.id))).map(c=>c.id)"), 'no dark fiber to or inside mainland China');
@@ -315,7 +343,8 @@ test('N1: network ids and ASNs are unique, ASNs are valid', () => {
   const ids = J('NETS.map(n=>n.id)'), asns = J('NETS.map(n=>n.asn)');
   fail('N1', ids.filter((x, i) => ids.indexOf(x) !== i), 'network ids must be unique');
   fail('N1', asns.filter((x, i) => asns.indexOf(x) !== i).map(String), 'ASNs must be unique');
-  fail('N1', J("NETS.filter(n=>!Number.isInteger(n.asn)||n.asn<1||n.asn>4294967294||n.asn>=64512&&n.asn<=65534).map(n=>n.id)"), 'use the real, public ASN');
+  // LapisNetwork (lps) intentionally uses a private 65xxx ASN (no public ASN).
+  fail('N1', J("NETS.filter(n=>!Number.isInteger(n.asn)||n.asn<1||n.asn>4294967294||(n.asn>=64512&&n.asn<=65534&&n.id!=='lps')).map(n=>n.id)"), 'use the real, public ASN');
 });
 
 test('N2: major carriers use their public names and ASNs, equipment and sponsors use puns', () => {

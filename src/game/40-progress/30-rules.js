@@ -8,9 +8,9 @@
 // pnis: PNIs and their augments wait for the other network's team, or (instant) are up the moment they are ordered.
 const RULE_DEF={clock:true,chaos:'normal',lead:'real',market:true,money:'normal',gates:'ladder',sea:'ships',confs:true,broke:'lose',moods:'normal',pnis:'wait',mods:[]};
 // Additional options a Normal game can start with (S.rules.mods), each on its own.
-const GAME_MODS=['autarky','contracts','economics','geopolitics','gov','lifeline','optics','outcast','perseverance','rivals','scrubshift','wholesale'];
-const GAME_MOD_ICON={autarky:'🪨',contracts:'📜',economics:'💸',geopolitics:'🗺️',gov:'🏛️',lifeline:'🛟',optics:'🌈',outcast:'🚫',perseverance:'💪',rivals:'⚔️',scrubshift:'🧽',wholesale:'📦'};
-const GAME_MOD_NAME={autarky:tr('title.autarky_mode'),contracts:tr('title.contracts_mode'),economics:tr('title.economics_mode'),geopolitics:tr('title.geopolitics_mode'),gov:tr('title.gov_mode'),lifeline:tr('title.lifeline_mode'),optics:tr('title.optics_mode'),outcast:tr('title.outcast_mode'),perseverance:tr('title.perseverance_mode'),rivals:tr('title.rivals_mode'),scrubshift:tr('title.scrubshift_mode'),wholesale:tr('title.wholesale_mode')};
+const GAME_MODS=['autarky','compact','contracts','economics','geopolitics','gov','lifeline','optics','outcast','perseverance','rivals','scrubshift','wholesale'];
+const GAME_MOD_ICON={autarky:'🪨',compact:'🏙️',contracts:'📜',economics:'💸',geopolitics:'🗺️',gov:'🏛️',lifeline:'🛟',optics:'🌈',outcast:'🚫',perseverance:'💪',rivals:'⚔️',scrubshift:'🧽',wholesale:'📦'};
+const GAME_MOD_NAME={autarky:tr('title.autarky_mode'),compact:tr('title.compact_mode'),contracts:tr('title.contracts_mode'),economics:tr('title.economics_mode'),geopolitics:tr('title.geopolitics_mode'),gov:tr('title.gov_mode'),lifeline:tr('title.lifeline_mode'),optics:tr('title.optics_mode'),outcast:tr('title.outcast_mode'),perseverance:tr('title.perseverance_mode'),rivals:tr('title.rivals_mode'),scrubshift:tr('title.scrubshift_mode'),wholesale:tr('title.wholesale_mode')};
 // Not for a Hyperscaler: it has rival clouds instead of rival ISPs, and a cloud buys little transit, at the bottom of the
 // market, and sells no broadband, so its balance is set around the classic prices. No ministry buys from it either.
 const HYPER_NO=['economics','gov','rivals','wholesale'],modOk=(id,ch)=>ch!=='hyper'||!HYPER_NO.includes(id);
@@ -44,6 +44,7 @@ const CHAOS={none:{i:'😴',n:tr('rules.chaos_none'),d:tr('rules.nothing_ever_br
 const SPICY_LONG=1.5,LEAD_QUICK=10;
 function rule(k){const r=S&&S.rules;return r&&r[k]!==undefined?r[k]:RULE_DEF[k];}
 const modeOn=id=>!!(S&&S.mode==='normal'&&S.rules&&Array.isArray(S.rules.mods)&&S.rules.mods.includes(id));
+const compactOn=()=>!!(S&&(S.mode==='normal'||S.mode==='sandbox')&&S.rules&&Array.isArray(S.rules.mods)&&S.rules.mods.includes('compact'));
 /* Real optics mode (the optical rework, docs/optical-rework.md): fibers count spectrum in GHz and subsea power, optics reach what
    ships today. Opt-in while it is tried out; a scenario can turn it on with rules.optics. Every rework rule asks optRw(). */
 const optRw=()=>modeOn('optics')||scnRule('optics');
@@ -68,7 +69,7 @@ function makeRules(preset,o){const p=Object.prototype.hasOwnProperty.call(PRESET
   return r;}
 // What the HUD and the share card say about the rules. On-call says nothing: it is the game.
 // ruleTags(): the same as separate tags, so the share card can wrap between them and never inside one.
-function ruleTags(){const p=rulePreset();if(S&&S.mode==='sandbox'){const c=CHAOS[rule('chaos')];return [tr('common.sandbox')+(c&&rule('chaos')!=='none'?' '+c.i:'')];}
+function ruleTags(){const p=rulePreset();if(S&&S.mode==='sandbox'){const c=CHAOS[rule('chaos')];return [tr('common.sandbox')+(c&&rule('chaos')!=='none'?' '+c.i:''),...(compactOn()?[GAME_MOD_ICON.compact+' '+GAME_MOD_NAME.compact]:[])];}
   const lv=S&&S.mode==='normal'&&S.rules&&S.rules.level;if(own(DIFF,lv))return [DIFF[lv].i+' '+DIFF[lv].n];
   const preset=p==='oncall'||p==='sandbox'?'':PRESETS[p].i+' '+PRESETS[p].n,mods=GAME_MODS.filter(id=>modeOn(id)&&modOk(id,charter())).map(id=>GAME_MOD_ICON[id]+' '+GAME_MOD_NAME[id]);return [preset,...mods].filter(Boolean);}
 const ruleTag=()=>ruleTags().join(' ');

@@ -252,7 +252,7 @@ const HYPER_GOALS=[
  {id:'hs_edge',t:tr('hyper.goal_edge'),d:tr('hyper.goal_edge_d'),r:25000,ok:()=>Object.keys(S.hs.edge).length>0},
  {id:'hs_cc5',t:tr('hyper.goal_cc5'),d:tr('hyper.goal_cc5_d'),r:50000,ok:()=>Object.keys(S.hs.cc).filter(k=>hsQ(R,k)>=CX_GOOD).length>=5},
  {id:'hs_rep',t:tr('hyper_win.goal_rep'),d:tr('hyper_win.goal_rep_d'),r:75000,ok:()=>!!R.hs&&!!R.hs.rep&&Object.values(R.hs.rep).some(x=>x.got>0.5)},
- {id:'hs_cont3',t:tr('hyper.goal_cont3'),d:tr('hyper.goal_cont3_d'),r:150000,ok:()=>new Set(Object.keys(S.hs.cc).filter(k=>hsQ(R,k)>=CX_GOOD).map(k=>ccInfo(k).reg)).size>=3},
+ {id:'hs_cont3',t:tr('hyper.goal_cont3'),d:tr('hyper.goal_cont3_d'),r:150000,ok:()=>new Set(Object.keys(S.hs.cc).filter(k=>hsQ(R,k)>=CX_GOOD).map(k=>regCont(ccInfo(k).reg))).size>=3},
  {id:'hs_ai',t:tr('hyper_win.goal_ai'),d:tr('hyper_win.goal_ai_d'),r:150000,ok:()=>(S.hs.jd|0)>0},
  {id:'hs_drill',t:tr('hyper_win.goal_drill'),d:tr('hyper_win.goal_drill_d'),r:100000,ok:()=>Object.keys(S.hs.drill||{}).length>0},
  {id:'hs_cable',t:tr('hyper_win.goal_cable'),d:tr('hyper_win.goal_cable_d'),r:250000,ok:()=>S.links.some(l=>l.kind==='df'&&l.own&&l.sub&&l.ready<=S.day)},
@@ -261,7 +261,7 @@ const HYPER_GOALS=[
 ];
 /* The level ladder (LV_X): peak traffic, live regions, and continents with a live region. Its names, quotes, toast and
    "Next:" line are the Hyperscaler's own story (39-hyper-story.js). */
-const hsCont=()=>new Set(hsRgs().map(c=>CITY[c].reg)).size;
+const hsCont=()=>new Set(hsRgs().map(c=>regCont(CITY[c].reg))).size;
 const HS_LVX={on:()=>hyper()&&!!S.hs,places:()=>hsRgs().length,need:i=>({pk:HS_LV_PK[i],pops:HS_LV_RG[i],reg:HS_LV_CT[i],ai:HS_LV_AI[i]}),regions:hsCont,ai:()=>(S.hs&&S.hs.apk)||0,aiLabel:()=>tr('hyper.ai_between'),label:()=>tr('hyper.regions')};
 LV_X.push(HS_LVX);
 CX_FLOW.push(hsFlows);CX_POST.push(hsPost);CX_MONEY.push(hsMoney);

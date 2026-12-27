@@ -1,6 +1,6 @@
 // A mainland carrier starts licensed. Campus towns and partner-run cloud regions are not home cities.
 // With Lifeline every POP must reach home, so a home nothing could ever link to (isleOf(), #553) would stay alone for good.
-const homeOk=c=>own(CITY,c)&&!CITY[c].off&&(!cnCity(c)||!cnPark(CITY[c])&&(UI.mode==='sandbox'||UI.tco!=='hyper'))&&!homeIsle(c)&&NETS.some(n=>sellsAt(n,c));
+const homeOk=c=>own(CITY,c)&&!CITY[c].off&&(!UI.mods.includes('compact')||cityMajor(CITY[c]))&&(!cnCity(c)||!cnPark(CITY[c])&&(UI.mode==='sandbox'||UI.tco!=='hyper'))&&!homeIsle(c)&&NETS.some(n=>sellsAt(n,c));
 const homeIsle=c=>UI.mode!=='sandbox'&&UI.mods.includes('lifeline')&&!!isleOf(c,UI.mods);
 // The drawer follows the challenges: a home they rule out goes back to Frankfurt, and the line under the drawer says why.
 function homeRefresh(){const c=UI.startCity,moved=own(CITY,c)&&!homeOk(c);if(moved)UI.startCity='fra';const s=$('homeSel');if(s)s.outerHTML=homePick();
@@ -49,11 +49,12 @@ function whatsNew(returning,force){
   return true;}
 // Puzzles and Scenarios open their own lists; Build a network and Sandbox are steps of the title.
 const DOORS=[['puzzle','🧩',tr('title.puzzles'),tr('title.one_network_one_knot_no_clock')],['scn','🏆',tr('title.scenarios_amp_weekly'),tr('title.hand_built_crises_and_one_world')]];
-const MODE_OPTIONS={autarky:[GAME_MOD_ICON.autarky,GAME_MOD_NAME.autarky,tr('title.autarky_mode_desc')],contracts:[GAME_MOD_ICON.contracts,GAME_MOD_NAME.contracts,tr('title.ch_contracts_short')],economics:[GAME_MOD_ICON.economics,GAME_MOD_NAME.economics,tr('title.economics_mode_desc')],geopolitics:[GAME_MOD_ICON.geopolitics,GAME_MOD_NAME.geopolitics,tr('title.ch_geopolitics_short')],gov:[GAME_MOD_ICON.gov,GAME_MOD_NAME.gov,tr('title.ch_gov_short')],lifeline:[GAME_MOD_ICON.lifeline,GAME_MOD_NAME.lifeline,tr('title.ch_lifeline_short')],optics:[GAME_MOD_ICON.optics,GAME_MOD_NAME.optics,tr('title.ch_optics_short')],outcast:[GAME_MOD_ICON.outcast,GAME_MOD_NAME.outcast,tr('title.outcast_mode_desc')],perseverance:[GAME_MOD_ICON.perseverance,GAME_MOD_NAME.perseverance,tr('title.ch_perseverance_short')],rivals:[GAME_MOD_ICON.rivals,GAME_MOD_NAME.rivals,tr('title.ch_rivals_short')],scrubshift:[GAME_MOD_ICON.scrubshift,GAME_MOD_NAME.scrubshift,tr('title.scrubshift_mode_desc')],wholesale:[GAME_MOD_ICON.wholesale,GAME_MOD_NAME.wholesale,tr('title.wholesale_mode_desc')]};
+const MODE_OPTIONS={autarky:[GAME_MOD_ICON.autarky,GAME_MOD_NAME.autarky,tr('title.autarky_mode_desc')],compact:[GAME_MOD_ICON.compact,GAME_MOD_NAME.compact,tr('title.compact_mode_desc')],contracts:[GAME_MOD_ICON.contracts,GAME_MOD_NAME.contracts,tr('title.ch_contracts_short')],economics:[GAME_MOD_ICON.economics,GAME_MOD_NAME.economics,tr('title.economics_mode_desc')],geopolitics:[GAME_MOD_ICON.geopolitics,GAME_MOD_NAME.geopolitics,tr('title.ch_geopolitics_short')],gov:[GAME_MOD_ICON.gov,GAME_MOD_NAME.gov,tr('title.ch_gov_short')],lifeline:[GAME_MOD_ICON.lifeline,GAME_MOD_NAME.lifeline,tr('title.ch_lifeline_short')],optics:[GAME_MOD_ICON.optics,GAME_MOD_NAME.optics,tr('title.ch_optics_short')],outcast:[GAME_MOD_ICON.outcast,GAME_MOD_NAME.outcast,tr('title.outcast_mode_desc')],perseverance:[GAME_MOD_ICON.perseverance,GAME_MOD_NAME.perseverance,tr('title.ch_perseverance_short')],rivals:[GAME_MOD_ICON.rivals,GAME_MOD_NAME.rivals,tr('title.ch_rivals_short')],scrubshift:[GAME_MOD_ICON.scrubshift,GAME_MOD_NAME.scrubshift,tr('title.scrubshift_mode_desc')],wholesale:[GAME_MOD_ICON.wholesale,GAME_MOD_NAME.wholesale,tr('title.wholesale_mode_desc')]};
 // The challenge switches; a Hyperscaler does without some (HYPER_NO).
 const tModsOk=()=>GAME_MODS.filter(id=>modOk(id,UI.tco));
-function modeOptionsHtml(){return tModsOk().map(id=>{const [icon,name,desc]=MODE_OPTIONS[id],on=UI.mods.includes(id);
-  return `<div class="add-opt${on?' on':''}"><i aria-hidden="true">${icon}</i><div class="add-opt-text"><b id="modeName-${id}">${name}</b><span id="modeDesc-${id}">${desc}</span></div><button class="fs-tog" data-act="modeToggle" data-args='{"id":"${id}"}' data-mode-id="${id}" role="switch" aria-checked="${on}" aria-labelledby="modeName-${id}" aria-describedby="modeDesc-${id}"><span aria-hidden="true"></span></button></div>`;}).join('');}
+function modeSwitchHtml(id){const [icon,name,desc]=MODE_OPTIONS[id],on=UI.mods.includes(id);
+  return `<div class="add-opt${on?' on':''}"><i aria-hidden="true">${icon}</i><div class="add-opt-text"><b id="modeName-${id}">${name}</b><span id="modeDesc-${id}">${desc}</span></div><button class="fs-tog" data-act="modeToggle" data-args='{"id":"${id}"}' data-mode-id="${id}" role="switch" aria-checked="${on}" aria-labelledby="modeName-${id}" aria-describedby="modeDesc-${id}"><span aria-hidden="true"></span></button></div>`;}
+function modeOptionsHtml(){return tModsOk().map(modeSwitchHtml).join('');}
 // A switch turned on the title makes the game Custom (it keeps the pace of the level it came from).
 function modeToggle(id){if(!GAME_MODS.includes(id))return;UI.mods=UI.mods.includes(id)?UI.mods.filter(m=>m!==id):UI.mods.concat(id);if(UI.tstep==='lvl')tCustom();tPaint();}
 /* The last new game's choices on this device (a convenience, never trusted): company, home, level and, for a custom
@@ -89,10 +90,11 @@ function tLvlHtml(){const card=(l,D,d,chips)=>`<button class="tlv${l===UI.tlv?' 
   <div class="tcust" id="tCust"${UI.tlv==='custom'?'':' hidden'}><p class="note" id="tCustIntro">${tCustIntro()}</p>${modeOptionsHtml()}</div>
   <div id="fsBox">${fsHtml()}</div><p class="note lockn">🔒 ${tr('title.rules_are_picked_once_and_locked')}</p>
   <div class="btns cta tgo">${btn(tr('common.start_building'),'start',{},'pink big')}</div></div>`;}
-// Sandbox: its chaos and the home city, then start.
+// Sandbox: its chaos, map density, and home city, then start.
 function tSbHtml(){const ch=own(CHAOS,UI.sbChaos)?UI.sbChaos:'none';
   return `<div class="tstep">${tBack('home')}<h2>🏖️ ${tr('common.sandbox')}</h2><p class="tagline">${tr('title.a_billion_dollars_and_every_toy')}</p>
   <label class="f">${tr('title.chaos_in_your_sandbox')}</label><div class="chaos">${Object.entries(CHAOS).map(([k,C])=>`<button class="chs${k===ch?' on':''}" data-chaos="${k}" data-act="chaosSet" data-args='{"c":"${k}"}'><i aria-hidden="true">${C.i}</i><b>${C.n}</b><span>${C.d}</span></button>`).join('')}</div>
+  <div style="margin-top:10px">${modeSwitchHtml('compact')}</div>
   <label class="f" id="homeLbl" for="homeSel">${tr('title.pick_your_home_city')}</label>${homePick()}<p class="note" id="homeWhat">${homeWhat()}</p>
   <div class="btns cta tgo">${btn(tr('common.start_building'),'start',{},'pink big')}</div></div>`;}
 function titleStep(s){if(s==='home'){showTitle();return;}if(s==='co'||s==='lvl')tDefaults();else UI.mode='sandbox';

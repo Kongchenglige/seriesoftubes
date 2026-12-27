@@ -21,7 +21,7 @@ const HS_GEN={sol:{n:N_('hyper_power.gen_sol'),mw:40,cost:2000000,days:120,lv:3,
  sub:{n:N_('hyper_power.gen_sub'),mw:150,cost:5000000,days:180,lv:5,max:1,f:1},
  smr:{n:N_('hyper_power.gen_smr'),mw:300,cost:20000000,days:360,lv:9,max:1,f:0.5}};
 // Price: a factor per continent, a few countries known for cheap or dear power, and a seeded nudge for the rest.
-const HS_PW_REG={AF:1,AM:0.8,AS:1.1,EU:1.3,OC:1.2,SA:0.9},HS_PW_CC={CA:0.7,DE:1.6,DK:1.5,FI:0.8,GB:1.4,IE:1.5,IS:0.5,JP:1.4,NO:0.6,SE:0.7,SG:1.5,US:0.85};
+const HS_PW_REG={AF:1,AM:0.8,AS:1.1,CN:1.1,EU:1.3,OC:1.2,SA:0.9},HS_PW_CC={CA:0.7,DE:1.6,DK:1.5,FI:0.8,GB:1.4,IE:1.5,IS:0.5,JP:1.4,NO:0.6,SE:0.7,SG:1.5,US:0.85};
 const HS_PEV={heat:{town:1.2,cool:1.1,price:1.3},crunch:{town:1,cool:1,price:2}};
 // Other loads in a metro, beyond the region's tier and its tenants: functions (c)=>MW. Phase 3 pushes its AI training
 // runs here, so they count in hsMwUsed/hsMwFree, the bill and the grid cut.

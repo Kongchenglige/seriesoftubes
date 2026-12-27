@@ -7,12 +7,12 @@
 const HS_C9_CT=5,HS_C9_BTW=10000,HS_C9_KM=2000;
 // Regions that are built (an outage does not unbuild them).
 const hsRgBuilt=()=>S.hs?Object.keys(S.hs.rg).filter(c=>S.hs.rg[c].ready<=S.day).sort():[];
-const hsC9Cont=()=>new Set(hsRgBuilt().map(c=>CITY[c].reg)).size;
+const hsC9Cont=()=>new Set(hsRgBuilt().map(c=>regCont(CITY[c].reg))).size;
 // Region pairs in use: each built region with its replica, as "a|b".
 function hsPairs(){const s=new Set();for(const c of hsRgBuilt()){const b=hsRepOf(c);if(b)s.add(hsPk(c,b));}return [...s].sort();}
 const hsPairsUndrilled=()=>hsPairs().filter(k=>!(S.hs.drill&&S.hs.drill[k]));
 // Your own cable across an ocean: subsea glass you laid yourself, between two continents.
-const hsOcean=l=>ownGlassL(l)&&l.sub&&CITY[l.a].reg!==CITY[l.b].reg&&l.km>=HS_C9_KM;
+const hsOcean=l=>ownGlassL(l)&&l.sub&&regCont(CITY[l.a].reg)!==regCont(CITY[l.b].reg)&&l.km>=HS_C9_KM;
 const hsC9=()=>{const ps=hsPairs();return {ct:hsC9Cont(),dr:ps.length-hsPairsUndrilled().length,ps:ps.length,cab:S.links.some(hsOcean),btw:(S.hs&&S.hs.bpk)||0};};
 function hsC9Ok(){if(!S.hs)return false;const x=hsC9();return x.ct>=HS_C9_CT&&x.ps>0&&x.dr===x.ps&&x.cab&&x.btw>=HS_C9_BTW-LV_EPS;}
 function hsWin(){const H=S.hs;if(!H||H.won)return;H.won=S.day||1;track('win_cloud9');checkBadges();

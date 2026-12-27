@@ -1,6 +1,6 @@
 /* ---------- scenario and level progress (#34) ---------- */
 // Red Sea Crisis (#113): traffic your links carry into and out of Asia, and how long it has stayed above the goal.
-const RS_G=80,RS_DAYS=30,asiaG=()=>S.links.reduce((a,l)=>a+((CITY[l.a].reg==='AS')!==(CITY[l.b].reg==='AS')?(R.load[l.id]||0):0),0);
+const RS_G=80,RS_DAYS=30,asiaG=()=>S.links.reduce((a,l)=>a+((regCont(CITY[l.a].reg)==='AS')!==(regCont(CITY[l.b].reg)==='AS')?(R.load[l.id]||0):0),0);
 const pSrv=g=>({l:tr('common.traffic_served'),v:R.served,max:g,txt:`${fmtG(R.served)} / ${fmtG(g)}`});
 const pReach=()=>({l:tr('common.reach'),v:R.reach,max:0.99,txt:`${pct(R.reach)} / 99%`});
 const pChk=(l,ok)=>({l,v:ok?1:0,max:1,txt:ok?'✓':'—'});

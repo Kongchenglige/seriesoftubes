@@ -672,7 +672,7 @@ test('the preview of turning to paid names the PNI income, who would stop or giv
 test('the preview of Only on my exchange counts the networks it sends to your exchange and how many would join at its price', t => {
   const { ev, errors } = game(t);
   // Your exchange next to DE-CIX; every member peers with you there; 50 Gbps with each.
-  ev("ACT.foundIx({city:'fra'});for(const id of ixMembers('fra'))S.peers[id+'@fra']=true;S.tx.pp.r=2;compute()");
+  ev("ACT.foundIx({city:'fra'});S.myIx['fra~you'].fab=1;for(const id of ixMembers('fra'))S.peers[id+'@fra']=true;S.tx.pp.r=2;compute()");
   const x = ev('Object.keys(S.myIx)[0]'), L = k => ev(`tr('paid_peering.${k}')`);
   const prev = mf => {
     ev(`S.tx.pp.mf=${mf};for(const id of ixMembers('fra'))R.demTo[id]=50`);
@@ -755,7 +755,7 @@ const net = (ev, pt = 2, mods = "['wholesale']") => {
     "for(const c of ['ams','par','lon','mad','bru'])ACT.buildPop({city:c});for(const c in S.pops){S.pops[c].rgen=3;S.pops[c].routers=4;}");
   ev(df('l1', 'fra', 'ams') + df('l2', 'fra', 'par') + df('l3', 'ams', 'par') + df('l4', 'par', 'lon') + df('l5', 'ams', 'lon') + df('l6', 'mad', 'par', 'tx') + df('l7', 'mad', 'lon', 'tx') + df('l8', 'bru', 'ams'));
   ev(`for(const n of t1Need())S.pni.push({id:'p'+n.id,net:n.id,city:'fra',tier:${pt},site:'a'});compute();` +
-    `for(const n of NETS)if(!R.reachable[n.id]&&!n.fed)S.pni.push({id:'i'+n.id,net:n.id,city:'fra',tier:${pt},site:'a'});` +
+    `for(const n of NETS)if(!R.reachable[n.id]&&!n.fed&&!(n.up&&n.up.some(u=>NET[u]&&!R.reachable[u])))S.pni.push({id:'i'+n.id,net:n.id,city:'fra',tier:${pt},site:'a'});` +
     "for(const c in S.pops)ACT.buyTransit({city:c,net:'cog',tier:1});txDay=d=>t1bDay(d);S.log=[];compute()");
 };
 const hire = ev => ev("ACT.opsHire({id:'kevin'});closeModal();S.ops.floor=0;for(const k in S.ops.on)S.ops.on[k]=false;S.ops.on.transit=true");

@@ -18,7 +18,7 @@ function fireEvent(){
   // Without a market (Change Freeze), no shortages and no trade war on optics.
   if(!rule('market')&&opts.includes('tariff'))opts.splice(opts.indexOf('tariff'),1);
   if(S.day>HW_FREE&&!hwShock()&&rule('market'))opts.push('hwshock');
-  if(S.day>90&&S.links.filter(l=>l.kind==='wave'&&!l.sub).length>=3)opts.push('ctrlplane');
+  if(S.day>90&&S.links.filter(l=>l.kind==='wave'&&!l.sub&&!cnCity(l.a)&&!cnCity(l.b)).length>=3)opts.push('ctrlplane');
   if(Object.keys(S.pops).some(ruCity))opts.push('runet','runet');
   if(S.pops.doh&&Object.keys(S.pops).some(c=>CITY[c].gcc||CITY[c].uae)&&!(S.ev.gulf>S.day))opts.push('gulf');
   if(Object.keys(S.pops).some(c=>CITY[c].saudi))opts.push('mega');
@@ -32,11 +32,11 @@ function fireEvent(){
   if(hyper()&&!hsEvOk(e))return;// a Hyperscaler meets only the world events that touch a cloud (38-hyper-director.js)
   if(e==='gulf'){const dur=60+Math.floor(Math.random()*60);S.ev.gulf=S.day+dur;toast(tr('events.the_neighbours_have_fallen_out_a',{n:dur}),'bad');sfx('alert');}
   /* A wave supplier pushes one bad update to its optical control plane, and every wave it sells you in a
-     region goes dark for a day or two. Your own dark fiber, subsea waves and fabric circuits keep working. */
-  if(e==='ctrlplane'){const by={};for(const l of S.links)if(l.kind==='wave'&&!l.sub&&!(l.cut>S.day)){const r=CITY[l.a].reg;(by[r]=by[r]||[]).push(l);}
+     region goes dark for a day or two. Your own dark fiber, subsea waves, fabric circuits and Mainland China waves keep working. */
+  if(e==='ctrlplane'){const by={};for(const l of S.links)if(l.kind==='wave'&&!l.sub&&!cnCity(l.a)&&!cnCity(l.b)&&!(l.cut>S.day)){const r=CITY[l.a].reg;(by[r]=by[r]||[]).push(l);}
     const reg=Object.keys(by).sort((a,b)=>by[b].length-by[a].length)[0];if(!reg)return;const hit=by[reg],until=S.day+2;
     for(const l of hit)l.cut=Math.max(l.cut||0,until);
-    const RN={EU:tr('common.europe'),AM:tr('common.north_america'),SA:tr('common.south_america'),AS:tr('common.asia'),OC:tr('common.oceania'),AF:tr('common.africa')};
+    const RN={EU:tr('common.europe'),AM:tr('common.north_america'),SA:tr('common.south_america'),AS:tr('common.asia'),CN:tr('common.china'),OC:tr('common.oceania'),AF:tr('common.africa')};
     addInc({type:'ctrlplane',ref:'reg:'+reg,links:hit.map(l=>l.id),until,msg:tr('events.your_wave_supplier_pushed_one',{n:hit.length,reg:RN[reg]||reg}),cost:Math.round(hit.reduce((a,l)=>a+l.mo,0)*0.3),fix:tr('events.escalate_to_their_cto')},'ctrlplane');
     toast(tr('events.optical_control_plane_meltdown_every',{reg:RN[reg]||reg}),'bad');sfx('alert');return;}
   if(e==='krexit'){S.krExit=S.day+1;S.stats.incidents++;S.stats.survived++;

@@ -687,9 +687,9 @@ test('#195 European traffic hauled to Moscow crosses into China with far less lo
   // Russians in the game send little to China; the point is Europe: carry Frankfurt's traffic to Moscow and hand it over there.
   const lost = premium => {
     const { ev, errors } = load();
-    ev(start + ";ACT.launchBB({city:'fra'});S.pops.fra.bb.d=300;ACT.buildPop({city:'mos'});ACT.buyTransit({city:'mos',net:'ctc',tier:1})");
+    ev(start + ";ACT.launchBB({city:'fra'});S.pops.fra.bb.d=300;ACT.buildPop({city:'mos'});ACT.buyTransit({city:'mos',net:'ctg',tier:1})");
     ev("S.links.push({id:'w1',a:'fra',b:'mos',kind:'wave',tier:3,km:2000,sub:false,mo:1,mult:1,trench:'w1',cut:0,day:0})");
-    if (!premium) ev("S.transit.find(t=>t.net==='ctc').premium=false");
+    if (!premium) ev("S.transit.find(t=>t.net==='ctg').premium=false");
     ev('compute()');
     assert.deepEqual(errors, []);
     return { cross: ev('R.gfwCross||0'), lost: ev('R.gfwLost||0') };
@@ -702,11 +702,11 @@ test('#195 European traffic hauled to Moscow crosses into China with far less lo
 
 test('#195 saves: a Moscow port stays premium, a bogus premium elsewhere is dropped, and it meets the China requirement', () => {
   const { ev, errors } = load();
-  ev(start + ";ACT.buildPop({city:'mos'});ACT.buyTransit({city:'mos',net:'ctc',tier:1});ACT.buyTransit({city:'fra',net:'ctc',tier:1});ACT.buildPop({city:'nyc'});ACT.buyTransit({city:'nyc',net:'ctc',tier:1})");
-  ev("const s=JSON.parse(JSON.stringify(S));for(const t of s.transit){if(t.city==='mos')t.premium=false;else if(t.net==='ctc')t.premium=true;}window.__t=migrate(s)");
+  ev(start + ";ACT.buildPop({city:'mos'});ACT.buyTransit({city:'mos',net:'ctg',tier:1});ACT.buyTransit({city:'fra',net:'ctg',tier:1});ACT.buildPop({city:'nyc'});ACT.buyTransit({city:'nyc',net:'ctg',tier:1})");
+  ev("const s=JSON.parse(JSON.stringify(S));for(const t of s.transit){if(t.city==='mos')t.premium=false;else if(t.net==='ctg')t.premium=true;}window.__t=migrate(s)");
   assert.equal(ev("__t.transit.find(t=>t.city==='mos').premium"), true);
-  assert.equal(ev("__t.transit.find(t=>t.city==='fra'&&t.net==='ctc').premium"), true);
-  assert.equal(ev("__t.transit.find(t=>t.city==='nyc'&&t.net==='ctc').premium"), false);
+  assert.equal(ev("__t.transit.find(t=>t.city==='fra'&&t.net==='ctg').premium"), true);
+  assert.equal(ev("__t.transit.find(t=>t.city==='nyc'&&t.net==='ctg').premium"), false);
   assert.equal(ev("REQS.china.ok()"), true, 'a Moscow premium port counts as low-loss reach into China');
   assert.deepEqual(errors, []);
 });

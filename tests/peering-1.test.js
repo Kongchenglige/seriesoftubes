@@ -853,16 +853,18 @@ require('node:test')('mainland transit follows the licence and premium gateway m
   const assert = require('node:assert/strict');
   const { ev, errors } = require('./harness').load();
   ev("ACT.start({});S.rules.mods=['economics']");
-  assert.equal(ev("NETS.filter(n=>sellsAt(n,'pek')).map(n=>n.id).sort().join()"), 'cer,cmb,cnt,ctc,cun');
+  assert.equal(ev("NETS.filter(n=>sellsAt(n,'pek')).map(n=>n.id).sort().join()"), 'cer,cm2,cmb,cmi,cn2,cnt,ctc,ctcp,ctg,cug,cui,cun');
   assert.equal(ev("sellsAt(NET.cer,'cgo')&&!sellsAt(NET.cer,'hkg')&&!sellsAt(NET.cer,'lax')"), true);
   assert.equal(ev("ixMember('hkg','cer')&&ixMember('lax','cer')&&ixMember('cgo','cer')&&NET.cer.pops.includes('lax')&&NET.cer.pops.includes('hkg')"), true);
   assert.equal(ev("sellsAt(NET.mbc,'pek')"), false);
-  assert.equal(ev("Object.keys(CN_IGW).every(c=>NETS.filter(n=>premCity(n,c)).map(n=>n.id).sort().join()===CN_IGW[c].slice().sort().join())"), true);
-  assert.equal(ev("['ctc','cun','cmb'].every(id=>{const n=NET[id];return transitPerG(n,'pek',true)===txMul('pek')*n.price*n.premium})"), true);
+  assert.equal(ev("['ctc','cun','cmb','cnt'].every(id=>NET[id].pops.every(cnCity)&&!sellsAt(NET[id],'hkg'))"), true, 'domestic CN ASNs stay strictly inside Mainland China');
+  assert.equal(ev("['ctg','cn2','cug','cui','cmi','cm2','ctcp'].every(id=>NET[id].pops.includes('hkg')&&sellsAt(NET[id],'hkg'))"), true, 'international CN ASNs operate overseas');
+  assert.equal(ev("Object.keys(CN_IGW).every(c=>{const gs=[...new Set(NETS.filter(n=>premCity(n,c)).map(n=>CN_IGW_GROUP[n.id]))].sort();return gs.join()===CN_IGW[c].slice().sort().join();})"), true);
+  assert.equal(ev("['ctg','cn2','cug','cui','cmi','cm2'].every(id=>{const n=NET[id];return transitPerG(n,'pek',true)===txMul('pek')*n.price*n.premium})"), true);
   assert.equal(ev("['abc','tcs','hwc','byd','dyc','kua'].every(id=>NET[id].pops.every(cnCity))"), true);
   assert.equal(ev("['ali','tgi','hwi','bdc'].every(id=>!NET[id].pops.some(cnCity)&&!ixMember('sha',id))"), true);
   assert.equal(ev("['ggl','nfx','fbk','bdc'].every(id=>CN_BLOCKED.includes(NET[id].name))"), true);
-  assert.equal(ev("nlHit(NET.cun,'9929') && nlHit(NET.ctc,'中国电信') && nlHit(NET.cgb,'7641')"), true);
+  assert.equal(ev("nlHit(NET.cui,'9929') && nlHit(NET.cn2,'4809') && nlHit(NET.ctg,'ctg') && nlHit(NET.ctc,'中国电信') && nlHit(NET.cgb,'7641')"), true);
   assert.deepEqual(errors, []);
 });
 

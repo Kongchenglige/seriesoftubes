@@ -2,14 +2,19 @@ const NET=Object.fromEntries(NETS.map(n=>[n.id,n])),NET_IDS=NETS.map(n=>n.id);
 // Localized display names for Chinese carriers/companies (domestic & international arms) only.
 // Non-Chinese carriers stay in their canonical English names; RouteScript and DNS labels always use NET[].name.
 const NET_ZH={
-  ctc:'中国电信',cun:'中国联通',cmb:'中国移动',cgb:'中国广电',cer:'教育网 CERNET',csn:'中国科技网 CSTNET',
-  cnt:'中信网络',gwb:'长城宽带',geh:'歌华有线',ocn:'东方有线',tpw:'天威视讯',wsu:'华数传媒',
+  ctc:'中国电信',ctg:'中国电信国际 CTG',cn2:'中国电信 CN2',
+  cun:'中国联通',cug:'中国联通国际 CUG',cui:'中国联通 A网 CUII',
+  cmb:'中国移动',cmi:'中国移动国际 CMI',cm2:'中国移动国际 CMIN2',
+  cgb:'中国广电',cer:'教育网 CERNET',csn:'中国科技网 CSTNET',
+  cnt:'中信网络',ctcp:'中信国际电讯 CPC',gwb:'长城宽带',geh:'歌华有线',ocn:'东方有线',tpw:'天威视讯',wsu:'华数传媒',
   gdcn:'广东广电网络',jsc:'江苏有线',cqb:'重庆广电网络',fdr:'方正宽带',ctt:'中移铁通',vnt:'世纪互联',gds:'万国数据',
+  mdv:'萌鸽 MoeDove',dhm:'宁波大花猫 Dahuamao',cgl:'牛津校长 Compute Global',mds:'萌鸽上海 MoeDove SHA',lcy:'乐青网络 LoCyan',
   ctm:'澳门电讯 CTM',mtel:'澳门电讯 MTel',pcc:'电讯盈科国际 PCCW Global',
   hgc:'环球全域电讯 HGC',hkb:'香港宽频 HKBN',hkt:'香港电讯 HKT',cht:'中华电信',fet:'远传电信',
   abc:'阿里云（中国）',ali:'阿里云国际',tcs:'腾讯云（中国）',tgi:'腾讯云国际',hwc:'华为云（中国）',hwi:'华为云国际',
   dyc:'抖音集团 / 火山引擎',bdc:'字节跳动国际 / TikTok',byd:'百度智能云',kua:'快手',bil:'哔哩哔哩',
-  iqy:'爱奇艺',ntes:'网易',jdc:'京东云',mtn:'美团',ksc:'金山云 / 小米',wsc:'网宿科技',sna:'新浪微博'
+  iqy:'爱奇艺',ntes:'网易',jdc:'京东云',mtn:'美团',ksc:'金山云 / 小米',wsc:'网宿科技',sna:'新浪微博',
+  ...CN_REG_ZH
 };
 function netName(n){
   const x=typeof n==='string'?NET[n]:n;
@@ -50,12 +55,14 @@ for(const X of XIX){X.members=NETS.filter(n=>Array.isArray(n.ix)&&n.ix.includes(
 const NSH={}; {const t=NETS.reduce((a,n)=>a+n.share,0); NETS.forEach(n=>NSH[n.id]=n.share/t);}
 // After Glitch leaves Korea, Seoul viewers watch half as much of it and the rest moves to everyone else.
 const NSH_KRX={}; {const w=id=>NSH[id]*(id==='amz'?0.5:1),t=NETS.reduce((a,n)=>a+w(n.id),0); NETS.forEach(n=>NSH_KRX[n.id]=w(n.id)/t);}
-// Mainland China traffic split: ~95% domestic (content/CDN + national/regional/broadnet ISPs), ~5% international outbound.
+// Mainland China traffic split: ~95% domestic (content/CDN + national/provincial broadnet & IDCs), ~5% international outbound.
 const CN_W={
-  dyc:.160,tcs:.155,abc:.095,kua:.045,bil:.040,iqy:.032,hwc:.028,wsc:.024,byd:.020,jdc:.018,ntes:.014,ksc:.010,mtn:.008,sna:.006,
-  ctc:.095,cmb:.080,cun:.050,cgb:.006,cer:.004,cnt:.003,csn:.002,
-  ctt:.008,gwb:.006,vnt:.006,gds:.006,geh:.005,ocn:.005,gdcn:.005,tpw:.004,wsu:.004,jsc:.003,fdr:.002,cqb:.001,
-  msf:.012,akm:.012,amz:.008,cfl:.007,ali:.004,tgi:.003,hwi:.002,drz:.002
+  dyc:.155,tcs:.150,abc:.092,kua:.044,bil:.039,iqy:.031,hwc:.027,wsc:.023,byd:.019,jdc:.017,ntes:.013,ksc:.010,mtn:.008,sna:.006,
+  ctc:.090,cmb:.076,cun:.048,cgb:.006,cer:.004,cnt:.003,csn:.002,
+  ctt:.007,gwb:.005,vnt:.005,gds:.005,geh:.004,ocn:.004,gdcn:.004,tpw:.003,wsu:.003,jsc:.0025,fdr:.002,cqb:.0015,
+  dhm:.001,mds:.0005,nyl:.0008,lly:.0004,lcy:.0005,snk:.0005,wjy:.001,pa7:.0006,lps:.0005,
+  ...CN_REG_W,
+  msf:.011,akm:.011,amz:.007,cfl:.006,ali:.0035,tgi:.003,hwi:.002,ctg:.002,cug:.0015,cmi:.0015,drz:.0015
 };
 const RU_W={ydx:.24,vkl:.12,rtc:.14,ggl:.12,bdc:.08,akm:.05,cfl:.06,msf:.04,amz:.03,tly:.02,cog:.02,drz:.01};
 const NSH_RU={}; {const t=Object.values(RU_W).reduce((a,b)=>a+b,0); for(const k in RU_W)NSH_RU[k]=RU_W[k]/t;}

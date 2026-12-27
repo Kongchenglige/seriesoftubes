@@ -16,11 +16,11 @@
      you: a flash of new offers, at your price, no rival in sight.
    rv also keeps nw and nd (the earliest day of the next price war and outage), wn and pc (tenant id: the term already
    warned about and decided at renewal), lt and bt (tenants lost to rivals, contested ones won). */
-const HS_RIVALS=[{n:"Amazon AWS",s:{AF:0.4,AM:0.85,AS:0.6,EU:0.75,OC:0.6,SA:0.55}},
- {n:'Microsoft Azure',s:{AF:0.5,AM:0.8,AS:0.55,EU:0.8,OC:0.55,SA:0.45}},
- {n:'Google Cloud',s:{AF:0.35,AM:0.8,AS:0.7,EU:0.7,OC:0.5,SA:0.5}},
- {n:'Alibaba Cloud',s:{AF:0.35,AM:0.3,AS:0.85,EU:0.4,OC:0.5,SA:0.3}},
- {n:'Miracle Cloud',s:{AF:0.3,AM:0.6,AS:0.4,EU:0.55,OC:0.35,SA:0.5}}];
+const HS_RIVALS=[{n:"Amazon AWS",s:{AF:0.4,AM:0.85,AS:0.6,CN:0.45,EU:0.75,OC:0.6,SA:0.55}},
+ {n:'Microsoft Azure',s:{AF:0.5,AM:0.8,AS:0.55,CN:0.45,EU:0.8,OC:0.55,SA:0.45}},
+ {n:'Google Cloud',s:{AF:0.35,AM:0.8,AS:0.7,CN:0.3,EU:0.7,OC:0.5,SA:0.5}},
+ {n:'Alibaba Cloud',s:{AF:0.35,AM:0.3,AS:0.85,CN:0.95,EU:0.4,OC:0.5,SA:0.3}},
+ {n:'Miracle Cloud',s:{AF:0.3,AM:0.6,AS:0.4,CN:0.35,EU:0.55,OC:0.35,SA:0.5}}];
 const HS_RV_BID=0.6,HS_RV_JOB=0.5,HS_RV_WARN=30,HS_RV_POACH=65,HS_RV_POACH_WAR=80,HS_RV_KM=3000;
 // Headlines: a rival signs a tenant you kept waiting, poaches one at renewal, takes a run, starts a price war, goes down.
 const HS_RV_WIN=[N_('hyper_rivals.win_donuts'),N_('hyper_rivals.win_credits'),N_('hyper_rivals.win_slides'),N_('hyper_rivals.win_golf')];

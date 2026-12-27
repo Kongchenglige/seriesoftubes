@@ -6,15 +6,16 @@
    an Australian city, like the Pacific carriers backhauling to Sydney (or Glowball Sakura Lager), but reach Australian
    customers only from overseas. */
 const AU_SELLERS=['tsy','voc','spl','sgt','drz','cog','ntt','lvl'];
-// A foreign backbone reaching Beijing is not licensed to sell mainland transit; CERNET sells transit only in Mainland China.
-const CN_SELLERS=['ctc','cun','cmb','cnt','cer'];
+// Licensed Mainland transit sellers: domestic backbones, international carrier arms at IGWs, and carriers with international transit rights.
+const CN_SELLERS=['ctc','cun','cmb','cnt','cer','ctg','cn2','cug','cui','cmi','cm2','ctcp','dhm','wjy'];
+const CN_IGW_GROUP={ctc:'ctc',ctg:'ctc',cn2:'ctc',cun:'cun',cug:'cun',cui:'cun',cmb:'cmb',cmi:'cmb',cm2:'cmb'};
 const sellsAt=(n,c)=>!!n.price&&(n.pops.includes(c)||!!n.premOnly&&n.premOnly.includes(c))&&(!n.sellCnOnly||!!CITY[c].cn)&&(!CITY[c].au||AU_SELLERS.includes(n.id))&&(!CITY[c].cn||CN_SELLERS.includes(n.id))&&!noTransitIn(c);
 // Mainland China POPs cannot deploy foreign streaming/CDN caches, and domestic Chinese CDN boxes are deployed inside Mainland China.
 const cacheOkAt=(n,c)=>!!(n&&n.cache)&&(cnCity(c)?!!n.cn:!n.cn);
 // A scenario city where nobody sells transit (Anchors Away: Tallinn's internet is across the water).
 const noTransitIn=c=>{const x=S&&S.scn&&S.scn.rules&&S.scn.rules.noTransitIn;return Array.isArray(x)&&x.includes(c);};
 // Each premium backbone is sold at its licensed mainland gateways and selected offshore hubs.
-const premCity=(n,c)=>!!n.premium&&!!n.premAt&&n.premAt.includes(c)&&(!cnCity(c)||isCnIgw(c)&&CN_IGW[c].includes(n.id));
+const premCity=(n,c)=>!!n.premium&&!!n.premAt&&n.premAt.includes(c)&&(!cnCity(c)||isCnIgw(c)&&CN_IGW[c].includes(CN_IGW_GROUP[n.id]||n.id));
 const premOnlyAt=(n,c)=>!!n.premOnly&&n.premOnly.includes(c);
 const premOn=t=>!!t.premium&&!!NET[t.net]&&premCity(NET[t.net],t.city);
 // Offshore premium transit uses the Hong Kong reference price, including Moscow's premium-only port.
@@ -53,7 +54,7 @@ const myIxMaxMem=x=>{const F=myFab(x);if(!myIxCn(x))return F.max;const d=myIxDpi
 // A new member needs a POP on this side of the mainland border, even for regional peering.
 // Mainland China self-run exchanges only admit domestic Mainland networks (n.cn).
 // Existing members in saves keep their sessions.
-const myIxReach=(n,c)=>n.type!=='t1'&&(!cnCity(c)||!!n.cn)&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg&&cnCity(p)===cnCity(c)));
+const myIxReach=(n,c)=>n.type!=='t1'&&(!cnCity(c)||!!n.cn)&&(n.pops.includes(c)||n.pops.some(p=>regCont(CITY[p].reg)===regCont(CITY[c].reg)&&cnCity(p)===cnCity(c)));
 // A rival exchange (22-rival-ix.js) gets the big content networks only once RIVIX_BIG_AT others have joined.
 function myIxCands(x){const m=S.myIx[x],c=ixCity(x),big=ixRiv(x)&&!!m&&m.members.length<RIVIX_BIG_AT;return m?NETS.filter(n=>!m.members.includes(n.id)&&!(big&&n.share>=RIVIX_BIG)&&myIxReach(n,c)):[];}
 function ixCap(c){return ixLagF(c)*(S.myIx[c]?myIxCapG(c)*(myIxLive(c)?1:0):liveCap(PORT[S.ixp[c]].g,ixCity(c),(S.ixSite||{})[c],(S.ixn||{})[c])*(isRemote(c)?REMOTE_CAP:1));}

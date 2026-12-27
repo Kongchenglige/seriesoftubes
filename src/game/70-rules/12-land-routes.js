@@ -65,7 +65,7 @@ const landCorr=(A,B)=>{const a=(LANDC[A.cc]||[]).concat(A.reg==='EU'?LANDC.EU||[
 // A cross-border route that needs a corridor: two countries, not both in one open region.
 const landNeedsCorr=(A,B)=>A.cc!==B.cc&&!(landOpen(A)&&landOpen(B)&&(A.reg==='EU')===(B.reg==='EU'));
 // Two countries on two continents.
-const xCont=(A,B)=>A.reg!==B.reg&&A.cc!==B.cc;
+const xCont=(A,B)=>regCont(A.reg)!==regCont(B.reg)&&A.cc!==B.cc;
 // Land joins two cities of one landmass: there is a route, not much longer than the straight line, and across borders
 // a corridor.
 function landOk(A,B){const k=landRaw(CIDX[A.id],CIDX[B.id]);if(k===0)return false;if(landNeedsCorr(A,B)&&!landCorr(A,B))return false;

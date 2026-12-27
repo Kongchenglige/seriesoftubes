@@ -106,7 +106,7 @@ const eyeP=c=>CITY[c].P*eraMul();
 // Network operators' meetings only meet where they really do; any other event name goes anywhere. APRICOT is Asia
 // Pacific with Oceania, but not mainland China or Hong Kong, nor the Middle East, Central Asia and Russia (RIPE's).
 const RIPE_AS=['AE','AM','AZ','BH','GE','IL','IQ','IR','JO','KG','KW','KZ','LB','OM','QA','RU','SA','SY','TJ','TM','TR','UZ','YE'];
-const NOG_AT={NANOG:C=>C.cc==='US',APRICOT:C=>(C.reg==='AS'||C.reg==='OC')&&!['CN','HK','KP','US'].includes(C.cc)&&!RIPE_AS.includes(C.cc),
+const NOG_AT={NANOG:C=>C.cc==='US',APRICOT:C=>(regCont(C.reg)==='AS'||C.reg==='OC')&&!['CN','HK','KP','US'].includes(C.cc)&&!RIPE_AS.includes(C.cc),
   DENOG:C=>C.cc==='DE',UKNOF:C=>C.cc==='GB',RIPE:C=>C.reg==='EU'||C.reg==='AF'||RIPE_AS.includes(C.cc),DKNOG:C=>C.id==='cph'};
 const nogOk=(name,c)=>{const f=NOG_AT[name.split(' ')[0]];return !f||f(CITY[c]);};
 // New broadband starts small, but never above what the town can grow to (St Helena has 4,500 people).

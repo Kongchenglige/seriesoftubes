@@ -182,10 +182,10 @@ test('an offshore exchange can recruit regional networks only with an offshore P
   start(ev);
   ev("ACT.buildPop({city:'hkg'});ACT.foundIx({city:'hkg'})");
   const eligible = id => js(ev, `[myIxCands('hkg~you').includes(NET.${id}),txIxCan(NET.${id},'hkg~you'),txIxDoor(NET.${id})]`);
-  for (const id of ['abc', 'tcs', 'hwc', 'dyc', 'kua', 'byd']) {
+  for (const id of ['abc', 'tcs', 'hwc', 'dyc', 'kua', 'byd', 'cnt']) {
     assert.deepEqual(eligible(id), [false, false, null], id);
   }
-  for (const id of ['ali', 'tgi', 'hwi', 'cer', 'cnt']) {
+  for (const id of ['ali', 'tgi', 'hwi', 'cer', 'ctcp']) {
     assert.deepEqual(eligible(id), [true, true, 'hkg~you'], id);
   }
   ev("S.myIx['hkg~you'].members=['abc'];S=migrate(JSON.parse(JSON.stringify(S)));compute()");
@@ -197,8 +197,8 @@ test('a rival exchange gains members more slowly than one in a city without an e
   const { ev, errors } = load();
   start(ev);
   // Berlin: an incumbent that is not DE-Kicks (whose prices send members over faster).
-  ev("ACT.buildPop({city:'nte'});ACT.buildPop({city:'ber'});ACT.foundIx({city:'nte'});ACT.foundIx({city:'ber'});for(const x of ['nte','ber~you'])S.myIx[x].next=S.day;compute()");
-  for (let d = 0; d < 150; d++) ev('S.nextFail=S.nextEvent=1e9;dayTick()');
+  ev("ACT.buildPop({city:'nte'});ACT.buildPop({city:'ber'});ACT.foundIx({city:'nte'});ACT.foundIx({city:'ber'});for(const x of ['nte','ber~you']){S.myIx[x].fab=1;S.myIx[x].next=S.day;}compute()");
+  for (let d = 0; d < 240; d++) ev('S.nextFail=S.nextEvent=1e9;dayTick()');
   const [own, riv, big] = js(ev, "[S.myIx.nte.members.length,S.myIx['ber~you'].members.length,S.myIx['ber~you'].members.slice(0,RIVIX_BIG_AT).some(id=>NET[id].share>=RIVIX_BIG)]");
   assert.ok(own > 0 && riv > 0, `both grow (${own}, ${riv})`);
   assert.ok(riv * 2 <= own, `the rival grows much more slowly (${riv} vs ${own})`);

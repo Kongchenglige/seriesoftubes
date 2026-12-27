@@ -37,6 +37,7 @@ Object.assign(CITY_PDB,{
  mal:[1,6,173], // est.
  mea:[9,25,4108], // est.
  mfm:[5,24,31], // est.
+ ngb:[10,48,6717], // est.
  ngo:[3,15,1330], // est.
  nkg:[17,106,6717], // est.
  nng:[8,39,6717], // est.

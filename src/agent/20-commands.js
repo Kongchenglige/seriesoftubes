@@ -186,9 +186,9 @@ const API_CMD={
  cacheSite:{args:[['city','cityId'],['net','netId'],['s','site']],watch:['caches'],
   doc:'Move one of that CDN\'s boxes to another building (one letter, a to d), from the one with most of them.'},
 /* ---------- backbone links ---------- */
- buildLink:{args:[['a','cityId'],['b','cityId'],['tier','linkTier'],['cable','cableId',false],['route','string',false],['premiumCrossing','boolean',false],['l2Only','boolean',false]],
-  bindsUI:['pending','route','via','cnPrem','cnL2Only'],
-  bind:a=>{UI.pending={a:a.a,b:a.b};UI.route=a.route||'';UI.via=a.cable||'';UI.cnPrem=!!a.premiumCrossing&&!a.l2Only;UI.cnL2Only=!!a.l2Only;},
+ buildLink:{args:[['a','cityId'],['b','cityId'],['tier','linkTier'],['cable','cableId',false],['route','string',false],['premiumCrossing','boolean',false],['l2Only','boolean',false],['cnProv','string',false]],
+  bindsUI:['pending','route','via','cnPrem','cnL2Only','cnWaveProv'],
+  bind:a=>{UI.pending={a:a.a,b:a.b};UI.route=a.route||'';UI.via=a.cable||'';UI.cnPrem=!!a.premiumCrossing&&!a.l2Only;UI.cnL2Only=!!a.l2Only;UI.cnWaveProv=own(CN_WAVE_PROVS,a.cnProv)?a.cnProv:'ct';},
   pass:a=>({tier:a.tier}),
   quote:a=>{const A=a.a,B=a.b,tier=a.tier;
    if(!S.pops[A])return {blocked:[linkFromWhy(A)]};
@@ -1074,6 +1074,7 @@ const API_BOUND={
  connCancel:{command:'cancelTransit',note:'the connections list\'s cancel button: it arms, then dispatches cancelTransit, cancelPni, cancelIx, rmCache or rmNni'},
  cnPrem:{command:'buildLink',arg:'premiumCrossing'},
  cnL2Only:{command:'buildLink',arg:'l2Only'},
+ cnWaveProv:{command:'buildLink',arg:'cnProv'},
  addParallel:{command:'buildLink',note:'opens the link modal on the same pair',arg:'a/b'},
  via:{command:'buildLink',arg:'cable'},
  route:{command:'buildLink',arg:'route'},

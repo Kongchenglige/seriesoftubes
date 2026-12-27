@@ -329,6 +329,7 @@ const CITY_ZH={
   nbo:'内罗毕',
   ncl:'新卡莱尔',
   ndj:'恩贾梅纳',
+  ngb:'宁波',
   ngo:'名古屋',
   nic:'尼科西亚',
   nim:'尼亚美',

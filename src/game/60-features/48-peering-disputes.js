@@ -78,7 +78,7 @@ function txDarkWhy(id){const o=S.tx.ovr[id],e=txGrudge(id);
 /* ---------- your depeer and your exceptions ---------- */
 // Networks you may depeer: they buy transit from someone (never a Tier 1, content or paid network), are not your
 // customer, not already depeered, and reach you for free today (a session or a PNI).
-const txDepKind=n=>!!(n&&!n.fed&&n.up&&n.up.length&&n.type!=='t1'&&n.type!=='cdn'&&n.pol!=='paid'&&!merged(n.id));
+const txDepKind=n=>!!(n&&!n.fed&&!txWall(n)&&n.up&&n.up.length&&n.type!=='t1'&&n.type!=='cdn'&&n.pol!=='paid'&&!merged(n.id));
 const txDepCan=n=>txOn()&&txDepKind(n)&&!txCust(n.id)&&!txDark(n.id)&&txFreeOf(n.id);
 // What a depeer would do, worked out as the policy preview does (txPrev()), plus its PNIs that go dark and whether it
 // would hold a grudge (by txGrudgeStart()'s rule, after the mood falls).

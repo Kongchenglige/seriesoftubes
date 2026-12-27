@@ -2,7 +2,7 @@ Object.assign(ACT,{
  randomName:()=>{const input=$('nmIn');if(input)input.value=UI.nm=randomNetworkName(input.value);},
  start:()=>{if(UI.asnTxt&&!asnOk(+UI.asnTxt)){toast(tr('title.asn_not_usable'),'bad');if(UI.tstep!=='home')showTitle();const i=$('asnIn');if(i){i.classList.add('bad');i.focus();}return;}const nm=(($('nmIn')&&$('nmIn').value)||UI.nm||randomNetworkName()).slice(0,24),home=homeOk(UI.startCity)?UI.startCity:'fra';
    const fed=fsChoice();// "Play with others": a node URL, false or undefined; it never stops the start
-   if(UI.mode==='sandbox'){beginGame(nm,home,{mode:'sandbox',rules:{chaos:own(CHAOS,UI.sbChaos)?UI.sbChaos:'none'}});return;}
+   if(UI.mode==='sandbox'){beginGame(nm,home,{mode:'sandbox',rules:{chaos:own(CHAOS,UI.sbChaos)?UI.sbChaos:'none',mods:UI.mods.includes('compact')?['compact']:[]}});return;}
    // Picked on the title (UI.tco): the company is signed at start and the level stored. Without it, the classic start.
    const pr=NORMAL_PRESETS.includes(UI.preset)?UI.preset:'oncall',ch=own(CHARTERS,UI.tco)?UI.tco:undefined,mods=UI.mods.filter(m=>modOk(m,ch)),level=ch?diffOf(pr,mods,ch):undefined;
    if(ch)tMem({c:ch,l:level,h:home,p:pr,m:mods});

@@ -26,6 +26,7 @@ function openLinkModal(a,b){
   if(S.ev.gulf>S.day&&gulfPair(a,b))route+=`<p class="why" style="margin-top:8px">${tr('link_modal.the_borders_around_qatar_are_closed')} ${tr('link_panels.back_in_n_days',{n:S.ev.gulf-S.day})}</p>`;
   route+=`<p class="note" style="margin-top:6px">📈 ${esc(marketNote(a,b,sub))}</p>`;
   const wr=waveRoute(a,b,mult);
+  if(wr&&wr.cnProv){route+=`<h4 class="sub4">${tr('china.wave_carrier')}</h4><div class="seg">${CN_WAVE_ORDER.map(k=>{const P=CN_WAVE_PROVS[k];return btn(`${esc(tr(P.n))} <small>${P.m}×</small>`,'cnWaveProv',{p:k},wr.cnProv===k?'pink':'ghost');}).join('')}</div><p class="note">${tr('china.wave_resilient_note')}</p>`;}
   openModal(`${head}
   <p class="lead" style="margin-top:8px">${tr('link_modal.waves_are_leased_at_a_flat')}</p>
   ${pop?`<p class="lead" style="margin-top:8px">${tr('link_modal.includes_a_new_pop_in_city',{city:cityName(b),price:fmt$(pop),extra:ruCity(b)?', '+tr('link_modal.government_box_included'):CITY[b].uae?', '+tr('link_modal.free_zone_license_included'):CITY[b].saudi?', '+tr('link_modal.local_telecom_licence_included'):''})}</p>`:''}${route}${viaSeg(a,b)}${wr&&wr.cab?cabViaNote(wr.cab,a,b):''}

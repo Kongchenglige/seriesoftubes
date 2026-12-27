@@ -143,7 +143,7 @@ function rvPick(s){const bu=RV_KEYS.filter(k=>RV_ROSTER[k].bust),first=bu[Math.f
    (a satellite operator barely minds the distance). Home rivals stay on your continent while it has cities. */
 const rvByP=(a,b)=>(CITY[b].P||0)-(CITY[a].P||0)||(a<b?-1:1);
 function rvSeed(s,D){const reg=CITY[s.home].reg;for(const c of D.seed||[])if(OFFC.includes(c))return c;if(D.home==='home')return s.home;
-  const r=D.home==='near'?reg:D.home,L=OFFC.filter(c=>CITY[c].reg===r&&c!==s.home).sort(rvByP);return L[0]||s.home;}
+  const r=D.home==='near'?reg:D.home,L=OFFC.filter(c=>CITY[c].reg===r&&c!==s.home).sort(rvByP);return L[0]||OFFC.filter(c=>regCont(CITY[c].reg)===regCont(r)&&c!==s.home).sort(rvByP)[0]||s.home;}
 // The city it would go for next (its footprint and builds left out): big and near what it has, more so on a continent
 // where you are (it races you for it); one of yours counts for less (you were there first) unless it earns you a lot.
 // At the start only within RV_NEAR km of its seed.

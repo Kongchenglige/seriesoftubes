@@ -261,13 +261,26 @@ function cablePair(cid,a,b){const c=CABLE_PAIRS.find(x=>x.cid===cid&&((x.a===a&&
     return a===o?ext:{...ext,a:from,b:o,pts:ext.pts.slice().reverse(),ll:ext.ll.slice().reverse(),...ext.segs&&{segs:ext.segs.slice().reverse()}};}
   return null;}
 const ALLC=CITIES.filter(c=>!c.cn&&!c.ru&&!c.ixOnly).map(c=>c.id);
+/* Compact cities mode: show key IX hubs, national/provincial capitals, and large metros while hiding minor towns (e.g. Cheyenne). */
+const COMPACT_SUBNAT=new Set(['US','CA','BR','ID','RU','AU','IN','JP','TW','CN']);
+const COMPACT_KEEP=new Set(['sea','sjc','lax','sfo','dal','chi','ash','was','nyc','mia','atn','den','phx','bos','hou','phl','slc','kcy','hnl','anc','hkg','mfm','tpe','sin','tok','icn','fra','ams','lon','par','mrs','zrh','syd','akl','sao','jnb','cpt','lag','nbo','cai','dxb','auh','doh','ruh','jed','ist','mos','kyv','bom','del','blr','hyd','maa','kul','bkk','jkt','mnl','sgn','han','khi','dac','mex','qro','mty','gdl','tor','mtl','van','cal','ott','bue','scl','bog','lim','pan','sjo','mvd','asu','uio','ccs','sju','rek','dub','osl','cph','hel','sto','ber','muc','ham','dus','bru','vie','prg','waw','bud','buh','mad','bcn','mil','rom','lis','ath','sof','beg','man','edi','lys','osa','fuk','ngo','mel','bne','per','cbr','wlg','gum','jib','add','cas','tun','alg','dkr','abj','acc','dar','mba','lun','hre','vvo','led','ovb','svx']);
+function cityMajor(c){
+  if(!c||c.off)return false;
+  if(c.cn)return !c.campus;
+  if(COMPACT_KEEP.has(c.id))return true;
+  if(c.P>=300)return true;
+  if(c.ix&&c.P>=220)return true;
+  if(c.capital&&!COMPACT_SUBNAT.has(c.cc)&&(c.P>=40||!!c.ix))return true;
+  return false;
+}
 /* City density: a small city (P under 60) does not sit within 300 km of a bigger city in the same country, unless it
    is a cable landing or a capital (tests/regions.test.js enforces it). Cities retired by that rule are marked off:
    they stay in the data so old saves keep their POPs there, but new games never see them. */
-const cityOn=id=>{const c=CITY[id];return !!c&&(!c.off||!!(S&&(S.pops[id]||S.ixp[id]!==undefined)));};
+const cityOn=id=>{const c=CITY[id];return !!c&&((!c.off&&(!(typeof compactOn==='function'&&compactOn())||cityMajor(c)))||!!(S&&(S.pops[id]||S.ixp[id]!==undefined)));};
 // No customer of any kind calls from North Korea: sanctions, and the whole country moves well under 1 Gbps.
 const bizCity=c=>CITY[c].cc!=='KP';
 const OFFC=ALLC.filter(c=>!CITY[c].off&&bizCity(c));
+const offcNow=()=>typeof compactOn==='function'&&compactOn()?OFFC.filter(cityOn):OFFC;
 const ruCity=c=>!!CITY[c].ru;
 const cnCity=c=>!!CITY[c].cn;
 // The landing or border station carries waves. Public IP needs a live domestic path to a licensed gateway.
@@ -285,20 +298,21 @@ const isCnIgw=c=>Object.prototype.hasOwnProperty.call(CN_IGW,c),isCnIgwExclusive
 const cnGateOk=(a,b)=>cnCity(a)===cnCity(b)||cablesOk(a,b).length>0||(!isSub(a,b)&&landOk(CITY[a],CITY[b])&&!noTalk(a,b));
 const cnEnd=(a,b)=>cnCity(a)?a:b;
 const cnPremiumOk=(a,b)=>cnCity(a)!==cnCity(b)&&isCnIgw(cnEnd(a,b));
-const CN_L2_RATE=1.35;
-const cnRate=(a,b,prem,l2Only)=>cnCity(a)===cnCity(b)?1:l2Only?CN_L2_RATE:3*(isCnIgwExclusive(cnEnd(a,b))?1.15:1)*(prem&&cnPremiumOk(a,b)?1.75:1);
+const CN_L2_RATE=1.5;
+const cnRate=(a,b,prem,l2Only)=>cnCity(a)===cnCity(b)?1:l2Only?CN_L2_RATE:3.6*(isCnIgwExclusive(cnEnd(a,b))?1.15:1)*(prem&&cnPremiumOk(a,b)?1.75:1);
 const cnPark=C=>!!C.cn&&!!C.campus,cnOpen=CITIES.filter(c=>c.cn&&!c.off&&!cnPark(c)).map(c=>c.id);
+const cnOpenNow=()=>typeof compactOn==='function'&&compactOn()?cnOpen.filter(cityOn):cnOpen;
 // Mean daily loss, including the evening peak. PNI or transit uses the carrier's profile,
 // a premium wave without its own carrier profile uses the default.
 function gfwLoss(prem,strict,netId){
-  if(prem){
-    if(netId==='ctc')return strict?0.04:0.015;
-    if(netId==='cun')return strict?0.045:0.018;
+  if(prem||netId==='cn2'||netId==='cui'||netId==='cm2'){
+    if(netId==='ctc'||netId==='ctg'||netId==='cn2')return strict?0.04:0.015;
+    if(netId==='cun'||netId==='cug'||netId==='cui')return strict?0.045:0.018;
     return strict?0.05:0.02;
   }
-  if(netId==='ctc')return strict?0.32:0.12;
-  if(netId==='cun')return strict?0.28:0.09;
-  if(netId==='cnt'||netId==='cer'||netId==='csn')return strict?0.08:0.03;
+  if(netId==='ctc'||netId==='ctg')return strict?0.32:0.12;
+  if(netId==='cun'||netId==='cug')return strict?0.28:0.09;
+  if(netId==='cnt'||netId==='ctcp'||netId==='cer'||netId==='csn'||netId==='dhm'||netId==='wjy')return strict?0.08:0.03;
   return strict?0.30:0.10;
 }
 // A domestic handoff to a carrier can still cross the wall upstream. A foreign-to-foreign tunnel does not.

@@ -197,7 +197,7 @@ test('Chinese city labels and search keep the English names and the carrier alia
   for (const [q, id] of Object.entries({ qdo: 'qdo', Qingdao: 'qdo', 青岛: 'qdo', qd: 'qdo', sz: 'szx', wlmq: 'urc', xm: 'xmn', bj: 'pek', 东京: 'tok', 澳门: 'mfm' })) {
     assert.equal(ev(`findCities('${q}')[0]`), id, q);
   }
-  for (const [q, id] of Object.entries({ 4134: 'ctc', 9929: 'cun', 9808: 'cmb', 7641: 'cgb', 4538: 'cer', 7497: 'csn', 17622: 'cnt', 中国联通: 'cun' })) {
+  for (const [q, id] of Object.entries({ 4134: 'ctc', 4809: 'cn2', 23764: 'ctg', 4837: 'cun', 9929: 'cui', 9808: 'cmb', 58453: 'cmi', 7641: 'cgb', 4538: 'cer', 7497: 'csn', 17622: 'cnt', 9931: 'ctcp', 中国联通: 'cun' })) {
     assert.ok(ev(`nlHit(NET.${id},'${q}')`), q);
     assert.ok(ev(`findAll('${q}').find(g=>g.g==='net').rows.some(r=>r[1].id==='${id}')`), q);
   }
