@@ -72,6 +72,11 @@ function ownFabDay(d){
     S.offers.push({id:uid(),city:a,city2:b,name,type:'ownvxc',bw,rate,reqs:[],exp:d+40});
   }
 }
+function ownFabNocBtn(){
+  if(!ownFabCan())return '';
+  const n=ownFabO()?Object.keys(ownFabO().nodes||{}).length:0;
+  return btn(`☁️ ${tr('own_fab.title')}${n?` <small>${n}</small>`:''}`,'ownFabOpen',{},'');
+}
 function ownFabIxBtn(city){
   if(!ownFabCan()||!S.pops[city])return '';
   const T=ownFabTier(city);
