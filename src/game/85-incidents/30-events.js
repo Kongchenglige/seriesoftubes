@@ -36,7 +36,7 @@ function fireEvent(){
   if(e==='ctrlplane'){const by={};for(const l of S.links)if(l.kind==='wave'&&!l.sub&&!cnCity(l.a)&&!cnCity(l.b)&&!(l.cut>S.day)){const r=CITY[l.a].reg;(by[r]=by[r]||[]).push(l);}
     const reg=Object.keys(by).sort((a,b)=>by[b].length-by[a].length)[0];if(!reg)return;const hit=by[reg],until=S.day+2;
     for(const l of hit)l.cut=Math.max(l.cut||0,until);
-    const RN={EU:tr('common.europe'),AM:tr('common.north_america'),SA:tr('common.south_america'),AS:tr('common.asia'),CN:tr('common.china'),OC:tr('common.oceania'),AF:tr('common.africa')};
+    const RN={EU:tr('common.europe'),AM:tr('common.north_america'),SA:tr('common.south_america'),AS:tr('common.asia'),CN:tr('common.china'),OC:tr('common.oceania'),AF:tr('common.africa'),AN:tr('common.antarctica')};
     addInc({type:'ctrlplane',ref:'reg:'+reg,links:hit.map(l=>l.id),until,msg:tr('events.your_wave_supplier_pushed_one',{n:hit.length,reg:RN[reg]||reg}),cost:Math.round(hit.reduce((a,l)=>a+l.mo,0)*0.3),fix:tr('events.escalate_to_their_cto')},'ctrlplane');
     toast(tr('events.optical_control_plane_meltdown_every',{reg:RN[reg]||reg}),'bad');sfx('alert');return;}
   if(e==='krexit'){S.krExit=S.day+1;S.stats.incidents++;S.stats.survived++;

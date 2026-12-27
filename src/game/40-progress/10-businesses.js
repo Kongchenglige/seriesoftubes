@@ -50,6 +50,7 @@ const BIZ_T={
  boat:{l:tr('businesses.cruise_ship_connectivity'),opts:[100,200,400,800],rate:27500,orbit:true,lv:1,names:['Buffet Overboard Cruises','The Love Bandwidth','Poop Deck Packets','Midnight Buffet Mbps','Shuffleboard Shipping Lines','All-You-Can-Stream Cruises','Iceberg Ahead Voyages']},
  marsorb:{l:tr('businesses.mars_mission_over_your_pies'),opts:[50,100,200],rate:44000,orbit:true,las:true,share:0.05,lv:13,names:['Red Planet Relay (Orbital)','Olympus Mons Uplink (Orbital)','Light-Minute Logistics (Orbital)','Interplanetary Ping Society (Orbital)','Rover Over Pies']},
  provedor:{l:tr('businesses.provedor_small_regional_isp'),opts:[5,10,20,40],rate:20,br:true,names:['Provedor Capivara Net','Fibra do Sertão','Rapidinho Telecom','Net Jabuticaba','Caipirinha Online','Wi-Fi do Zé','Pão de Queijo Fibra','Açaí Net','Tucano Telecom','Forró Fibra','Saci Net','Brigadeiro Banda Larga','Mandioca Online','Churrasco Connect']},
+ pengucam:{l:tr('businesses.pengucam'),opts:[10,20,50,100],rate:180,lv:2,names:['EmperorCam 8K Live','WaddleStream Antarctica','KrillHub Media','OnlyFlippers HQ','Ross Ice Shelf Studios','Tuxedo TV Global','March of the Packets','No-Paws Wildlife Live']},
 };
 // Real economics: transit costs more, so whoever buys traffic by the Gbps from you pays more for it, resold transit most.
 const ECO_RATE={cgame:80,edu:120,game:150,gpu:100,host:90,isp:100,metav:70,provedor:120,stream:110};
