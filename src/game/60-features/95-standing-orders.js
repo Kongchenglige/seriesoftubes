@@ -813,7 +813,7 @@ const OPS_RUN={
        const c=dfCap(l);if(!(c>0))continue;
        const ld=(R.load&&R.load[l.id])||0;if(ld/c>=QX_IDLE)continue;
        const k=edgeKey(l);if(qh.L.has(k)||hasWave.has(k)||(latKeep&&latKeep.has(k)))continue;
-       const targetCap=Math.max(ld/targetU,mwG(l)+1);
+       const targetCap=Math.max(ld/targetU,1);
        if(c<=targetCap)continue;
        const ch=l.ch||[];
        if(ch.length>1){
