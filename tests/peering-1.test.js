@@ -499,13 +499,13 @@ test('cones are built once at load and hold customers of customers', () => {
   assert.equal(ev("NETS.filter(n=>n.tail).every(n=>n.up&&n.up.length&&n.up.every(u=>NET[u]))"), true, 'the long tail buys transit');
   assert.equal(ev("NETS.filter(n=>n.tail).every(n=>ANC[n.id].some(u=>NET[u].type==='t1'))"), true, 'from a Tier 1, directly or through a carrier');
   assert.equal(ev("NET.tail45.up.join()"), 'mag', 'Auckland has no Tier 1: Hobbit Hole buys from a carrier that is there');
-  assert.equal(ev("NETS.filter(n=>n.tail).map(n=>n.up.join('+')).join()"), ev("NETS.filter(n=>n.tail).map(n=>tailUp(n.name,n.pops).join('+')).join()"), 'stable: picked by name');
+  assert.equal(ev("NETS.filter(n=>n.tail).map(n=>n.up.join('+')).join()"), ev("NETS.filter(n=>n.tail).map(n=>tailUp(n.seed||n.name,n.pops).join('+')).join()"), 'stable: picked by seed');
   // Australia's big ISPs buy only from Australian carriers, so a Tier 1 PNI is no back door to them.
   assert.equal(ev("['opt','tpr','abb','npt','lpt','lnt','pnt','stb','blg','inp'].some(id=>t1Need().some(t=>CONE_S[t.id].has(id)))"), false);
   // The smaller ones that buy from a Tier 1 or a carrier of one do come along, and these are exactly the ones.
   const au = "NETS.filter(n=>n.type==='eye'&&n.pops.length&&n.pops.every(c=>CITY[c].au)&&t1Need().some(t=>CONE_S[t.id].has(n.id))).map(n=>n.id).sort().join()";
-  assert.equal(ev(au), 'ddo,ext,spn,tail44', 'Doodoo, Lintel, Spin2wintel, Kangaroo Courier');
-  assert.equal(ev("[NET.tail44.name,NET.tail44.up.join(),NET.ddo.up.join(),NET.spn.up.join(),NET.ext.up.join(),NET.voc.up.join(),NET.spl.up.join()].join('|')"), 'Kangaroo Courier|cog|voc|voc|spl|ntt,tly|tly');
+  assert.equal(ev(au), 'ddo,ext,spn,tail44', 'Dodo, Exetel, SpinTel, Spirit Telecom');
+  assert.equal(ev("[NET.tail44.name,NET.tail44.up.join(),NET.ddo.up.join(),NET.spn.up.join(),NET.ext.up.join(),NET.voc.up.join(),NET.spl.up.join()].join('|')"), 'Spirit Telecom|cog|voc|voc|spl|ntt,tly|tly');
   assert.deepEqual(errors, []);
 });
 
@@ -853,7 +853,9 @@ require('node:test')('mainland transit follows the licence and premium gateway m
   const assert = require('node:assert/strict');
   const { ev, errors } = require('./harness').load();
   ev("ACT.start({});S.rules.mods=['economics']");
-  assert.equal(ev("NETS.filter(n=>sellsAt(n,'pek')).map(n=>n.id).sort().join()"), 'cmb,cnt,ctc,cun');
+  assert.equal(ev("NETS.filter(n=>sellsAt(n,'pek')).map(n=>n.id).sort().join()"), 'cer,cmb,cnt,ctc,cun');
+  assert.equal(ev("sellsAt(NET.cer,'cgo')&&!sellsAt(NET.cer,'hkg')&&!sellsAt(NET.cer,'lax')"), true);
+  assert.equal(ev("ixMember('hkg','cer')&&ixMember('lax','cer')&&ixMember('cgo','cer')&&NET.cer.pops.includes('lax')&&NET.cer.pops.includes('hkg')"), true);
   assert.equal(ev("sellsAt(NET.mbc,'pek')"), false);
   assert.equal(ev("Object.keys(CN_IGW).every(c=>NETS.filter(n=>premCity(n,c)).map(n=>n.id).sort().join()===CN_IGW[c].slice().sort().join())"), true);
   assert.equal(ev("['ctc','cun','cmb'].every(id=>{const n=NET[id];return transitPerG(n,'pek',true)===txMul('pek')*n.price*n.premium})"), true);
@@ -863,3 +865,46 @@ require('node:test')('mainland transit follows the licence and premium gateway m
   assert.equal(ev("nlHit(NET.cun,'9929') && nlHit(NET.ctc,'中国电信') && nlHit(NET.cgb,'7641')"), true);
   assert.deepEqual(errors, []);
 });
+
+require('node:test')('Mainland POPs block foreign streaming caches, elevate Zhengzhou, calibrate latencies, keep foreign operators in English in zh, and run batch controls', () => {
+  const assert = require('node:assert/strict');
+  const { load } = require('./harness');
+  const { ev, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  ev("ACT.pickStart({city:'pek'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=6;S.cnLic={state:'ok'}");
+  // Foreign operators remain English in zh; Chinese domestic & international arms translate; concise Tier/LAG labels
+  assert.equal(ev("netName('cog')"), 'Cogent');
+  assert.equal(ev("netName('dtk')"), 'Deutsche Telekom');
+  assert.equal(ev("netName('ctc')"), '中国电信');
+  assert.equal(ev("netName('cer')"), '教育网 CERNET');
+  assert.equal(ev("netName('ali')"), '阿里云国际');
+  assert.equal(ev("tr('common.tier_1')"), 'T1');
+  assert.equal(ev("tr('common.tier_2')"), 'T2');
+  assert.match(ev("tr('common.lags')"), /端口聚合/);
+  // Zhengzhou national backbone direct-connection point & compute valley
+  assert.equal(ev("CITY.cgo.ix"), 'ZZ-BIX Zhengzhou');
+  assert.ok(ev("CITY.cgo.P >= 320 && MEGA.some(m=>m.c==='cgo')"));
+  assert.match(ev("cnFacts('cgo')"), /国家级互联网骨干直联点/);
+  // Mainland cache jurisdiction rules
+  assert.equal(ev("cacheOkAt(NET.nfx,'pek')||cacheOkAt(NET.ggl,'sha')||cacheOkAt(NET.cfl,'cgo')"), false);
+  assert.equal(ev("cacheOkAt(NET.dyc,'pek')&&cacheOkAt(NET.tcs,'cgo')&&cacheOkAt(NET.nfx,'hkg')"), true);
+  ev("ACT.launchBB({city:'pek'});S.pops.pek.bb.d=500;compute();ACT.cache({city:'pek',net:'nfx'})");
+  assert.equal(ev("S.caches.length"), 0, 'foreign streaming cache refused in Beijing');
+  ev("ACT.cache({city:'pek',net:'dyc'})");
+  assert.equal(ev("S.caches.length===1&&S.caches[0].net==='dyc'"), true, 'licensed domestic cache deploys in Beijing');
+  // Calibrated domestic & regional latencies (RTT = 2 * one-way)
+  const rtt = (a, b) => ev(`2*linkLat({kind:'wave',a:'${a}',b:'${b}',km:landKm('${a}','${b}'),sub:false})`);
+  assert.ok(rtt('pek', 'sha') >= 19 && rtt('pek', 'sha') <= 25, `pek-sha RTT ${rtt('pek', 'sha')}`);
+  assert.ok(rtt('pek', 'gzh') >= 33 && rtt('pek', 'gzh') <= 40, `pek-gzh RTT ${rtt('pek', 'gzh')}`);
+  assert.ok(rtt('pek', 'cgo') >= 11 && rtt('pek', 'cgo') <= 15, `pek-cgo RTT ${rtt('pek', 'cgo')}`);
+  assert.ok(ev("2*linkLat({kind:'wave',a:'qdo',b:'tpe',km:cablePair('tpe2','qdo','tpe').km,sub:true,cable:'tpe2'})") < 24);
+  // Batch IP Transit, Peering & Connections controls
+  ev("ACT.buyTransit({city:'pek',net:'ctc',tier:1});ACT.buyTransit({city:'pek',net:'cer',tier:1});ACT.buildPop({city:'hkg'});ACT.launchBB({city:'hkg'});S.pops.hkg.bb.d=3000;ACT.buyIx({city:'hkg',tier:1,signed:true});compute()");
+  ev("ACT.batchCityTPref({city:'pek',v:'high'});ACT.batchCityTCarry({city:'pek',on:1})");
+  assert.equal(ev("S.transit.filter(t=>t.city==='pek').every(t=>t.pref==='high'&&t.carry===true)"), true);
+  ev("ACT.batchCityIx({city:'hkg'})");
+  assert.equal(ev("!!S.rs.hkg && !!S.peers['cer@hkg']"), true, 'CERNET peers at HKIX via batch IX action');
+  ev("UI.cf={city:'pek'};ACT.connBatchPref({v:'low'})");
+  assert.equal(ev("S.transit.filter(t=>t.city==='pek').every(t=>t.pref==='low')"), true);
+  assert.deepEqual(errors, []);
+});
+

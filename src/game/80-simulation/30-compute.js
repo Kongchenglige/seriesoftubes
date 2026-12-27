@@ -67,7 +67,7 @@ function compute(){RW.gen++;fedNetsSync();
   const txd=txOn();// Wholesale: a PNI with a network dark to you (48-peering-disputes.js), or one it stopped using (49-paid-peering.js), carries nothing
   for(const p of S.pni){if(!pniOn(p)||txd&&!txPniUse(p)||!popUp(p.city)||!liveN(p.city,p.site,p.n))continue;R2.sessions++;
     const x=mkEx('p',p.id,p.city,liveCap(pniG(p),p.city,p.site,p.n)*lagF(p)*(p.sacrif?0.5:1),2,p.pref||'normal',labOf(N_('common.pni_with_net'),'net',netName(p.net)),n=>CONE_S[p.net].has(n),CONE[p.net],p.net);x.sac=!!p.sacrif;x.pnc=!!NET[p.net].cn;E.push(x);}
-  for(const c of S.caches){if(!popUp(c.city)||siteDown(c.city,c.site||'a'))continue;E.push(mkEx('c',c.id,c.city,cacheG(c),0,'normal',labOf(N_('common.name_cache'),'name',NET[c.net].cache.name),n=>n===c.net,[c.net]));}
+  for(const c of S.caches){if(!popUp(c.city)||siteDown(c.city,c.site||'a')||!cacheOkAt(NET[c.net],c.city))continue;E.push(mkEx('c',c.id,c.city,cacheG(c),0,'normal',labOf(N_('common.name_cache'),'name',NET[c.net].cache.name),n=>n===c.net,[c.net]));}
   if(S.fed)fedExits(E);// deals with other players (89-fedplay-deals.js)
   if(txOn())txExits(E);// transit customers' ports (44-transit-exits.js)
   // After an update adds networks, a free courtesy route reaches the new ones you have no other way to (#46).
@@ -108,7 +108,7 @@ function compute(){RW.gen++;fedNetsSync();
     // carries it, the first PNI's network or else the nearest upstream that is a member of an exchange you are on.
     if(!okBy[n.id].some(e=>(e.k==='p'||e.k==='ix')&&!coneOf(e,n.id)))R2.cone[n.id]=coneBy(okBy[n.id],n.id);}}})();
   const RCH=XK!==null&&!XC?rcReachTake(R2):null;
-  const cacheNets=new Set(S.caches.filter(c=>popUp(c.city)).map(c=>c.net));
+  const cacheNets=new Set(S.caches.filter(c=>popUp(c.city)&&cacheOkAt(NET[c.net],c.city)).map(c=>c.net));
   // Edge nodes this network hosts for a Hyperscaler player: their static share may leave there (89-fedplay-hyper.js).
   const edgeNets=S.fed?hsfEdgeNets():null;
   const viral=(ev.viral>day?1.25:1)*(ev.php&&ev.php>day?0.7:1);

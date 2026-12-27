@@ -41,7 +41,7 @@ function trPaths(src,mode,bh,ip=false){
   return {dist,path,premium};
 }
 function trExits(net){const day=S.day,ev=S.ev,leak=ev.leak&&ev.leak.until>day?ev.leak.net:null,out=[];
-  for(const x of S.caches)if(x.net===net&&popUp(x.city)&&!siteDown(x.city,x.site||'a'))out.push({k:'c',rank:0,city:x.city,pref:'normal',lab:tr('common.name_cache',{name:NET[net].cache.name}),used:R.useCache[x.id]||0,cap:cacheG(x)});
+  for(const x of S.caches)if(x.net===net&&cacheOkAt(NET[net],x.city)&&popUp(x.city)&&!siteDown(x.city,x.site||'a'))out.push({k:'c',rank:0,city:x.city,pref:'normal',lab:tr('common.name_cache',{name:NET[net].cache.name}),used:R.useCache[x.id]||0,cap:cacheG(x)});
   // A peer's customer cone (#85): one AS hop more, so tried after direct peering and before transit, as in compute().
   for(const p of S.pni)if(CONE_S[p.net].has(net)&&pniOn(p)&&txPniUse(p)&&popUp(p.city)&&liveN(p.city,p.site,p.n))out.push({k:'p',rank:p.net===net?2:CONE_RANK,via:p.net===net?null:p.net,city:p.city,pref:p.pref||'normal',lab:tr('common.pni_with_net',{net:netName(p.net)}),used:R.usePni[p.id]||0,cap:liveCap(pniG(p),p.city,p.site,p.n)});
   for(const c in S.ixp){const ses=ixSessions(c),via=ses.has(net)?null:ANC[net].find(u=>ses.has(u))||null;if((ses.has(net)||via)&&(popUp(ixCity(c))||remoteCities().includes(ixCity(c)))&&!(ev.ixdown&&ev.ixdown[c]>day))out.push({k:'ix',rank:via?CONE_RANK:2,via,city:ixCity(c),id:c,pref:(S.ixPref&&S.ixPref[c])||'normal',lab:tr('common.ix_peering',{ix:ixName(c)}),used:R.useIx[c]||0,cap:ixCap(c)});}
@@ -76,8 +76,12 @@ function traceroute(src,to,mode){mode=TR_MODES.includes(mode)?mode:'normal';cons
   const direct=e.k==='t'&&rk(e)<3?' '+(dtier(e)===1?tr('traceroute.the_carrier_s_own_port_beats_other',{net:netName(N)}):tr('traceroute.net_buys_transit_from_carrier_so_that',{net:netName(N),carrier:netName(e.tnet)})):'';
   let asPath=[S.asn];
   if(e.k==='t'){const T=NET[e.tnet];asPath.push(T.asn);hop(`be-${S.asn}.${e.city}.${slug(T.name)}.net`,`203.0.113.${hstr(e.city)%250}`,0.4,tr('traceroute.hand_off_to_net',{net:netName(T)}));
-    if(T.id!==N.id){const NP=trPops(N),far=(NP&&NP.length?NP:[e.city]).reduce((a,c)=>kmBetween(e.city,c)<kmBetween(e.city,a)?c:a,(NP&&NP.length?NP:[e.city])[0]);const km=CITY[far]?kmBetween(e.city,far):0;
-      hop(`ae-2.core.${far}.${slug(T.name)}.net`,`203.0.113.${(hstr(far)+7)%250}`,km*1.3/100+0.3,CITY[far]?tr('traceroute.net_carries_it_to_city',{net:netName(T),city:CITY[far].name}):'');
+    if(T.id!==N.id){const NP0=trPops(N),NP1=(NP0&&NP0.length?NP0:[e.city]).filter(c=>N.cn||!cnCity(e.city)||!cnCity(c)),
+        meet=T.pops?NP1.filter(c=>T.pops.includes(c)):[],cand=meet.length?meet:NP1.length?NP1:(NP0&&NP0.length?NP0:[e.city]),
+        far=cand.reduce((a,c)=>kmBetween(e.city,c)<kmBetween(e.city,a)?c:a,cand[0]);
+      const sub=CITY[far]?isSub(e.city,far):false,cabs=CITY[far]?cablesFor(e.city,far):[],
+        hopMs=CITY[far]&&far!==e.city?(cabs.length?Math.min(...cabs.map(c=>linkLat({kind:'wave',a:e.city,b:far,km:c.km,sub:true,cable:c.cid}))):linkLat({kind:'wave',a:e.city,b:far,km:sub?Math.round(kmBetween(e.city,far)*1.25):landKm(e.city,far),sub})):0;
+      hop(`ae-2.core.${far}.${slug(T.name)}.net`,`203.0.113.${(hstr(far)+7)%250}`,hopMs*2+0.3,CITY[far]?tr('traceroute.net_carries_it_to_city',{net:netName(T),city:CITY[far].name}):'');
       hop(`${slug(N.name)}-peer.${far}.${slug(T.name)}.net`,`198.51.100.${hstr(N.id)%250}`,0.4,tr('traceroute.net_hands_it_to_to',{net:netName(T),to:netName(N)}));}}
   else if(e.k==='ix'){hop(`${slug(ixName(e.city))}.peering.${e.city}`,`185.0.${hstr(e.city)%250}.${hstr(N.id)%250}`,0.3,tr('traceroute.across_the_ix_switch',{ix:ixName(e.city)}));}
   else if(e.k==='p'){hop(`pni-${slug(NET[e.via||N.id].name)}.${e.city}.${me}`,ip(hstr(N.id),3),0.2,tr('traceroute.private_cross_connect'));}

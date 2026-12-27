@@ -1,6 +1,7 @@
 // The city and link panels: another page of a long list, and folding or unfolding a block (93-ui/48-panel-folds.js).
 Object.assign(ACT,{
  panelMore:({k,n})=>{if(!S||!UI.sel)return;k=String(k??'').slice(0,40);pnState().n[k]=clamp(n|0,0,5000)+PN_STEP;renderPanel();},
+ panelAll:({k,tot})=>{if(!S||!UI.sel)return;k=String(k??'').slice(0,40);pnState().n[k]=clamp(tot|0,20,5000);renderPanel();},
  // o says which way (a section that opened by itself has no state yet to flip).
  panelFold:({k,o})=>{if(!S||!UI.sel)return;k=String(k??'').slice(0,40);pnSet(k,o===undefined?!pnOpen(k):!!o);renderPanel();},
  // Layout is read here, on a tap, never while rendering.

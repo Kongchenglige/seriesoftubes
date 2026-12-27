@@ -7,7 +7,7 @@ Object.assign(CITY_PDB,{
  bdo:[10,30,4108], // est.
  bth:[9,25,4108], // est.
  ccu:[6,40,6412], // est.
- cgo:[10,52,6717], // est.
+ cgo:[22,118,6717], // est.
  cgq:[5,20,6717], // est.
  ckg:[16,78,6717], // est.
  csx:[11,59,6717], // est.

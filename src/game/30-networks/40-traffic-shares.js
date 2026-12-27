@@ -1,19 +1,12 @@
 const NET=Object.fromEntries(NETS.map(n=>[n.id,n])),NET_IDS=NETS.map(n=>n.id);
-// Localized display names only. RouteScript, saved contracts and DNS labels use the canonical NET names.
+// Localized display names for Chinese carriers/companies (domestic & international arms) only.
+// Non-Chinese carriers stay in their canonical English names; RouteScript and DNS labels always use NET[].name.
 const NET_ZH={
   ctc:'中国电信',cun:'中国联通',cmb:'中国移动',cgb:'中国广电',cer:'教育网 CERNET',csn:'中国科技网 CSTNET',
   cnt:'中信网络',gwb:'长城宽带',ctm:'澳门电讯 CTM',mtel:'澳门电讯 MTel',pcc:'电讯盈科国际 PCCW Global',
   hgc:'环球全域电讯 HGC',hkb:'香港宽频 HKBN',hkt:'香港电讯 HKT',cht:'中华电信',fet:'远传电信',
   abc:'阿里云（中国）',ali:'阿里云国际',tcs:'腾讯云（中国）',tgi:'腾讯云国际',hwc:'华为云（中国）',hwi:'华为云国际',
-  dyc:'抖音集团 / 火山引擎',bdc:'字节跳动国际 / TikTok',byd:'百度',kua:'快手',
-  lvl:'流明科技 Lumen',ntt:'日本电信电话 NTT Global',tly:'Arelion 国际骨干网',cog:'科根特 Cogent',
-  tat:'塔塔通信',tng:'法国电信 Orange',dtk:'德国电信',skl:'意大利电信 Sparkle',att:'美国电话电报 AT&T',
-  gnt:'GTT 国际通信',drz:'飓风电气 Hurricane Electric',sgt:'新加坡电信',vdp:'沃达丰',cmc:'康卡斯特',
-  spc:'查特通信 Spectrum',vzn:'威瑞森 Verizon',tmo:'美国 T-Mobile',rtc:'俄罗斯电信',tsy:'澳洲电讯',
-  kdi:'日本凯迪迪爱 KDDI',pld:'菲律宾长途电话 PLDT',jio:'信实 Jio',atl:'巴蒂电信 Airtel',vtl:'越南军队电信',
-  stc:'沙特电信',teg:'埃及电信',ggl:'谷歌',nfx:'奈飞 Netflix',fbk:'Meta（脸书）',akm:'阿卡迈 Akamai',
-  cfl:'Cloudflare 全球网络',amz:'亚马逊云科技 AWS',msf:'微软',slw:'Fastly 边缘云',ydx:'扬德克斯 Yandex',
-  vkl:'俄罗斯社交网络 VK',ovh:'OVH 云',sca:'Scaleway 云',mlv:'美客多'
+  dyc:'抖音集团 / 火山引擎',bdc:'字节跳动国际 / TikTok',byd:'百度智能云',kua:'快手 / 哔哩哔哩'
 };
 function netName(n){
   const x=typeof n==='string'?NET[n]:n;

@@ -48,21 +48,23 @@ function connDown(r){if(r.mine)return '';const dn=(port,price,act,args,fee)=>btn
 function connEtf(r){if(r.k==='t')return etfT(S.transit.find(x=>x.id===r.id));if(r.k==='p'){const p=S.pni.find(x=>x.id===r.id);return p?etfP(p):0;}if(r.k==='nni'){const [c,v]=r.id.split('|'),pt=nniPort(c,v);return pt?etfN(pt):0;}return 0;}
 function connX(r){if(r.mine)return '';const on=UI.confirm==='cc:'+r.k+':'+r.id;
   return btn(on?etfSure(connEtf(r),r.k==='ix'?tr('common.really_leave'):r.k==='t'?tr('common.really_cancel'):tr('common.really_remove')):r.k==='ix'?tr('common.leave_ix'):r.k==='t'?tr('common.cancel'):r.k==='c'&&r.n>1?tr('common.box_6ee3'):r.k==='nni'?tr('common.remove_port'):tr('common.remove'),'connCancel',{k:r.k,id:r.id},on?'red sm':'ghost sm');}
-function connMatch(r,F){return (!F.k||r.k===F.k)&&(!F.city||r.city===F.city)&&(!F.net||r.net===F.net||(r.nets&&r.nets.includes(F.net)));}
+function connMatch(r,F){return (!F.k||r.k===F.k)&&(!F.city||r.city===F.city)&&(!F.net||r.net===F.net||(r.nets&&r.nets.includes(F.net)))&&(!F.hot||(r.cap>0&&r.use/r.cap>=0.8));}
 function connSection(){const all=conns(),F=UI.cf||{};
   let h=`<div class="panel2" id="connSec" style="margin-top:12px"><h3>${tr('common.connections')}</h3>${listIntro(all.length,tr('connections.every_port_that_connects_you_to'))}`;
   if(!all.length)return h+`<p class="empty">${tr('connections.no_connections_yet_buy_transit_or')}</p></div>`;
-  const cnt=k=>all.filter(r=>r.k===k&&connMatch(r,{...F,k:null})).length;
+  const cnt=k=>all.filter(r=>r.k===k&&connMatch(r,{...F,k:null})).length,hotAll=all.filter(r=>connMatch(r,{...F,hot:true})).length;
   h+=`<div class="seg" style="margin-bottom:6px">${segB(tr('dashboard.all_n',{n:all.filter(r=>connMatch(r,{...F,k:null})).length}),'connF',{f:'k',v:''},!F.k)}${CONN_ORD.filter(k=>all.some(r=>r.k===k)).map(k=>segB(`${tr(CONN_K[k])} (${cnt(k)})`,'connF',{f:'k',v:k},F.k===k)).join('')}</div>`;
   const cities=[...new Set(all.map(r=>r.city))].sort((a,b)=>CITY[a].name.localeCompare(CITY[b].name));
   const nets=[...new Set(all.flatMap(r=>r.net?[r.net]:(r.nets||[])))].filter(id=>NET[id]&&!NET[id].tail).sort((a,b)=>netName(a).localeCompare(netName(b)));
-  h+=`<div class="trsel" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><label>${tr('common.city_906b')} <select data-chg="connCity"><option value="">${tr('common.all_cities')}</option>${cities.map(c=>`<option value="${c}"${F.city===c?' selected':''}>${esc(CITY[c].name)}</option>`).join('')}</select></label><label>${tr('common.network_6974')} <select data-chg="connNet"><option value="">${tr('common.all_networks')}</option>${nets.map(id=>`<option value="${id}"${F.net===id?' selected':''}>${esc(netName(id))}</option>`).join('')}</select></label>${F.k||F.city||F.net?btn(tr('common.clear_filters'),'connF',{f:'all',v:''},'ghost sm'):''}</div>`;
+  h+=`<div class="trsel" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><label>${tr('common.city_906b')} <select data-chg="connCity"><option value="">${tr('common.all_cities')}</option>${cities.map(c=>`<option value="${c}"${F.city===c?' selected':''}>${esc(CITY[c].name)}</option>`).join('')}</select></label><label>${tr('common.network_6974')} <select data-chg="connNet"><option value="">${tr('common.all_networks')}</option>${nets.map(id=>`<option value="${id}"${F.net===id?' selected':''}>${esc(netName(id))}</option>`).join('')}</select></label>${btn('🔥 '+tr('batch.hot_only',{n:hotAll}),'connHot',{},F.hot?'pink sm':'ghost sm',false,'',` aria-pressed="${!!F.hot}"`)}${F.k||F.city||F.net||F.hot?btn(tr('common.clear_filters'),'connF',{f:'all',v:''},'ghost sm'):''}</div>`;
   const sk=UI.connSort||'k',dir=UI.connDir||1,val=r=>sk==='city'?CITY[r.city].name:sk==='name'?r.name.toLowerCase():sk==='use'?(r.cap?r.use/r.cap:0):sk==='mo'?r.mo:CONN_ORD.indexOf(r.k);
   // Sorted on keys worked out once per row, names compared by one collator: a big network has a thousand rows, and
   // localeCompare inside the comparator was most of this tab's time. Same order: localeCompare is a default collator.
   const cmp=connCmp(),rows=all.filter(r=>connMatch(r,F)).map(r=>({r,v:val(r),o:CONN_ORD.indexOf(r.k),c:CITY[r.city].name}))
     .sort((a,b)=>(a.v<b.v?-1:a.v>b.v?1:0)*dir||a.o-b.o||cmp(a.c,b.c)||cmp(a.r.name,b.r.name)).map(x=>x.r);
   const tc=rows.reduce((a,r)=>a+r.cap,0),tu=rows.reduce((a,r)=>a+r.use,0),tm=rows.reduce((a,r)=>a+r.mo,0);
+  const pRows=rows.filter(r=>r.k==='t'||r.k==='p'||r.k==='ix'),tRows=rows.filter(r=>r.k==='t'),hotGrow=pRows.filter(r=>!r.mine&&r.cap>0&&r.use/r.cap>=0.8);
+  if(pRows.length>1||hotGrow.length)h+=`<div class="bbar">${hotGrow.length?btn('⚡ '+tr('batch.grow_hot_n',{n:hotGrow.length}),'connBatchHot',{},'pink sm'):''}${pRows.length>1?`<span class="blab">${tr('batch.pref_label')}</span>${Object.keys(PREF).map(v=>btn(PREF[v],'connBatchPref',{v},'ghost sm')).join('')}`:''}${tRows.length>1&&Object.keys(S.pops).length>=2?btn(tr('batch.carry_all'),'connBatchCarry',{on:1},'ghost sm')+btn(tr('batch.nearest_all'),'connBatchCarry',{on:0},'ghost sm'):''}</div>`;
   // A row says what the port is and how full; its buttons (bigger, smaller, cancel) unfold under it, one row at a time:
   // on a phone as a card, on a wide screen as a table row one line high.
   const ck=r=>'c:'+r.k+':'+r.id;

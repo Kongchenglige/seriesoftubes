@@ -30,11 +30,14 @@ function pniListHtml(c,rows){const f=UI.pniF||'all',az=UI.pniSort==='az',open=UI
   const keep=r=>f==='all'||(f==='t'&&(r.s==='t'||r.s==='none'))||(f==='worth'&&r.v&&r.v.worth)||(f==='pni'&&(r.pn||r.s==='else'));
   const val=r=>r.v?r.v.val:-Infinity;
   rows.sort((a,b)=>az?netName(a.n).localeCompare(netName(b.n)):(b.v&&b.v.worth)-(a.v&&a.v.worth)||val(b)-val(a)||netName(a.n).localeCompare(netName(b.n)));
-  let h=`<div class="btns pnif">${[['all',tr('pni_list.f_all')],['t',tr('pni_list.f_transit')],['worth',tr('pni_list.f_worth')],['pni',tr('pni_list.f_pni')]].map(([k,l])=>btn(l,'pniFilter',{f:k},f===k?'sm':'ghost sm')).join('')}${btn(az?tr('pni_list.sort_az'):tr('pni_list.sort_worth'),'pniSort',{},'ghost sm')}</div>${pnNote('pni',`<p class="note">${tr('pni_list.worth_rule')}</p>`)}`;
+  const candGrps=PNI_GRP.filter(g=>rows.some(r=>!r.pn&&pniGrpOf(r.n)===g)),allGrpOpen=candGrps.length>1&&candGrps.every(g=>open[g]);
+  let h=`<div class="btns pnif">${[['all',tr('pni_list.f_all')],['t',tr('pni_list.f_transit')],['worth',tr('pni_list.f_worth')],['pni',tr('pni_list.f_pni')]].map(([k,l])=>btn(l,'pniFilter',{f:k},f===k?'sm':'ghost sm')).join('')}${btn(az?tr('pni_list.sort_az'):tr('pni_list.sort_worth'),'pniSort',{},'ghost sm')}${candGrps.length>1?btn(allGrpOpen?tr('batch.close_groups'):tr('batch.open_groups'),'batchPniGroups',{o:allGrpOpen?0:1},'ghost sm'):''}</div>${pnNote('pni',`<p class="note">${tr('pni_list.worth_rule')}</p>`)}`;
   const shown=rows.filter(keep);if(!shown.length)return h+`<p class="empty">${tr('pni_list.nothing_matches')}</p>`;
   // The PNIs you have come first, busiest on top, one short row each once there are several; then the networks you
   // could ask, by type. A group opens by itself when something in it is worth ordering (early on: can be ordered at all).
   const own=shown.filter(r=>r.pn),fold=vet||own.length>4;
+  if(own.length>1){const live=own.filter(r=>pniOn(r.pn)),allOpen=fold&&live.length>1&&live.every(r=>pnOpen('p:'+r.pn.id));
+    h+=`<div class="bbar"><span class="blab">${tr('batch.pref_label')}</span>${Object.keys(PREF).map(v=>btn(PREF[v],'batchCityPniPref',{city:c,v},own.every(r=>(r.pn.pref||'normal')===v)?'sm':'ghost sm')).join('')}${fold&&live.length>1?btn(allOpen?tr('batch.collapse_all'):tr('batch.expand_all'),'batchCityPniFold',{city:c,o:allOpen?0:1},'ghost sm'):''}</div>`;}
   if(!az)own.sort((a,b)=>b.ord-a.ord||b.use-a.use);
   for(const r of own)h+=pniRow(c,r.n,r.pn,r.v,r.chk,fold);
   for(const g of PNI_GRP){const gr=shown.filter(r=>!r.pn&&pniGrpOf(r.n)===g);if(!gr.length)continue;

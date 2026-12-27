@@ -6,9 +6,11 @@
    an Australian city, like the Pacific carriers backhauling to Sydney (or Glowball Sakura Lager), but reach Australian
    customers only from overseas. */
 const AU_SELLERS=['tsy','voc','spl','sgt','drz','cog','ntt','lvl'];
-// A foreign backbone reaching Beijing is not licensed to sell mainland transit.
-const CN_SELLERS=['ctc','cun','cmb','cnt'];
-const sellsAt=(n,c)=>!!n.price&&(n.pops.includes(c)||!!n.premOnly&&n.premOnly.includes(c))&&(!CITY[c].au||AU_SELLERS.includes(n.id))&&(!CITY[c].cn||CN_SELLERS.includes(n.id))&&!noTransitIn(c);
+// A foreign backbone reaching Beijing is not licensed to sell mainland transit; CERNET sells transit only in Mainland China.
+const CN_SELLERS=['ctc','cun','cmb','cnt','cer'];
+const sellsAt=(n,c)=>!!n.price&&(n.pops.includes(c)||!!n.premOnly&&n.premOnly.includes(c))&&(!n.sellCnOnly||!!CITY[c].cn)&&(!CITY[c].au||AU_SELLERS.includes(n.id))&&(!CITY[c].cn||CN_SELLERS.includes(n.id))&&!noTransitIn(c);
+// Mainland China POPs cannot deploy foreign streaming/CDN caches, and domestic Chinese CDN boxes are deployed inside Mainland China.
+const cacheOkAt=(n,c)=>!!(n&&n.cache)&&(cnCity(c)?!!n.cn:!n.cn);
 // A scenario city where nobody sells transit (Anchors Away: Tallinn's internet is across the water).
 const noTransitIn=c=>{const x=S&&S.scn&&S.scn.rules&&S.scn.rules.noTransitIn;return Array.isArray(x)&&x.includes(c);};
 // Each premium backbone is sold at its licensed mainland gateways and selected offshore hubs.

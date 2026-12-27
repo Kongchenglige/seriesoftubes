@@ -22,6 +22,7 @@ const MEGA=[
   {c:'zjk',n:tr('mega.zhangjiakou'),w:2},
   {c:'gya',n:tr('mega.guian'),w:2},
   {c:'zhy',n:tr('mega.zhongwei')},
+  {c:'cgo',n:tr('mega.zhengzhou')},
  {c:'ash',n:'Data Center Alley',w:2},
  {c:'atn',n:'Peach-flops Georgia'},
  {c:'auh',n:'Star-Gait UAE'},

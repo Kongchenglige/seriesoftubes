@@ -30,7 +30,20 @@ const landX=(a,b)=>!isSub(a,b)&&xCont(CITY[a],CITY[b]);
 function landMult(a,b){if(isSub(a,b))return 1;if(uaePair(a,b))return 3;return (andesPair(a,b)?2:1)*(nullPair(a,b)?NULLARBOR:1)*(rainPair(a,b)?2:1)*(borderPair(a,b)?2:1);}
 function landWhy(a,b){if(isSub(a,b))return '';if(uaePair(a,b))return tr('geography_and_latency.inside_the_uae_only_the_two');
   const r=[];if(stitched(a,b))r.push(tr('land_routes.stitched_from_several_carriers'));if(andesPair(a,b))r.push(tr('geography_and_latency.this_route_crosses_the_andes_2'));if(nullPair(a,b))r.push(tr('geography_and_latency.this_route_crosses_the_nullarbor_x',{x:NULLARBOR}));if(borderPair(a,b))r.push(tr('geography_and_latency.this_route_crosses_a_border_in'));if(rainPair(a,b))r.push(tr('geography_and_latency.this_route_goes_into_the_amazon'));return r.join(' ');}
-function linkLat(l){if(l.kind==='lp')return lpLat(l);if(l.spans)return l.spans.reduce((a,p)=>a+linkLat(p),0);const f=l.kind==='spec'?1.25:l.kind==='df'?(l.own?(l.sub?seaLatencyFactor(l):l.straight?STRAIGHT.lat:1.1):1.25):l.kind==='vxc'?1.4:l.cable?(CAB[l.cable].lat||1):1.3;return l.km*f/200*(l.hc?HC.lat:1);}
+// Right-of-way tortuosity beyond open-plains 1.3× (Mainland China railway/highway ducts, Tibetan Plateau, Hexi Corridor, karst & high mountain ranges) and Mainland metro OTN/ODF terminal floor.
+function latTort(a,b){
+  if(!a||!b||!CITY[a]||!CITY[b]||(!cnCity(a)&&!cnCity(b)))return 1;
+  if(a==='lxa'||b==='lxa'||a==='xnn'||b==='xnn')return 1.72;
+  if(a==='urc'||b==='urc')return 1.52;
+  if(a==='kmg'||b==='kmg'||a==='gya'||b==='gya'||a==='kwe'||b==='kwe'||a==='ckg'||b==='ckg')return 1.44;
+  if(CITY[a].cc==='RU'||CITY[b].cc==='RU')return 1.42;
+  return 1.38;
+}
+const latMetro=(a,b)=>a&&b&&CITY[a]&&CITY[b]&&(cnCity(a)||cnCity(b))?0.85:0;
+function linkLat(l){if(l.kind==='lp')return lpLat(l);if(l.spans)return l.spans.reduce((a,p)=>a+linkLat(p),0);
+  const f=l.kind==='spec'?1.25:l.kind==='df'?(l.own?(l.sub?seaLatencyFactor(l):l.straight?STRAIGHT.lat:1.1):1.25):l.kind==='vxc'?1.4:l.cable?(CAB[l.cable].lat||1):1.3;
+  const sub=!!(l.sub||l.cable||(l.a&&l.b&&isSub(l.a,l.b))),cnDom=!!(l.a&&l.b&&CITY[l.a]&&CITY[l.b]&&cnCity(l.a)&&cnCity(l.b));
+  return (l.km*(sub?1:latTort(l.a,l.b))*f/200+(!sub||cnDom?latMetro(l.a,l.b):0))*(l.hc?HC.lat:1);}
 /* Wave prices differ a lot by market (TeleGeography): Europe's dense, competitive metro and
    long-haul routes are cheap (Frankfurt–London 100G ≈ $1,150/mo), the US costs more, and
    routes into Africa are several times dearer (Africa–Europe ≈ 5.9× London–New York).
@@ -55,7 +68,7 @@ const cabBuN=(cid,a,b)=>{const C=CAB[cid],p=C.segs&&C.bu?cablePair(cid,a,b):null
   for(const i of p.segs){const g=CSEG.get('cab:'+cid+':'+i);if(g)for(const e of [g.a,g.b])if(C.bu[e])u.add(e);}return u.size;};
 // The link window's notes say why land is dear (landWhy()); with no cable there is no choice to make.
 function viaSeg(a,b){const cabs=cablesOk(a,b),sub=isSub(a,b),no=landNoWhy(a,b);if(!cabs.length)return '';const wr=waveRoute(a,b);
-  const opts=(sub?[]:[{v:'land',l:`${tr('common.overland')} <small>${landMult(a,b)>1?landMult(a,b)+'× · ':''}${(landKm(a,b)*1.3/200).toFixed(1)} ms</small>`}]).concat(cabs.map(c=>({v:c.cid,l:`${esc(CAB[c.cid].name)} <small>${CAB[c.cid].price}× · ${(c.km*(CAB[c.cid].lat||1)/200).toFixed(1)} ms${CAB[c.cid].age==='old'?' · '+tr('geography_and_latency.old_cuts_often'):''}${(n=>n>0?' · '+trn('geography_and_latency.via_n_branching_units',n):'')(cabBuN(c.cid,a,b))}</small>`})));
+  const opts=(sub?[]:[{v:'land',l:`${tr('common.overland')} <small>${landMult(a,b)>1?landMult(a,b)+'× · ':''}${linkLat({kind:'wave',a,b,km:landKm(a,b),sub:false}).toFixed(1)} ms</small>`}]).concat(cabs.map(c=>({v:c.cid,l:`${esc(CAB[c.cid].name)} <small>${CAB[c.cid].price}× · ${linkLat({kind:'wave',a,b,km:c.km,sub:true,cable:c.cid}).toFixed(1)} ms${CAB[c.cid].age==='old'?' · '+tr('geography_and_latency.old_cuts_often'):''}${(n=>n>0?' · '+trn('geography_and_latency.via_n_branching_units',n):'')(cabBuN(c.cid,a,b))}</small>`})));
   return `<h4 class="sub4">${tr('common.route')}</h4><div class="seg">${opts.map(o=>btn(o.l,'via',{v:o.v},wr&&wr.via===o.v?'pink':'ghost')).join('')}</div>${no?`<p class="note">${no}</p>`:''}${wr&&wr.cab?`<p class="note">${esc(CAB[wr.cab].blurb)} ${tr('geography_and_latency.all_your_waves_on_one_cable')}</p>`:''}`;}
 /* bestLat(a,b,f): the lowest one-way latency over the live links (f: only those), +0.05 ms a hop. latGraph() numbers the
    cities with a live link (ix) and lists each one's links once, in S.links order, with their latency (off/nb/w). latRun() is

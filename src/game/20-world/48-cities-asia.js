@@ -70,7 +70,7 @@ const CITIES_ASIA=[
  {id:'lhw',name:'Lanzhou',x:0,y:0,land:'eu',reg:'AS',cc:'CN',capital:true,P:80,cn:true,arpu:0.55,ix:'',dc:'Hand-Pulled Noodle Racks'},
  {id:'nng',name:'Nanning',x:0,y:0,land:'eu',reg:'AS',cc:'CN',capital:true,P:180,cn:true,arpu:0.55,ix:'',dc:'Green City Colo'},
  {id:'kwe',name:'Guiyang',x:0,y:0,land:'eu',reg:'AS',cc:'CN',capital:true,P:120,cn:true,arpu:0.55,ix:'',dc:'Big Data Valley Halls'},
- {id:'cgo',name:'Zhengzhou',x:0,y:0,land:'eu',reg:'AS',cc:'CN',capital:true,P:240,cn:true,arpu:0.55,ix:'',dc:'Phone Factory Backhaul'},
+ {id:'cgo',name:'Zhengzhou',x:0,y:0,land:'eu',reg:'AS',cc:'CN',capital:true,P:330,cn:true,arpu:0.55,ix:'ZZ-BIX Zhengzhou',dc:'Central Plains National Hub DC'},
  {id:'wuh',name:'Wuhan',x:0,y:0,land:'eu',reg:'AS',cc:'CN',capital:true,P:260,cn:true,arpu:0.55,ix:'',dc:'Three Towns Junction DC'},
  {id:'sjw',name:'Shijiazhuang',x:0,y:0,land:'eu',reg:'AS',cc:'CN',capital:true,P:220,cn:true,arpu:0.55,ix:'',dc:'Railway Junction Racks'},
  {id:'hak',name:'Haikou',x:0,y:0,land:'hai',reg:'AS',cc:'CN',capital:true,P:90,cn:true,arpu:0.55,beach:true,ix:'',dc:'Coconut Palm Racks'},

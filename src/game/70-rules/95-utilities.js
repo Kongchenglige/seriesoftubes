@@ -29,7 +29,7 @@ function cacheDem(c,id){const t=cityShSum(c);return t>0?((R.cityDem&&R.cityDem[c
 function cachePlan(city,boxes=S.caches){const p=S&&S.pops[city];if(!p)return null;if(homeCut(city))return [];const sites=[...sitesOf(p)],add=[],have={};
   // One pass over the boxes: how many per network and site, and the capacity per network (summed in the same order).
   const capN={};for(const c of boxes)if(c.city===city){const k=c.net+'@'+(c.site||'a');have[k]=(have[k]||0)+1;capN[c.net]=(capN[c.net]||0)+cacheG(c);}
-  for(const n of NETS){if(!n.cache||!((R.demTo[n.id]||0)>=n.cache.min))continue;const dem=cacheDem(city,n.id);if(!(dem>1e-6))continue;const box=sites.map(st=>have[n.id+'@'+st]||0),a0=add.length;
+  for(const n of NETS){if(!cacheOkAt(n,city)||!((R.demTo[n.id]||0)>=n.cache.min))continue;const dem=cacheDem(city,n.id);if(!(dem>1e-6))continue;const box=sites.map(st=>have[n.id+'@'+st]||0),a0=add.length;
     for(let m=Math.min(2,sites.length)-box.filter(x=>x).length;m>0;m--){const i=box.indexOf(0);add.push({net:n.id,site:sites[i],...cacheBox(city)});box[i]=1;}
     const nb=cacheBox(city);
     let cap=(capN[n.id]||0)+(add.length-a0)*cacheG(nb);

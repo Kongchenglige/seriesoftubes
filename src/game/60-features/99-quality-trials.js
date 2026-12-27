@@ -101,7 +101,8 @@ const qxPortOut=x=>x.u>QX_PORT_HI;
 const qxPortUse=L=>{let g=0,c=0;for(const x of L){g+=x.g;c+=x.cap;}return c>0?g/c:0;};
 const qxPortOk=()=>{const L=qxPorts();return L.length>0&&!L.some(qxPortOut)&&qxPortUse(L)>=QX_PORT_LO;};
 // Of what the networks that offer caches send your users, the share your caches serve.
-function qxCache(){let c=0,t=0;for(const n of NETS){if(!n.cache)continue;const e=R.netEg&&R.netEg[n.id];if(!e)continue;c+=e.c;t+=e.c+e.p+e.ix+e.t;}return t>0?c/t:0;}
+function qxCache(){const hasCn=Object.keys(S.pops).some(cnCity),hasOut=Object.keys(S.pops).some(x=>!cnCity(x));
+  let c=0,t=0;for(const n of NETS){if(!n.cache||(n.cn?!hasCn:!hasOut))continue;const e=R.netEg&&R.netEg[n.id];if(!e)continue;c+=e.c;t+=e.c+e.p+e.ix+e.t;}return t>0?c/t:0;}
 function qxLeanNow(){return qlBig()&&qxTidy().ok&&qxWatts()<=QX_W&&qxPortOk()&&qxCache()>=QX_CACHE;}
 // --- planet scale
 // The ring: Europe, North America, Oceania, Asia, Africa, South America and back, each hop one real ocean crossing.

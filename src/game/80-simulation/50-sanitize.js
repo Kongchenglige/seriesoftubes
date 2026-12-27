@@ -73,7 +73,7 @@ function sanitize(s){
   /* Subsea glass has no regen sites, consortium seats included (older saves could buy some on a seat). Clear them, and send
      any optic that cannot reach end to end without them back to the spares shelf, so nothing paid for is lost. */
   for(const l of s.links)if(l.sub&&l.regen){l.regen=0;if(Array.isArray(l.ch))l.ch=l.ch.filter(o=>{if(!own(OPT,o)||optMode(o,{km:l.km,sub:true,regen:0}))return true;s.spares[o]=Math.min(999,(s.spares[o]||0)+1);return false;});}
-  s.caches=s.caches.filter(x=>x&&isCity(x.city)&&isNet(x.net)&&NET[x.net].cache).map(x=>(x.id=sid(x.id),x.site=siteIn(x.site,s.pops[x.city])[0],x.g===CACHE_BIG?x.g=CACHE_BIG:delete x.g,x));
+  s.caches=s.caches.filter(x=>x&&isCity(x.city)&&isNet(x.net)&&cacheOkAt(NET[x.net],x.city)).map(x=>(x.id=sid(x.id),x.site=siteIn(x.site,s.pops[x.city])[0],x.g===CACHE_BIG?x.g=CACHE_BIG:delete x.g,x));
   for(const c of Object.keys(s.ixp)){if(!ixOk(c))delete s.ixp[c];else s.ixp[c]=tier(s.ixp[c]);}
   // DE-Kicks personal prices: only numbers, and none above the ceiling (older saves compounded them without one).
   if(s.dk&&typeof s.dk==='object'){const dk=s.dk;for(const k of ['m','lastQ'])if(dk[k]&&typeof dk[k]==='object'){for(const c of Object.keys(dk[k])){const v=k==='m'?dk[k][c]:dk[k][c]&&dk[k][c].m;

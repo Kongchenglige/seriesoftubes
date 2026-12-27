@@ -35,12 +35,24 @@ function cacheRow(c,n){const have=S.caches.filter(x=>x.city===c&&x.net===n.id),d
   return `<div class="row">${logo(n)}<div class="grow"><div class="nm">${esc(n.cache.name)}</div><div class="meta">${tr('common.from_net',{net:esc(netName(n))})} · ${have.length?`${trn('common.n_box',have.length)} · ${tr('city_panel.serving_v',{v:fmtG(have.reduce((a,x)=>a+(R.useCache[x.id]||0),0))})}`:tr('city_panel.100g_per_box')}</div>${!ok?`<div class="why">${tr('city_panel.needs_min_gbps_of_traffic_to',{min:n.cache.min,net:esc(netName(n)),now:dem.toFixed(1)})}</div>`:''}</div>
       ${(()=>{const sm=have.filter(cacheSmall);return sm.length?btn(tr('cache_up.upgrade',{mo:fmt$(cacheUpMo(sm))}),'cacheUp',{city:c,net:n.id},'sm',false,tr('cache_up.upgrade_title',{g:fmtG(CACHE_BIG)})):'';})()}${have.length?btn(tr('common.remove'),'rmCache',{id:have.reduce((m,x)=>(x.site||'a')>(m.site||'a')?x:m).id},'ghost sm'):''}${btn(have.length?tr('common.box'):tr('common.request'),'cache',{city:c,net:n.id},'sm',!ok)}</div>${S.pops[c].site2&&have.length?`<div class="seg site"><span class="meta">${tr('common.site')}</span>${siteBoxes(c,n.id)}</div>`:''}`;}
 // Caches you host first, then the ones you could ask for now, then the rest; a short page of those you do not have.
-function peerCache(c){const bx=S.caches.filter(x=>x.city===c),cHas=n=>bx.some(x=>x.net===n.id),all=NETS.filter(n=>n.cache&&netKeep(n,cHas(n))),cOk=n=>(R.demTo[n.id]||0)>=n.cache.min,rest=all.filter(n=>!cHas(n)),req=rest.filter(cOk),off=req.concat(rest.filter(n=>!cOk(n)));
+function peerCache(c){const bx=S.caches.filter(x=>x.city===c&&cacheOkAt(NET[x.net],c)),cHas=n=>bx.some(x=>x.net===n.id),all=NETS.filter(n=>cacheOkAt(n,c)&&netKeep(n,cHas(n))),cOk=n=>(R.demTo[n.id]||0)>=n.cache.min,rest=all.filter(n=>!cHas(n)),req=rest.filter(cOk),off=req.concat(rest.filter(n=>!cOk(n)));
   return {sum:bx.length?`${trn('common.n_box',bx.length)} · ${fmtG(bx.reduce((a,x)=>a+(R.useCache[x.id]||0),0))}`:tr('common.none'),flags:req.length?[['worth',tr('peer_sections.n_to_request',{n:req.length})]]:[],tot:all.length,hit:all.length,
-    lead:`<p class="lead">${tr('city_panel.cdns_put_free_cache_servers_inside')}</p>`,
+    lead:`<p class="lead">${cnCity(c)?tr('china.domestic_cache_only'):tr('city_panel.cdns_put_free_cache_servers_inside')}</p>`,
     body:m=>m>1?(all.length?all.filter(cHas).concat(off.slice(0,pnN('cache',off.length,4))).map(n=>cacheRow(c,n)).join('')+pnMore('cache',off.length,n=>trn('hud_and_panels.n_more_networks',n),4):netNone()):req.slice(0,3).map(n=>cacheRow(c,n)).join('')};}
 // Short titles once the summaries say the rest.
 // A search that finds nothing in any section says so above them.
 // A Hyperscaler is the content: other networks' cache boxes have nothing to cache for it, so it never sees them.
+function batchPeerBar(c){const out=modeOn('outcast'),ixs=ixIdsIn(c).filter(x=>S.ixp[x]!==undefined&&!S.myIx[x]);
+  let ixAct=0;for(const x of ixs){if(!out&&!S.rs[x])ixAct++;const set=ixSessions(x);for(const id of ixMembers(x))if(!set.has(id)&&!S.peers[id+'@'+x]&&peerOk(id,'ix',x).ok)ixAct++;}
+  const pr=pniRows(c),wPni=pr.filter(r=>!r.pn&&r.chk&&r.chk.ok&&!r.chk.fee&&r.v&&r.v.worth),
+    pCost=wPni.reduce((a,r)=>a+1500+PORT[Math.max(pniMin(r.n.id),r.v.tier||0)].setup/2,0);
+  const cReq=hyper()?[]:NETS.filter(n=>cacheOkAt(n,c)&&(R.demTo[n.id]||0)>=n.cache.min&&!S.caches.some(x=>x.city===c&&x.net===n.id));
+  const hotIx=ixs.filter(x=>{const cap=ixCap(x);return cap>0&&(R.useIx[x]||0)/cap>=0.8;}).length,
+    hotPni=pr.filter(r=>r.pn&&pniOn(r.pn)&&!r.pn.up&&r.use>=0.8).length,hotN=hotIx+hotPni;
+  const bs=[ixAct?btn('⚡ '+tr('batch.city_ix_n',{n:ixAct}),'batchCityIx',{city:c},'pink sm'):'',
+    wPni.length?btn('⭐ '+tr('batch.city_pni_n',{n:wPni.length,cost:fmt$(pCost)}),'batchCityPni',{city:c},'sm'):'',
+    cReq.length?btn('📦 '+tr('batch.city_cache_n',{n:cReq.length}),'batchCityCache',{city:c},'sm'):'',
+    hotN?btn('🔥 '+tr('batch.grow_hot_n',{n:hotN}),'batchCityPeerHot',{city:c},'pink sm'):''].filter(Boolean);
+  return bs.length?`<div class="bbar">${bs.join('')}</div>`:'';}
 function peerTabHtml(c){const one=ixIdsIn(c).length<2,v=pnVet(),hc=!hyper(),S3=[peerIx(c),peerPni(c)].concat(hc?[peerCache(c)]:[]);
-  return netFilterHtml()+(netFiltered()&&S3.every(s=>!s.hit)?netNone():'')+portNote(c)+pnSec('ix',one?tr('common.internet_exchange'):tr('common.internet_exchanges'),S3[0])+pnSec('pni',v?tr('common.pnis'):tr('city_panel.private_interconnects_pni'),S3[1])+(hc?pnSec('cache',v?tr('common.caches'):tr('common.embedded_caches'),S3[2]):'');}
+  return netFilterHtml()+batchPeerBar(c)+(netFiltered()&&S3.every(s=>!s.hit)?netNone():'')+portNote(c)+pnSec('ix',one?tr('common.internet_exchange'):tr('common.internet_exchanges'),S3[0])+pnSec('pni',v?tr('common.pnis'):tr('city_panel.private_interconnects_pni'),S3[1])+(hc?pnSec('cache',v?tr('common.caches'):tr('common.embedded_caches'),S3[2]):'');}

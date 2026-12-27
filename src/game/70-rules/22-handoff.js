@@ -9,17 +9,27 @@
    At peak hours transit to the big content networks is also a little congested (a carrier's ports to them fill every
    evening), the cheapest carriers most (NET[].eve). */
 const HO_HUB=500,HO_MS=1.3/200,HO_MAX=0.25,HO_HALF=40,HO_CITY=0.08,HO_BIG=0.02,TX_EVE=0.02;
+const CN_HO_HUBS=['pek','sha','gzh','szx','cgo','ctu','wuh','hgh','xiy'];
 const hoLoss=rtt=>HO_MAX*rtt*rtt/(rtt*rtt+HO_HALF*HO_HALF),hoFelt=x=>HO_CITY*(1-Math.exp(-x/HO_CITY));
 const hoHub=c=>((CITY_PDB[c]||[])[1]||0)>=HO_HUB;
 // The hubs from city x, nearest first: [id, km]. Cities are fixed, so each list is made once.
-let HO_HUBS=null;const HO_NEAR=new Map();
-function hoNear(x){let L=HO_NEAR.get(x);if(L)return L;if(!HO_HUBS)HO_HUBS=CITIES.filter(c=>hoHub(c.id)).map(c=>c.id);
-  L=HO_HUBS.map(h=>[h,kmBetween(x,h)]).sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1));HO_NEAR.set(x,L);return L;}
+let HO_HUBS=null;const HO_NEAR=new Map(),HO_NEAR_CN=new Map();
+function hoNear(x,cn=false){const M=cn?HO_NEAR_CN:HO_NEAR;let L=M.get(x);if(L)return L;
+  if(!HO_HUBS)HO_HUBS=CITIES.filter(c=>hoHub(c.id)).map(c=>c.id);
+  const src=cn?CN_HO_HUBS:HO_HUBS;
+  L=src.map(h=>[h,kmBetween(x,h)]).sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1));M.set(x,L);return L;}
 // Content network n reached through carrier t's port at city x: the hub it is handed over in and one-way ms, or null (x is
-// a hub itself, or n is at none). A carrier that is at none of n's hubs gets it through another one, at n's nearest.
-function handoff(x,t,n){const N=NET[n],T=NET[t];if(!N||N.type!=='cdn'||!N.pops||!CITY[x]||hoHub(x))return null;
-  const L=hoNear(x),h=T&&T.pops&&L.find(h=>N.pops.includes(h[0])&&T.pops.includes(h[0]))||L.find(h=>N.pops.includes(h[0]));
-  return h?{to:h[0],ms:h[1]*HO_MS}:null;}
+// a hub itself, or n is at none). Mainland domestic content hands over at Mainland backbone hubs; foreign content never
+// hands over locally inside Mainland China and must reach an offshore interconnection hub.
+function handoff(x,t,n){const N=NET[n],T=NET[t];if(!N||N.type!=='cdn'||!N.pops||!CITY[x])return null;
+  if(N.cn){
+    if(cnCity(x)&&(CN_HO_HUBS.includes(x)||N.pops.includes(x)))return null;
+    const L=hoNear(x,true),h=T&&T.pops&&L.find(h=>N.pops.includes(h[0])&&T.pops.includes(h[0]))||L.find(h=>N.pops.includes(h[0]));
+    return h?{to:h[0],ms:h[1]*latTort(x,h[0])*HO_MS+latMetro(x,h[0])}:null;
+  }
+  if(!cnCity(x)&&hoHub(x))return null;
+  const L=hoNear(x,false),h=T&&T.pops&&L.find(h=>N.pops.includes(h[0])&&T.pops.includes(h[0]))||L.find(h=>N.pops.includes(h[0]));
+  return h?{to:h[0],ms:h[1]*(cnCity(x)?1.32:1)*HO_MS+(cnCity(x)?0.85:0)}:null;}
 // For routing: per exit city and carrier, arrays over NET_IDS (one-way ms, the loss, the city index it is handed over in).
 // They hold one entry per network, so hoReset() drops them when the networks change (89-fedplay-nets.js).
 const HO_CACHE=new Map();let HO_BIGN=null;
