@@ -41,7 +41,7 @@ function rvCards(){if(!rvOn())return [];const P=rvStunt(),B=rvBust(),out=[],add=
   const C=rvCf(),F=rvFs(),H=rvHw(),Sh=S.rv.sh&&S.rv.sh.until>S.day?S.rv.sh:null;
   if(C){const now=bizMo(C.b),v={rival:esc(rvName(C.w)),name:esc(C.b.name),price:fmt$(now*C.f),fee:fmt$(now*2),date:dateStr(C.until),p:pct(1-C.f),cur:fmt$(now)};
     add(1,`<div class="inc rv-al"><div class="nm">${rvIcon(C.w)} ${tr('rivals_ui.st_cf_under',v)}</div><div class="meta">${tr('rivals.cf_choice',v)}</div><div class="btns">${btn(tr('rivals.cf_match',v),'rvCf',{a:'match'},'pink sm')}${rvCfUp(C)}${btn(tr('rivals.cf_go',v),'rvCf',{a:'go'},'ghost sm')}</div></div>`);}
-  if(F){const v={rival:esc(rvName(F.w)),a:CITY[F.a].name,b:CITY[F.b].name,price:fmt$(F.price),date:dateStr(F.until)};
+  if(F){const v={rival:esc(rvName(F.w)),a:cityName(F.a),b:cityName(F.b),price:fmt$(F.price),date:dateStr(F.until)};
     add(1,`<div class="inc rv-al good"><div class="nm">${rvIcon(F.w)} 🏷️ ${tr('rivals_ui.fs_line_at',v)}</div><div class="meta">${tr('rivals_ui.fs_what',{km:F.km.toLocaleString(),cost:fmt$(dfBuildCost(F.km))})}</div><div class="btns">${btn(tr('rivals.fs_buy',v),'rvFsBuy',{},'green sm',S.cash<F.price)}</div></div>`);}
   if(H){const v={rival:esc(rvName(H.w)),what:tr(RV_WHAT[H.k]),p:pct(H.mul-1),date:dateStr(H.until)},L=hwLock(),ask=H.ph!=='s'&&!L&&!H.res;
     add(ask,H.ph==='s'?`<div class="inc rv-al good"><div class="nm">📦 ${tr('rivals_ui.st_surplus',v)}</div></div>`
@@ -73,9 +73,9 @@ function rvNetLine(w){const x=S.rv.r[w],live=x.l.filter(L=>L.d<=S.day).length,bl
   return `🔗 ${trn('rivals_ui.n_links',live)}${bld?' · '+trn('rivals_ui.n_building',bld):''}${cp?' · '+trn('rivals_ui.n_copies',cp):''}${f?` · <b>${tr(RV_FORM[f])}</b>`:''}`;}
 // Lost to it and won against it; unfolds to the routes of yours it copied.
 function rvTally(x){const t=tr('rivals_ui.tally',{lt:x.lt,bt:x.bt}),cp=x.l.filter(L=>L.c&&CITY[L.a]&&CITY[L.b]);if(!cp.length)return `<div class="meta">${t}</div>`;
-  return `<details class="rv-tl meta"><summary>${t}</summary>© ${tr('rivals_ui.copied',{list:cp.map(L=>`${CITY[L.a].name}–${CITY[L.b].name}${L.d>S.day?' ⏳':''}`).join(', ')})}</details>`;}
+  return `<details class="rv-tl meta"><summary>${t}</summary>© ${tr('rivals_ui.copied',{list:cp.map(L=>`${cityName(L.a)}–${cityName(L.b)}${L.d>S.day?' ⏳':''}`).join(', ')})}</details>`;}
 // Its builds under way, by the day each opens; in bold the ones you can still beat it to (no POP of yours there yet).
-const rvBuilding=x=>x.bd.length?`<div class="meta rv-bd">🏗️ ${tr('rivals_ui.building',{list:x.bd.slice().sort((a,b)=>a.d-b.d).map(b=>{const t=tr('rivals_ui.build_at',{city:esc(CITY[b.c].name),date:dateStr(b.d)});return S.pops[b.c]?t:`<b>${t}</b>`;}).join(', ')})}</div>`:'';
+const rvBuilding=x=>x.bd.length?`<div class="meta rv-bd">🏗️ ${tr('rivals_ui.building',{list:x.bd.slice().sort((a,b)=>a.d-b.d).map(b=>{const t=tr('rivals_ui.build_at',{city:esc(cityName(b.c)),date:dateStr(b.d)});return S.pops[b.c]?t:`<b>${t}</b>`;}).join(', ')})}</div>`:'';
 function rvCard(w,sh){const x=S.rv.r[w],D=rvD(w),mine=rvMine(w).length;
   if(x.out)return `<div class="row rv-r out"><div class="grow"><div class="nm">${D.i} ${esc(D.n)} <span class="meta">💀</span></div><div class="meta">${x.mg?tr('rivals.merged_gone'):tr('rivals_ui.bust_gone')}</div>${x.lt||x.bt?`<div class="meta">${tr('rivals_ui.tally',{lt:x.lt,bt:x.bt})}</div>`:''}</div></div>`;
   const p=sh?sh.p:0,rw=rvRunway(w);
@@ -106,7 +106,7 @@ function rvBustHtml(){const B=rvBust();if(!B)return '';const x=S.rv.r[B.w],D=RV_
     ${RV_BOX[x.k]?`<p class="meta">${tr(RV_BOX[x.k])}</p>`:''}
     <div class="panel2 rv-deal">${kv(tr('rivals_ui.to_price'),fmt$(B.price))}${kv(tr('common.customers'),L.length)}${kv(tr('rivals_ui.to_bills'),tr('common.price_mo',{price:fmt$(mo)}))}
     ${mo>0?kv(tr('rivals_ui.to_payback'),trn('rivals_ui.n_months',Math.round(B.price/mo))):''}${kv(tr('common.cash'),`<span${short?' class="bad"':''}>${fmt$(S.cash)}</span>`)}</div>
-    <h3 class="sub4">${tr('rivals_ui.to_who')}</h3>${L.slice(0,N).map(b=>`<div class="kv rv-who"><span><b>${esc(b.name)}</b><span class="meta">${esc(BIZ_T[b.type].l)} · ${esc(CITY[b.city].name)}</span></span><b>${tr('common.price_mo',{price:fmt$(bizMo(b))})}</b></div>`).join('')}
+    <h3 class="sub4">${tr('rivals_ui.to_who')}</h3>${L.slice(0,N).map(b=>`<div class="kv rv-who"><span><b>${esc(b.name)}</b><span class="meta">${esc(BIZ_T[b.type].l)} · ${esc(cityName(b.city))}</span></span><b>${tr('common.price_mo',{price:fmt$(bizMo(b))})}</b></div>`).join('')}
     ${L.length>N?`<p class="meta rv-more">${trn('rivals_ui.to_more',L.length-N)}</p>`:''}
     <p class="note">${tr('rivals_ui.to_note',{rival:esc(D.n)})} ${tr('rivals_ui.to_until',{date:dateStr(B.until)})}</p>
     ${short?`<p class="why">${tr('rivals.takeover_no_cash',{price:fmt$(B.price),rival:esc(D.n)})}</p>`:''}

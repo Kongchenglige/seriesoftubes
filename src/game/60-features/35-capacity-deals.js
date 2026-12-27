@@ -40,9 +40,9 @@ function capPendTick(b,d){if(!capPend(b))return false;
   if(b.type==='capfib'&&b.link&&!capFibLink(b))b.link=undefined;
   if(d>=b.due){const pen=Math.round(bizMo(b)*CAP_PEN);S.cash-=pen;S.biz=S.biz.filter(x=>x!==b);
     toast(tr('capacity_deals.name_walked_away_you_missed_the',{name:esc(b.name),pen:fmt$(pen)}),'bad');sfx('err');return true;}
-  if(b.due-d===30)toast(tr('capacity_deals.name_is_due_in_30_days',{name:esc(b.name),what:capWhat(b),a:CITY[b.city].name,b:CITY[b.city2].name}),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);
+  if(b.due-d===30)toast(tr('capacity_deals.name_is_due_in_30_days',{name:esc(b.name),what:capWhat(b),a:cityName(b.city),b:cityName(b.city2)}),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);
   return true;}
 // What a pending deal still needs, for the customer list.
 function capWhy(b){if(!capPend(b))return [];const left=b.due-S.day;
-  if(b.type==='capfib')return [tr('capacity_deals.build_your_own_fiber_a_b',{a:CITY[b.city].name,b:CITY[b.city2].name,n:left})];
+  if(b.type==='capfib')return [tr('capacity_deals.build_your_own_fiber_a_b',{a:cityName(b.city),b:cityName(b.city2),n:left})];
   return [tr('capacity_deals.carrying_p_of_it_n_days',{p:pct(bizSf(b)),n:left})];}

@@ -471,7 +471,7 @@ test('a premium crossing bought in the link modal shows in the wave and city pan
   assert.equal(ev(`S.links.find(l=>l.id==='${id}').premium`), true);
   ev(`selectLink('${id}')`);
   assert.match(panel(ev), /China border crossing/);
-  assert.match(panel(ev), /Premium · ~3% loss/);
+  assert.match(panel(ev), /Premium · ~2% loss/);
   ev("UI.tab='links';selectCity('hkg')");
   assert.match(panel(ev), /Shanghai[^→]* premium 10G/);
   assert.deepEqual(errors, []);

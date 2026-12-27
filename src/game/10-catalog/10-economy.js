@@ -16,7 +16,9 @@ const TX_MUL=10,ECO_ARPU=2,ECO_WAVE=0.6,
   // Where a region makes transit dearer already (regionMult; China's carriers put it in their list prices, ECO_CN), both the
   // raise and the access network's share are smaller: at ten times the full regional price transit alone would cost more
   // than homes there pay.
-  ECO_CN=2.25,ECO_EASE=0.5,ecoEase=c=>CITY[c].cn?ECO_CN:regionMult(c)**ECO_EASE,txMul=c=>realEco()?TX_MUL/(c?ecoEase(c):1):1,
+  ECO_CN=2.4,ECO_EASE=0.5,ecoEase=c=>CITY[c].cn?ECO_CN:regionMult(c)**ECO_EASE,
+  // Mainland quotes use a separate wholesale base. At 100G the three incumbents charge ~$117–169/Gbps (4–5.6x EU/US).
+  txMul=c=>realEco()?TX_MUL*(c&&CITY[c].cn?1.4:1)/(c?ecoEase(c):1):1,
   txVol=g=>{if(!realEco())return 1;const x=Math.max(g,1)/100;return x<=1?Math.min(1.5,x**-0.15):Math.max(0.75,x**-0.08);};
 // The access network's share in a city. Australia pays it to the wholesale network, or its levy on your own fibre (AU_LEVY).
 const ACCESS_CUT=0.65,accessCut=c=>realEco()&&!CITY[c].kr?ACCESS_CUT/(CITY[c].au?1:ecoEase(c)):0;
@@ -59,8 +61,8 @@ const siteNo=(name,n)=>name.replace('#',1+((S&&S.asn)|0)%(n||1));
 const SITE3_N=[tr('sites_cd.the_submarine_pen'),tr('sites_cd.former_cheese_cave'),tr('sites_cd.disused_swimming_pool'),tr('sites_cd.grandmas_basement'),tr('sites_cd.the_haunted_exchange'),tr('sites_cd.decommissioned_disco'),tr('sites_cd.shed_404'),tr('sites_cd.castle_moat_colo'),tr('sites_cd.escape_room_level_3'),tr('sites_cd.old_pickle_factory'),tr('sites_cd.bowling_alley_lane_8'),tr('sites_cd.temporary_container'),tr('sites_cd.rooftop_beehives'),tr('sites_cd.the_broom_cupboard'),tr('sites_cd.abandoned_theme_park'),tr('sites_cd.retired_lighthouse'),tr('sites_cd.mushroom_farm'),tr('sites_cd.dentists_waiting_room'),tr('sites_cd.karaoke_back_room'),tr('sites_cd.ex_crypto_mine'),tr('sites_cd.laser_tag_arena'),tr('sites_cd.ball_pit_building'),tr('sites_cd.lost_luggage'),tr('sites_cd.llama_barn'),tr('sites_cd.noodle_shop_upstairs'),tr('sites_cd.the_wind_tunnel'),tr('sites_cd.bunker_good_wine'),tr('sites_cd.mime_academy'),tr('sites_cd.do_not_enter'),tr('sites_cd.sausage_museum'),tr('sites_cd.somebodys_garage'),tr('sites_cd.observatory_no_telescope')];
 const siteName2=(c,s)=>{const n=SITE3_N.length,h=hstr(c+((S&&S.asn)|0)),i=h%n;return SITE3_N[s==='d'?(i+1+(h>>>8)%(n-1))%n:i];};
 const siteName=(c,s)=>s==='c'||s==='d'?siteName2(c,s):s==='b'?CITY[c].dc2?siteNo(CITY[c].dc2,CITY[c].dc2N):SITE2_N[hstr(c)%SITE2_N.length]:siteNo(CITY[c].dc,CITY[c].dcN);
-const BE_TAPE=30000;
-const popCost=c=>Math.round(POP_COST*colo(c))+(c&&CITY[c]&&CITY[c].tape?BE_TAPE:0)+(c&&CITY[c]&&CITY[c].ru?RU_BOX:0)+(c&&CITY[c]&&CITY[c].uae?UAE_LIC:0)+(c&&CITY[c]&&CITY[c].saudi?KSA_LIC:0);
+const BE_TAPE=30000,CN_POP_MUL=1.45,CN_POP_MO_MUL=1.5,CN_IX=1.6;
+const popCost=c=>Math.round(POP_COST*colo(c)*(c&&CITY[c]&&CITY[c].cn?CN_POP_MUL:1))+(c&&CITY[c]&&CITY[c].tape?BE_TAPE:0)+(c&&CITY[c]&&CITY[c].ru?RU_BOX:0)+(c&&CITY[c]&&CITY[c].uae?UAE_LIC:0)+(c&&CITY[c]&&CITY[c].saudi?KSA_LIC:0);
 // A foreign network in mainland China runs through a joint venture that holds the licence: the registered capital a
 // cross-regional licence asks for, the partner's monthly cut, and about half a year of paperwork.
 const CN_LIC=1500000, CN_JV_MO=30000, CN_LIC_DAYS=180;
@@ -93,10 +95,21 @@ const DDOS_VEC={
  racknet:{n:tr('common.racknet'),fs:false,gaming:true},
  teamspooked:{n:tr('common.teamspooked'),fs:false,gaming:true},
 };
-const MYIX_COST=80000, MYIX_MO=3000, MYIX_FEE=1500, START_CASH=200000;
+const MYIX_COST=80000, MYIX_MO=3000, MYIX_FEE=1500, START_CASH=200000, START_CASH_CN=280000;
+const CN_BIZ_MUL=1.8, CN_L2_MUL=1.6, CN_BB_CAP=38000;
+// Mainland China IX license, higher capital/opex, and mandatory DPI security inspection equipment.
+const CN_IX_LIC=500000, CN_IX_LIC_NATIVE=350000, CN_IX_DAYS=45, CN_IX_DAYS_NATIVE=30, CN_IX_LIC_LVL=4;
+const CN_MYIX_COST=250000, CN_RIVIX_COST=350000, CN_MYIX_MUL=1.5, CN_DPI_DROP=0.35;
+const CN_DPI_TIERS=[
+  {n:'400G DPI',g:400,cost:120000,mo:4000,lvl:1},
+  {n:'1.6T DPI',g:1600,cost:240000,mo:9000,lvl:2},
+  {n:'6.4T DPI',g:6400,cost:550000,mo:20000,lvl:3},
+  {n:'25.6T DPI',g:25600,cost:1300000,mo:45000,lvl:4},
+  {n:'102.4T DPI',g:102400,cost:3200000,mo:100000,lvl:9},
+];
 // Your own exchange's switching fabric. Bigger fabrics carry more and attract more members.
 const MYIX_FAB=[{n:'400G',g:400,cost:0,mo:3000,max:12},{n:'1.6T',g:1600,cost:60000,mo:6000,max:20,lvl:2},{n:'6.4T',g:6400,cost:200000,mo:12000,max:30,lvl:3},{n:'25.6T',g:25600,cost:600000,mo:25000,max:45,lvl:4},{n:'102.4T',g:102400,cost:1800000,mo:60000,max:60,lvl:9}];
 // A rival exchange (22-rival-ix.js) runs the same fabrics with fewer members each.
 const myFab=c=>(ixRiv(c)?MYIX_FAB_RIV:MYIX_FAB)[Math.min(MYIX_FAB.length-1,Math.max(0,(S.myIx[c]&&S.myIx[c].fab)|0))];
-const LT=[{n:'10G',g:10,m:1},{n:'100G',g:100,m:2.8},{n:'400G',g:400,m:6},{n:'800G',g:800,m:9},{n:'1.6T',g:1600,m:13},{n:'6.4T',g:6400,m:28,car:1600,note:tr('economy.handed_off_as_4_1_6t')},{n:'12.8T',g:12800,m:45,car:3200,note:tr('economy.handed_off_as_4_3_2t')}];
+const LT=[{n:'10G',g:10,m:1},{n:'100G',g:100,m:2.6},{n:'400G',g:400,m:5.8},{n:'800G',g:800,m:9},{n:'1.6T',g:1600,m:13},{n:'6.4T',g:6400,m:28,car:1600,note:tr('economy.handed_off_as_4_1_6t')},{n:'12.8T',g:12800,m:45,car:3200,note:tr('economy.handed_off_as_4_3_2t')}];
 const PORT=[{n:'10G',g:10,setup:500,tmo:150,ix:400,pni:200},{n:'100G',g:100,setup:1500,tmo:400,ix:1500,pni:350},{n:'400G',g:400,setup:4000,tmo:900,ix:4000,pni:600},{n:'800G',g:800,setup:8000,tmo:1600,ix:7000,pni:1000},{n:'1.6T',g:1600,setup:16000,tmo:2800,ix:12000,pni:1600},{n:'3.2T',g:3200,setup:32000,tmo:5000,ix:20000,pni:2600}];

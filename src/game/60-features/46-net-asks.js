@@ -25,7 +25,7 @@ function txDeskAdd(x,d){const D=S.pdesk;if(!D||D.w!==Math.floor(d/7))return;D.a+
 // A request is filed, if fewer than TX_ASK wait: g the Gbps between you and r the ratio when it asked.
 function txAskAdd(n,k,x,d){const A=S.tx.ask;if(A.length>=TX_ASK)return false;
   A.push({id:uid(),net:n.id,k,city:x,exp:d+TX_ASK_DAYS,g:Math.round((R.demTo[n.id]||0)*10)/10,r:txAskR(n)});
-  toast(k==='pni'?tr('net_asks.new_pni',{net:esc(n.name),city:esc(CITY[ixCity(x)].name)}):tr('net_asks.new_peer',{net:esc(n.name),ix:esc(ixName(x)),city:esc(CITY[ixCity(x)].name)}),'',[],{a:'tab',v:'deals'});return true;}
+  toast(k==='pni'?tr('net_asks.new_pni',{net:esc(netName(n)),city:esc(cityName(ixCity(x)))}):tr('net_asks.new_peer',{net:esc(netName(n)),ix:esc(ixName(x)),city:esc(cityName(ixCity(x)))}),'',[],{a:'tab',v:'deals'});return true;}
 /* Step 5 of a network's month. Peering comes first: a network that could peer for free asks for that and buys only
    after a no (na). Unlisted it asks not knowing your policy, which starts the session or declines at once
    (txAutoNo(), 49-paid-peering.js), and it weighs the rest at its next decision; listed on PearingDB it asks only
@@ -73,7 +73,7 @@ const txAskT=a=>{const t=txPniT(NET[a.net]);return t==='free'?{t,sh:0,fee:0}:t==
 /* Your answer (ACT.txAsk). Yes to peering starts the session, as an exception where your policy refuses the network
    (S.tx.ovr, read by txRefuses()); yes to a PNI orders it as you would by hand, you paying your part (sh on the PNI:
    its share), and a reason it cannot be ordered (no free port, no cash) leaves the request waiting. No: txAskNo(). */
-function txAskAnswer(a,yes){const n=NET[a.net],v={net:esc(n.name),ix:esc(ixName(a.city)),city:esc(CITY[ixCity(a.city)].name)};
+function txAskAnswer(a,yes){const n=NET[a.net],v={net:esc(netName(n)),ix:esc(ixName(a.city)),city:esc(cityName(ixCity(a.city)))};
   if(txAskMoot(a)){txAskDrop(a);return;}
   if(!yes){txAskNo(a,'decl');toast(tr('net_asks.declined',v));return;}
   if(a.k==='peer'){const ex=txRefuses(a.net,a.city);if(ex)S.tx.ovr[a.net]={k:'peer',d:S.day};S.peers[a.net+'@'+a.city]=true;
@@ -85,7 +85,7 @@ function txAskAnswer(a,yes){const n=NET[a.net],v={net:esc(n.name),ix:esc(ixName(
   txMood(a.net,'yes');txAskDrop(a);}
 
 /* ---------- the cards: the Deals tab, Transit Authority, the network's panel ---------- */
-const txAskWhat=a=>a.k==='pni'?tr('net_asks.wants_pni',{city:esc(CITY[ixCity(a.city)].name)}):tr('net_asks.wants_peer',{ix:esc(ixName(a.city)),city:esc(CITY[ixCity(a.city)].name)});
+const txAskWhat=a=>a.k==='pni'?tr('net_asks.wants_pni',{city:esc(cityName(ixCity(a.city)))}):tr('net_asks.wants_peer',{ix:esc(ixName(a.city)),city:esc(cityName(ixCity(a.city)))});
 const txAskBtns=a=>btn(tr('common.accept'),'txAsk',{id:a.id,yes:true},'green sm')+btn(tr('common.decline'),'txAsk',{id:a.id,yes:false},'ghost sm');
 /* Why it asks: the traffic between you (and the ratio) when it asked; for peering what it buys otherwise, what peering
    saves it and whether your policy refuses it; for a PNI the port it would be, your part of an order's price, who
@@ -95,15 +95,15 @@ function txAskBody(a,net){const n=NET[a.net],g=fmtG(a.g),m=x=>`<div class="meta"
   let h=m(a.r?tr('net_asks.traffic_ratio',{g,r:txRat(a.r)}):tr('net_asks.traffic',{g}));
   if(a.k==='pni'){const q=txAskPni(a);h+=m(tr('net_asks.pni_why',{ix:esc(ixName(a.city)),min:fmtG(n.minPni||0)}));
     if(q){const t=txAskT(a),sh=t.sh;h+=m(`${PORT[q.tier].n} PNI · ${tr('net_asks.you_pay',{price:`${fmt$(Math.round(q.cost*(1-sh)))} + ${tr('common.price_mo',{price:fmt$(pniMo({net:a.net,tier:q.tier,sh},0))})}`})}`)
-      +m(t.fee?tr('paid_peering.ask_pays_fee',{net:esc(n.name),price:tr('common.price_mo',{price:fmt$(t.fee)})}):!sh?tr('paid_peering.ask_you_pay_all'):sh<1?tr('net_asks.pni_pays_half',{net:esc(n.name)}):tr('net_asks.pni_pays_all',{net:esc(n.name)}))+(q.why?`<p class="why">${q.why}</p>`:'');}
+      +m(t.fee?tr('paid_peering.ask_pays_fee',{net:esc(netName(n)),price:tr('common.price_mo',{price:fmt$(t.fee)})}):!sh?tr('paid_peering.ask_you_pay_all'):sh<1?tr('net_asks.pni_pays_half',{net:esc(netName(n))}):tr('net_asks.pni_pays_all',{net:esc(netName(n))}))+(q.why?`<p class="why">${q.why}</p>`:'');}
     return h;}
-  const L=txLedger(n);if(L){const u=L.up&&NET[L.up],v={price:txFmt(L.pay),bw:fmtG(L.bw)};if(!net)h+=m(u?tr('net_ledger.pays_to',{...v,net:esc(u.name)}):tr('net_ledger.pays_far',v));
+  const L=txLedger(n);if(L){const u=L.up&&NET[L.up],v={price:txFmt(L.pay),bw:fmtG(L.bw)};if(!net)h+=m(u?tr('net_ledger.pays_to',{...v,net:esc(netName(u))}):tr('net_ledger.pays_far',v));
     if(L.peer>0)h+=m(tr('net_asks.peer_saves',{v:fmt$(L.peer)}));}
   return h+(txRefuses(a.net,a.city)?m(tr('net_asks.policy_refuses')):'');}
 // One request: who, how long it waits, what it asks for and why, and the answers. ta: inside Transit Authority, whose
 // window the network's panel would sit behind.
 function txAskCard(a,ta){const n=NET[a.net],left=a.exp-S.day;
-  return `<div class="row dl-o"><div class="grow"><div class="nm">${esc(n.name)} <span class="dl-d${left<=DL_SOON?' soon':''}">${tr('ui.n_d_left',{n:left})}</span></div>
+  return `<div class="row dl-o"><div class="grow"><div class="nm">${esc(netName(n))} <span class="dl-d${left<=DL_SOON?' soon':''}">${tr('ui.n_d_left',{n:left})}</span></div>
     <div class="meta"><b>${txAskWhat(a)}</b></div>${txAskBody(a)}
     <div class="btns">${txAskBtns(a)}${ta?'':btn(tr('common.network_6974'),'netFocus',{id:a.net},'ghost sm')}</div></div></div>`;}
 // The requests waiting, soonest to expire first: in the Deals tab (nothing when none wait) and in Transit Authority

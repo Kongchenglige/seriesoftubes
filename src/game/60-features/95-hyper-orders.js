@@ -81,8 +81,8 @@ function* hsOpsWave(X){if(!hsOpsOn()||!R.hs.rep)return;const H=S.hs,tb=opsP('hsw
     const n=S.links.length;if(X.pay('hswave',()=>hsOpsLease(a,b,q.t)&&S.links.length>n)){X.did('hswave',hsPk(a,b)+' '+LT[q.t].n);yield;return;}}}
 // The wave the order would lease between a and b: the smallest size over need that can be had, else the biggest.
 function hsOpsWaveQuote(a,b,need){if(noTalk(a,b)||!cnGateOk(a,b))return null;const ui=UI.via,cp=UI.cnPrem;UI.via='';UI.cnPrem=false;
-  try{const border=cnCity(a)!==cnCity(b),sib=pairLinks(a,b).filter(l=>l.kind!=='vxc'),jn=sib.length?routeJoin(a,b):null,mult=(sib.length&&!(jn&&jn.k===(landTrenches(a,b)[0]||{}).k)?DIVERSE:1)*(border?3:1),wr=waveRoute(a,b,mult,border);if(!wr)return null;
-    const ok=LT.map((x,t)=>t).filter(t=>waveOk(a,b,t)&&!subWaveWhy(t,wr.km,wr.sub)&&!soldOut(a,b,t,wr.cab));if(!ok.length)return null;
+  try{const sib=pairLinks(a,b).filter(l=>l.kind!=='vxc'),jn=sib.length?routeJoin(a,b):null,mult=(sib.length&&!(jn&&jn.k===(landTrenches(a,b)[0]||{}).k)?DIVERSE:1),wr=waveRoute(a,b,mult);if(!wr)return null;
+    const ok=LT.map((x,t)=>t).filter(t=>waveOk(a,b,t)&&!subWaveWhy(t,wr.km,wr.sub)&&!soldOut(a,b,t,wr.cab,wr.cnProv));if(!ok.length)return null;
     const t=ok.find(t=>LT[t].g>=need)??ok.at(-1);return {t,cost:Math.round(waveMo(wr.km,wr.sub,t)*wr.wm)};}finally{UI.via=ui;UI.cnPrem=cp;}}
 // The player's own click: pick the two cities, then the wave size (the link sheet's flow).
 function hsOpsLease(a,b,t){const ui={p:UI.pending,v:UI.via,c:UI.cnPrem,r:UI.route};UI.pending={a,b};UI.via='';UI.cnPrem=false;UI.route='';
@@ -109,9 +109,9 @@ function* hsOpsAz(X){if(!hsOpsOn())return;const H=S.hs,mark=opsP('hsaz','out'),o
 // The intern's mood at a cloud (opsMood()): a region down first (in any outage), then on an ordinary day what is going
 // on, then flavour.
 function hsOpsMood(k){if(!hyper()||!S.hs||!S.ops)return '';if(k!=='quiet'&&k!==S.ops.intern&&k!=='outage')return '';const H=S.hs,name=opsName();
-  const dn=Object.keys(H.rg).filter(c=>hsOut(c)&&!(H.dx&&H.dx.c===c)).sort()[0];if(dn)return tr('hyper_ops.mood_down',{name,city:CITY[dn].name});
+  const dn=Object.keys(H.rg).filter(c=>hsOut(c)&&!(H.dx&&H.dx.c===c)).sort()[0];if(dn)return tr('hyper_ops.mood_down',{name,city:cityName(dn)});
   if(k==='outage')return '';
   const L=hsLf();if(L&&S.day<L.from&&L.from-S.day<=7)return tr('hyper_ops.mood_launch',{name,game:HS_GAMES[L.g]});
-  const lag=Object.keys(H.rg).find(c=>hsLagAt(c)>HS_RISK);if(lag)return tr('hyper_ops.mood_backlog',{name,city:CITY[lag].name});
-  const pc=Object.keys(H.prot).sort().find(c=>hsProt(c));if(pc)return tr('hyper_ops.mood_protest',{name,city:CITY[pc].name,grp:tr(HS_GRP[H.prot[pc].g])});
+  const lag=Object.keys(H.rg).find(c=>hsLagAt(c)>HS_RISK);if(lag)return tr('hyper_ops.mood_backlog',{name,city:cityName(lag)});
+  const pc=Object.keys(H.prot).sort().find(c=>hsProt(c));if(pc)return tr('hyper_ops.mood_protest',{name,city:cityName(pc),grp:tr(HS_GRP[H.prot[pc].g])});
   return tr(HS_OPS_MOOD[hstr(S.asn+'|hsmood|'+S.day)%HS_OPS_MOOD.length],{name});}

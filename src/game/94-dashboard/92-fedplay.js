@@ -6,7 +6,7 @@ const FEDP_AUTO={auto:N_('fedplay.auto_auto'),review:N_('fedplay.auto_review'),d
 const FEDP_STL={fading:N_('fedplay.st_fading'),dark:N_('fedplay.st_dark')};
 const FEDP_WHY={term:N_('fedplay.why_term'),quiet:N_('fedplay.why_quiet'),excluded:N_('fedplay.why_excluded'),muted:N_('fedplay.why_muted'),ratio:N_('fedplay.why_ratio'),mine:N_('fedplay.why_mine'),
   depeer:N_('fedplay.why_depeer'),declined:N_('fedplay.why_declined'),conditions:N_('fedplay.why_conditions')};
-const fpCity=c=>CITY[c]?CITY[c].name:c,fpSpeed=m=>fmtG(m/1000);
+const fpCity=c=>CITY[c]?cityName(c):c,fpSpeed=m=>fmtG(m/1000);
 const fpSel=(lab,f,vals,cur)=>`<label>${lab} <select data-chg="fpPick" data-args="${esc(JSON.stringify({f}))}">${vals.map(([v,t])=>`<option value="${esc(v)}"${String(v)===String(cur)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 // The terms of a deal in a few words.
 function fedTermsText(deal,T){if(!T)return '';

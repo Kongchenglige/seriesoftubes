@@ -212,7 +212,7 @@ function hsMoney(R2,V,C){const H=S.hs;if(!H||!R2.hs)return;let u=0;for(const cc 
 const hsServed=r=>{const o=r&&r.hs;if(!o)return 1;let d=0,q=0;for(const cc in o.cc){d+=o.cc[cc].D;q+=o.cc[cc].D*hsQ(r,cc);}return d>1e-9?q/d:1;};
 /* A day, after its routing: regions open, users come and go, tenants keep a live region, offers stay cloud. */
 function hsDay(d){const H=S.hs;if(!H||!hyper())return;
-  siteUpDay(H.rg,d,(c,x)=>{x.mw=HS_T[x.t].mw;toast(tr('hyper.region_live',{name:tr(HS_T[x.t].n),city:CITY[c].name,g:fmtG(HS_T[x.t].g)}),'goal',[],{a:'city',v:c});sfx('coin');});
+  siteUpDay(H.rg,d,(c,x)=>{x.mw=HS_T[x.t].mw;toast(tr('hyper.region_live',{name:tr(HS_T[x.t].n),city:cityName(c),g:fmtG(HS_T[x.t].g)}),'goal',[],{a:'city',v:c});sfx('coin');});
   // Users whose data must stay in a country or bloc with no region there yet neither grow nor leave (residency); users
   // of a region that is out keep it as their home until it is back (they are only visiting its replica).
   for(const cc in H.cc){const x=H.cc[cc];if(hsResMet(cc))cxGrow(x,hsQ(R,cc),hsPot(cc),HS_GROW,cc);const o=R.hs&&R.hs.cc[cc];if(o&&o.home&&!(x.home&&hsOut(x.home)))x.home=o.home;}
@@ -241,7 +241,7 @@ function hsGolf(d){const mine=Object.keys(S.pops).filter(c=>popUp(c)&&bizCity(c)
   const k=Object.keys(CLOUD_TENANTS).filter(x=>CLOUD_TENANTS[x].lv<=lvl()).pop(),K=CLOUD_TENANTS[k],at=K.p.includes('sov')?mine.filter(c=>hsRgs().some(r=>CITY[r].cc===CITY[c].cc)):mine;
   const city=at.sort((a,b)=>CITY[b].P-CITY[a].P||(a<b?-1:1))[0];if(!city)return;
   const o=hsOffer(k,city,K.opts[K.opts.length-1],0.7*mkt()),b=offerCustomer(o);b.by='ceo';b.mk=mkt();b.rg=hsRgFor(city,null,o.p);if(!b.rg)return;S.biz.push(clSign(b));
-  toast(tr('hyper.ceo_golf',{name:esc(o.name),city:esc(CITY[city].name),list:esc(cloudList(o.p))}),'goal',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('coin');}
+  toast(tr('hyper.ceo_golf',{name:esc(o.name),city:esc(cityName(city)),list:esc(cloudList(o.p))}),'goal',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('coin');}
 /* Goals: from launching at home to Cloud Nine (38-hyper-win.js), roughly in the order a cloud meets them. The win is
    its own (cloud9): Tier 1 is only a side achievement here, with a badge, never the win. */
 const HYPER_GOALS=[
@@ -252,7 +252,7 @@ const HYPER_GOALS=[
  {id:'hs_edge',t:tr('hyper.goal_edge'),d:tr('hyper.goal_edge_d'),r:25000,ok:()=>Object.keys(S.hs.edge).length>0},
  {id:'hs_cc5',t:tr('hyper.goal_cc5'),d:tr('hyper.goal_cc5_d'),r:50000,ok:()=>Object.keys(S.hs.cc).filter(k=>hsQ(R,k)>=CX_GOOD).length>=5},
  {id:'hs_rep',t:tr('hyper_win.goal_rep'),d:tr('hyper_win.goal_rep_d'),r:75000,ok:()=>!!R.hs&&!!R.hs.rep&&Object.values(R.hs.rep).some(x=>x.got>0.5)},
- {id:'hs_cont3',t:tr('hyper.goal_cont3'),d:tr('hyper.goal_cont3_d'),r:150000,ok:()=>new Set(Object.keys(S.hs.cc).filter(k=>hsQ(R,k)>=CX_GOOD).map(k=>ccInfo(k).reg)).size>=3},
+ {id:'hs_cont3',t:tr('hyper.goal_cont3'),d:tr('hyper.goal_cont3_d'),r:150000,ok:()=>new Set(Object.keys(S.hs.cc).filter(k=>hsQ(R,k)>=CX_GOOD).map(k=>regCont(ccInfo(k).reg))).size>=3},
  {id:'hs_ai',t:tr('hyper_win.goal_ai'),d:tr('hyper_win.goal_ai_d'),r:150000,ok:()=>(S.hs.jd|0)>0},
  {id:'hs_drill',t:tr('hyper_win.goal_drill'),d:tr('hyper_win.goal_drill_d'),r:100000,ok:()=>Object.keys(S.hs.drill||{}).length>0},
  {id:'hs_cable',t:tr('hyper_win.goal_cable'),d:tr('hyper_win.goal_cable_d'),r:250000,ok:()=>S.links.some(l=>l.kind==='df'&&l.own&&l.sub&&l.ready<=S.day)},
@@ -261,7 +261,7 @@ const HYPER_GOALS=[
 ];
 /* The level ladder (LV_X): peak traffic, live regions, and continents with a live region. Its names, quotes, toast and
    "Next:" line are the Hyperscaler's own story (39-hyper-story.js). */
-const hsCont=()=>new Set(hsRgs().map(c=>CITY[c].reg)).size;
+const hsCont=()=>new Set(hsRgs().map(c=>regCont(CITY[c].reg))).size;
 const HS_LVX={on:()=>hyper()&&!!S.hs,places:()=>hsRgs().length,need:i=>({pk:HS_LV_PK[i],pops:HS_LV_RG[i],reg:HS_LV_CT[i],ai:HS_LV_AI[i]}),regions:hsCont,ai:()=>(S.hs&&S.hs.apk)||0,aiLabel:()=>tr('hyper.ai_between'),label:()=>tr('hyper.regions')};
 LV_X.push(HS_LVX);
 CX_FLOW.push(hsFlows);CX_POST.push(hsPost);CX_MONEY.push(hsMoney);

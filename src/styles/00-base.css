@@ -18,9 +18,11 @@ html:lang(ja){--display:'Baloo 2','Hiragino Sans','Hiragino Kaku Gothic ProN','Y
 html:lang(ja) #tabbar button{font-feature-settings:"palt";letter-spacing:-.03em;white-space:nowrap}
 html:lang(ko){--display:'Baloo 2','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;
   --body:'Nunito','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
-html:lang(zh){--display:'Baloo 2','PingFang SC','Hiragino Sans GB','Microsoft YaHei UI','Microsoft YaHei','Noto Sans CJK SC','Source Han Sans SC',system-ui,sans-serif;
-  --body:'Nunito','PingFang SC','Hiragino Sans GB','Microsoft YaHei UI','Microsoft YaHei','Noto Sans CJK SC','Source Han Sans SC',system-ui,sans-serif}
-html:lang(zh) #tabbar button{white-space:nowrap}
+html[lang^="zh"]{--body:'Nunito','PingFang SC','HarmonyOS Sans SC','Hiragino Sans GB','Microsoft YaHei UI','Microsoft YaHei','Noto Sans CJK SC','Source Han Sans SC',system-ui,sans-serif;--display:var(--body)}
+html[lang^="zh"] #tabbar button{white-space:nowrap}
+html[lang^="zh"] :is(.tag,.badge,.fact,.eyebrow,.tabs button,.dtabs button,h2,h3,h4,.lbl){letter-spacing:.02em;font-family:var(--body)}
+html[lang^="zh"] :is(.badge,.tag,.asbadge.sm small,.chip .lbl){font-size:11px}
+html[lang^="zh"] .num{font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0}

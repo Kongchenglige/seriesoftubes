@@ -53,8 +53,8 @@ function hsMwLeft(c){if(typeof hsMwFree==='function')return hsMwFree(c);const d=
 // Why a run of g Gbps between a and b cannot start, or ''.
 // Every reason at once, one per line (#490): fixing one should not reveal the next.
 function hsTrainWhy(a,b,g){if(!a||!b||a===b||!hsLive(a)||!hsLive(b))return tr('hyper_traffic.need_two_regions');const w=[],n=hsTrainSlots(g),mw=hsTrainMw({g});
-  for(const c of [a,b])if(hsSlots(c)-hsSlotsUsed(c)<n)w.push(tr('hyper_traffic.no_slots_in',{city:CITY[c].name,n}));
-  for(const c of [a,b])if(hsMwLeft(c)<mw)w.push(tr('hyper_traffic.no_power_in',{city:CITY[c].name,mw}));
+  for(const c of [a,b])if(hsSlots(c)-hsSlotsUsed(c)<n)w.push(tr('hyper_traffic.no_slots_in',{city:cityName(c),n}));
+  for(const c of [a,b])if(hsMwLeft(c)<mw)w.push(tr('hyper_traffic.no_power_in',{city:cityName(c),mw}));
   return w.join('<br>');}
 // A model's lift, fading to nothing over its last HS_BOOST_FADE days instead of ending overnight (#500).
 const hsBoostF=()=>{const B=S&&S.hs&&S.hs.boost;return B&&B.until>S.day?B.f*Math.min(1,(B.until-S.day)/HS_BOOST_FADE):0;};
@@ -87,19 +87,19 @@ function hsBulk(R2,X){const H=S.hs,out=R2.hs;if(!out)return;const rep={},jobs={}
     r.got=want-left;return r;};
   // Replication, region by region.
   for(const a of rgs){const g=out.rg[a],b=g.rep||null,base=((HS_REP+HS_VID.rep*hsVidF()/(1+hsVidF()))*(g.u||0)+(g.bt||0)+HS_NIGHT*(g.nt||0))*hsRepX(a);if(!b)continue;
-    const lag=H.lag[hsLk(a,b)]||0,drain=lag/TB_DAY,mode=H.pp[hsPk(a,b)]||'',x=carve(a,b,'hs:'+hsLk(a,b),base+drain,mode,labOf(N_('hyper_traffic.ek_rep'),'city',CITY[b].name));
+    const lag=H.lag[hsLk(a,b)]||0,drain=lag/TB_DAY,mode=H.pp[hsPk(a,b)]||'',x=carve(a,b,'hs:'+hsLk(a,b),base+drain,mode,labOf(N_('hyper_traffic.ek_rep'),'city',cityName(b)));
     rep[a]={b,base,drain,want:base+drain,got:x.got,f:base>1e-9?Math.min(1,x.got/base):1,ms:x.ms,mode,te:x.te,paths:x.paths,lag,u:g.u||0,bt:g.bt||0,nt:g.nt||0};out.btw+=x.got;}
   for(const id in out.ten){const T=out.ten[id];if(T.bt>0&&T.r&&rep[T.r])T.btg=T.bt*rep[T.r].f;}
   // Training, earliest deadline first: tenants' jobs and your own models alike.
   const runs=H.jobs.map(j=>['job',j]).concat(H.own.map(m=>['own',m])).sort((x,y)=>x[1].due-y[1].due||(x[1].id<y[1].id?-1:1));
   for(const [k,j] of runs){const live=rgs.includes(j.a)&&rgs.includes(j.b),want=live?Math.min(j.g,Math.max(0,j.tb-j.done)/TB_DAY):0,mode=H.pp[hsPk(j.a,j.b)]||'';
-    const x=live?carve(j.a,j.b,'hs:'+j.id,want,mode,labOf(N_('hyper_traffic.ek_train'),'city',CITY[j.b].name)):{got:0,ms:0,paths:[],te:false};
+    const x=live?carve(j.a,j.b,'hs:'+j.id,want,mode,labOf(N_('hyper_traffic.ek_train'),'city',cityName(j.b))):{got:0,ms:0,paths:[],te:false};
     jobs[j.id]={k,a:j.a,b:j.b,want,got:x.got,ms:x.ms,mode,te:x.te,paths:x.paths,due:j.due};out.btw+=x.got;}
   // The data lake, last of the bulk classes: every other region ships its logs, analytics and training data there (none from behind the wall).
   const L=hsLakeAt(rgs),lf=hsLakeF(),lk=out.lake={c:L,want:0,got:0,rg:{}};
   // Bulk analytics wait while a region is failed over: everything the backbone has goes to the failover.
   if(L&&lf>0&&!Object.keys(out.fo||{}).length)for(const a of rgs){if(a===L||hsWall(a,L))continue;const want=(out.rg[a].u||0)*lf;if(!(want>1e-9))continue;
-    const x=carve(a,L,'hs:lake>'+a,want,H.pp[hsPk(a,L)]||'',labOf(N_('hyper_traffic.ek_lake'),'city',CITY[L].name));
+    const x=carve(a,L,'hs:lake>'+a,want,H.pp[hsPk(a,L)]||'',labOf(N_('hyper_traffic.ek_lake'),'city',cityName(L)));
     lk.rg[a]={want,got:x.got,ms:x.ms,paths:x.paths};lk.want+=want;lk.got+=x.got;out.btw+=x.got;}
   // AI traffic between regions tonight: training runs and the lake (the level bar's measure, S.hs.apk).
   out.aiw=lk.got;for(const id in jobs)out.aiw+=jobs[id].got;}
@@ -154,7 +154,7 @@ function hsShip(m,d){const H=S.hs,fed=clamp(m.done/m.tb,0,1),name=HS_MODELS[m.n]
 function hsJobOffer(d,rs,labs){const H=S.hs,g=pick(HS_JOB_G),wk=4+Math.floor(Math.random()*5),tb=Math.round(g*TB_DAY*wk*7),fee=Math.round(tb*HS_TB_FEE/1000)*1000;
   const ps=[];for(let i=0;i<rs.length;i++)for(let k=i+1;k<rs.length;k++)ps.push([rs[i],rs[k]]);const [a,b]=pick(ps),n=labs.length?pick(labs).name:pick(CLOUD_TENANTS.lab.names);
   H.jo.push({id:uid(),n,a,b,g,wk,tb,fee,exp:d+20});const ra=CITY[a].reg,rb=CITY[b].reg;
-  toast(ra!==rb&&[ra,rb].includes('EU')&&[ra,rb].includes('AM')?tr('hyper_traffic.offer_atlantic',{lab:esc(n),n:wk}):tr('hyper_traffic.offer',{lab:esc(n),g:fmtG(g),a:CITY[a].name,b:CITY[b].name,n:wk}),'');}
+  toast(ra!==rb&&[ra,rb].includes('EU')&&[ra,rb].includes('AM')?tr('hyper_traffic.offer_atlantic',{lab:esc(n),n:wk}):tr('hyper_traffic.offer',{lab:esc(n),g:fmtG(g),a:cityName(a),b:cityName(b),n:wk}),'');}
 CX_BULK.push(hsBulk);CX_DAY.push(hsTrafficDay);CX_MONEY.push(hsAiMoney);
 // Training runs are their own line in the money breakdown (C.train), not hidden in the Cost Exploder's regions.
 CX_MONEY.push((R2,V,C)=>{if(hyper()&&S.hs)C.train=hsTrainCost();});

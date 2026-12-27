@@ -3,7 +3,7 @@
    (pieFiberMs, once per compute). The highlighted row (UI.pieHi) is display only and never saved. */
 const PIE_ROWS=60;
 const pieIcon=t=>({pizza:'🏡',flywifi:'✈️',boat:'🚢',marsorb:'🔴',mars:'🔴',hft:'📈',bh:'🛰️'})[t]||'🔗';
-const pieCn=c=>c&&CITY[c]?esc(CITY[c].name):'?';
+const pieCn=c=>c&&CITY[c]?esc(cityName(c)):'?';
 const pieMs=v=>v<10?v.toFixed(1):String(Math.round(v));
 // Bar colour by use: green, amber from 60%, red from 90% (the globe's rings and the map badge use the same steps).
 const pieLoadCls=u=>u>=0.9?'bad':u>=0.6?'warn':'';
@@ -53,7 +53,7 @@ function pieCrustLoad(id,Q){const c=Q&&Q.crust?Q.crust.find(x=>x.id===id):null;i
 // The Dishes tab's load view: every dish by load, then the cut-off POPs' backhaul. A row leads to the dish in its country.
 function pieLoadHtml(Q){if(!Q||!Q.flows)return `<p class="meta">${tr('pie_traffic.no_data')}</p>`;const bh=Q.bh||[];
   let h=`<p class="meta pie-how">${tr('pie_traffic.how',{g:PIE_ANT_G,n:PIE_ANT_MAX,max:fmtG(PIE_ANT_MAX*PIE_ANT_G)})}</p>`;
-  const so=PIE_DS.includes(UI.pieDs)?UI.pieDs:'u',ds=Q.dish.slice().sort(so==='name'?(a,b)=>CITY[a.city].name.localeCompare(CITY[b.city].name):so==='off'?(a,b)=>(a.st==='ok'||a.st==='idle')-(b.st==='ok'||b.st==='idle')||b.u-a.u:(a,b)=>b.u-a.u||b.used-a.used),o=(v,l)=>`<option value="${v}"${v===so?' selected':''}>${esc(l)}</option>`;
+  const so=PIE_DS.includes(UI.pieDs)?UI.pieDs:'u',ds=Q.dish.slice().sort(so==='name'?(a,b)=>cityName(a.city).localeCompare(cityName(b.city)):so==='off'?(a,b)=>(a.st==='ok'||a.st==='idle')-(b.st==='ok'||b.st==='idle')||b.u-a.u:(a,b)=>b.u-a.u||b.used-a.used),o=(v,l)=>`<option value="${v}"${v===so?' selected':''}>${esc(l)}</option>`;
   if(ds.length)h+=`<div class="trsel pie-gf"><label>${tr('pie.gs_sort')}<select data-chg="pieDs">${o('u',tr('pie_traffic.ds_u'))}${o('off',tr('pie_traffic.ds_off'))}${o('name',tr('pie_traffic.ds_name'))}</select></label></div><div class="pie-drs">`
     +ds.slice(0,UI.pieDAll?ds.length:PIE_ROWS).map(d=>{const why=d.st==='ok'?'':pieDishWhy(d),x=S.pie.dishes.find(y=>y.city===d.city);
       const det=d.bh>0?tr('pie_traffic.dish_line_bh',{t:fmtG(d.term),b:fmtG(d.bh),x:fmtG(d.transit),cap:fmtG(d.cap)}):tr('pie_traffic.dish_line',{t:fmtG(d.term),x:fmtG(d.transit),cap:fmtG(d.cap)});
@@ -68,7 +68,7 @@ const PIE_DS=['u','off','name'];
 // What grows a full dish: its antennas up to 16, then a higher band, else antennas on the nearest dish under the same sky
 // or a dish at the nearest free POP (with how far it is; one button, the row has room for one), else research.
 const pieAntUp=(x,from)=>{const v=pieAntLeft(x)*pieAntPrice(x.band),km=from?Math.round(pieKm(from,x.city)):0;
-  return pieBtn(`↑16 📡${km?` ${pieCn(x.city)} · ${km.toLocaleString()} km`:''} <small>${fmt$(v)}</small>`,'pieAntMax',{id:x.id},'ghost sm',v,'',km?tr('pie_fix.ant_at',{city:CITY[x.city].name,n:x.ant,max:PIE_ANT_MAX}):'');};
+  return pieBtn(`↑16 📡${km?` ${pieCn(x.city)} · ${km.toLocaleString()} km`:''} <small>${fmt$(v)}</small>`,'pieAntMax',{id:x.id},'ghost sm',v,'',km?tr('pie_fix.ant_at',{city:cityName(x.city),n:x.ant,max:PIE_ANT_MAX}):'');};
 function pieGrow(c,Q){const x=S.pie.dishes.find(y=>y.city===c);if(x&&pieAntLeft(x))return pieAntUp(x);
   if(x){const v=pieBandCost(x);if(v)return pieBtn(`⬆ ${PIE_BAND_N[pieBandMax()]} <small>${fmt$(v)}</small>`,'pieBand',{id:x.id},'ghost sm',v);}
   const a=pieNearAnt(c,Q),p=a?null:pieNearPop(c,Q);return a?pieAntUp(S.pie.dishes.find(y=>y.city===a),c):p?pieFixDish(p,c,true):pieFixRd()||`<small class="pft-st">${tr('pie_fix.grow_none')}</small>`;}

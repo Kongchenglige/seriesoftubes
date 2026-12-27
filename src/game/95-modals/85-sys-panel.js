@@ -3,7 +3,7 @@
    pairs, and the buttons that grow it. Opened from a route's link panel (Show the system) or a tap on the map; renderPanel
    drops the selection once the system is gone. Prices and refusals come from 82-own-systems.js. */
 function sysSelPanel(id){const s=sysGet(id);if(!s)return '';const R=S.links.filter(l=>l.cs===id),A=sysAlloc(s),km=s.segs.reduce((k,g)=>k+g.km,0);
-  const list=s.lands.map((c,i)=>s.kinds[i]==='br'?tr('own_sys.city_on_a_branch',{city:CITY[c].name}):CITY[c].name),stubs=s.bus.filter(b=>!b.c).length;
+  const list=s.lands.map((c,i)=>s.kinds[i]==='br'?tr('own_sys.city_on_a_branch',{city:cityName(c)}):cityName(c)),stubs=s.bus.filter(b=>!b.c).length;
   const lit=new Set(R.map(l=>[l.a,l.b].sort().join('|'))),more=s.lands.length*(s.lands.length-1)/2>lit.size;
   let h=`<div class="ph lph"><div><div class="eyebrow">${tr('own_sys.your_cable_system_km',{km:km.toLocaleString()})}</div><h2>${esc(s.name||tr('common.your_cable'))}</h2></div><button class="x" data-act="closePanel" aria-label="${tr('common.close')}">×</button></div><div class="scroll" data-sys="${esc(id)}">`;
   h+=`<section><div class="kv"><span>${tr('common.landing_stations')}</span><b>${esc(sysListFmt(list))}</b></div>${stubs?`<div class="kv"><span>${tr('own_sys.spare_branching_units')}</span><b>${stubs}</b></div>`:''}</section>`;
@@ -17,7 +17,7 @@ function sysSelPanel(id){const s=sysGet(id);if(!s)return '';const R=S.links.filt
       <div class="meta">${q.why?esc(q.why):trn('own_sys.n_spare_pairs_on_its_way',q.spare|0)}</div>
       <div class="btns" style="margin-top:4px">${btn(tr('common.open'),'selLink',{id:l.id},'ghost sm')}${p.startsWith('<button')?p:''}${q.why?'':btn(tr('own_sys.one_more_pair_price',{price:q.cost?fmt$(q.cost):tr('common.free')}),'sysPairs',{id:l.id,n:1},'sm',S.cash<q.cost)}</div></div></div>`;}).join('')+'</section>';
   // a branch under way can be called off: its routes go, its glass with them, part of its price comes back (sysBrOff)
-  {const B=sysBrRoutes(s),o=B.length&&sysBrOff(new Set(B.map(l=>l.id)),s)[0];if(o){const k='brc:'+id,c=CITY[o.c].name;
+  {const B=sysBrRoutes(s),o=B.length&&sysBrOff(new Set(B.map(l=>l.id)),s)[0];if(o){const k='brc:'+id,c=cityName(o.c);
     h+=`<section>${btn(UI.confirm===k?tr('own_sys.really_cancel_the_branch_to_city',{city:c}):tr('own_sys.cancel_the_branch_to_city',{city:c}),'sysBranchCancel',{id},UI.confirm===k?'red sm':'ghost sm')}<p class="note">${tr('link_panels.giving_it_up_now_returns_price',{price:fmt$(o.back)})}</p></section>`;}}
   h+=`<div class="btns">${more?btn(tr('own_sys.light_another_route'),'sysLightOpen',{id},'sm'):''}${btn(tr('own_sys.add_a_branch'),'sysBranchOpen',{id},'sm',s.lands.length>=OWNSYS_MAX)}</div></div>`;
   return h;}

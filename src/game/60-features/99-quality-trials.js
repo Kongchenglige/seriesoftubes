@@ -75,8 +75,8 @@ function qxDue(d,k){const K=qxKeys(k).filter(x=>{const {c}=qxSplit(x);return !c|
   if(d%2&&K.every(qxRes))return null;
   return K.filter(x=>!(qxRes(x)&&(qxRes(x).d===d||qxHeld(x)&&d-qxRes(x).d<QL_AGAIN))).sort((a,b)=>(qxRes(a)?qxRes(a).d:-1)-(qxRes(b)?qxRes(b).d:-1))[0]||null;}
 // A cut in words: the cable's name, or the two cities of a link in the trench.
-function qxUnitName(u){if(!u)return '';const w=cutWhere(u);if(w)return w;const l=S.links.find(x=>cutHits(x,u));return l?`${CITY[l.a].name} ⇄ ${CITY[l.b].name}`:u;}
-function qxKeyName(k){const {c,u}=qxSplit(k);return c&&u?`${CITY[c].name} + ${qxUnitName(u)}`:c?CITY[c].name:qxUnitName(u);}
+function qxUnitName(u){if(!u)return '';const w=cutWhere(u);if(w)return w;const l=S.links.find(x=>cutHits(x,u));return l?`${cityName(l.a)} ⇄ ${cityName(l.b)}`:u;}
+function qxKeyName(k){const {c,u}=qxSplit(k);return c&&u?`${cityName(c)} + ${qxUnitName(u)}`:c?cityName(c):qxUnitName(u);}
 // --- under fire
 // Floods since the level was reached, newest first: how many were held before the last one that was not.
 function qxFloods(){let n=0;for(const x of S.ddosLog||[]){if(x.d<S.qx.at)break;if(x.o!=='h')break;n++;}return n;}
@@ -97,15 +97,16 @@ function qxWatts(){let kw=0;for(const c in S.pops){const p=S.pops[c],m=RG[p.rgen
 // Every port you pay for at the edge, and how full it is today.
 // A port in an outage (a transit port down, an exchange with a loop in it) is not judged that day. Names only for the window.
 function qxPorts(named){const L=[],ixd=S.ev&&S.ev.ixdown||{},add=(nm,c,cap,g)=>{if(cap>0)L.push({nm:named?nm():'',c,cap,g,u:g/cap});};
-  for(const t of S.transit)if(!(t.down>S.day))add(()=>tr('hot_ports_and_rank.net_transit_lag',{net:NET[t.net].name,lag:lagName(t.tier,t.n)}),t.city,lagCap(PORT[t.tier].g,t.n),R.useT[t.id]||0);
+  for(const t of S.transit)if(!(t.down>S.day))add(()=>tr('hot_ports_and_rank.net_transit_lag',{net:netName(t.net),lag:lagName(t.tier,t.n)}),t.city,lagCap(PORT[t.tier].g,t.n),R.useT[t.id]||0);
   for(const c in S.ixp)if(!(ixd[c]>S.day))add(()=>tr('common.port_port',{port:ixName(c)}),ixCity(c),ixCap(c),R.useIx[c]||0);
-  for(const p of S.pni)if(pniOn(p))add(()=>tr('common.pni_with_net',{net:NET[p.net].name}),p.city,lagCap(pniG(p),p.n),R.usePni[p.id]||0);
+  for(const p of S.pni)if(pniOn(p))add(()=>tr('common.pni_with_net',{net:netName(p.net)}),p.city,lagCap(pniG(p),p.n),R.usePni[p.id]||0);
   return L;}
 const qxPortOut=x=>x.u>QX_PORT_HI;
 const qxPortUse=L=>{let g=0,c=0;for(const x of L){g+=x.g;c+=x.cap;}return c>0?g/c:0;};
 const qxPortOk=()=>{const L=qxPorts();return L.length>0&&!L.some(qxPortOut)&&qxPortUse(L)>=QX_PORT_LO;};
 // Of what the networks that offer caches send your users, the share your caches serve.
-function qxCache(){let c=0,t=0;for(const n of NETS){if(!n.cache)continue;const e=R.netEg&&R.netEg[n.id];if(!e)continue;c+=e.c;t+=e.c+e.p+e.ix+e.t;}return t>0?c/t:0;}
+function qxCache(){const hasCn=Object.keys(S.pops).some(cnCity),hasOut=Object.keys(S.pops).some(x=>!cnCity(x));
+  let c=0,t=0;for(const n of NETS){if(!n.cache||(n.cn?!hasCn:!hasOut))continue;const e=R.netEg&&R.netEg[n.id];if(!e)continue;c+=e.c;t+=e.c+e.p+e.ix+e.t;}return t>0?c/t:0;}
 function qxLeanNow(){return qlBig()&&qxTidy().ok&&qxWatts()<=QX_W&&qxPortOk()&&qxCache()>=QX_CACHE;}
 // --- planet scale
 // The ring: Europe, North America, Oceania, Asia, Africa, South America and back, each hop one real ocean crossing.
@@ -143,7 +144,7 @@ function* qxDayRun(d){if(!qxOn())return;const Q=S.qx,k=qlKind();
   // The last level checks three tests at once (metros, sea and land: QX_LAST_N a day), the others one.
   if(k&&(k==='sea'||k==='land'||k==='two'||k==='last'&&Q.yd>0))for(let i=0;i<(k==='last'?QX_LAST_N:1);i++){const x=qxDue(d,k);if(!x)break;const b=yield qlAsk(x);if(!Array.isArray(b))break;if(qxSplit(x).c?S.pops[qxSplit(x).c]:1)qxPut(x,b);}
   const y=Q.y;if(!y)return;
-  if(y.q<QX_Q&&d>=qxDay(y,y.q,'b')){const L=qlTop().filter(popUp);if(L.length){const m=L[hstr(S.asn+'|qxc|'+y.s+'|'+y.q)%L.length],msg=tr('quality.blackout_msg',{city:CITY[m].name});
+  if(y.q<QX_Q&&d>=qxDay(y,y.q,'b')){const L=qlTop().filter(popUp);if(L.length){const m=L[hstr(S.asn+'|qxc|'+y.s+'|'+y.q)%L.length],msg=tr('quality.blackout_msg',{city:cityName(m)});
     y.q++;y.c=m;y.cd=d;const was=S.pops[m].down;S.pops[m].down=Math.max(was||0,d+1);addInc({type:'power',ref:m,until:d+1,msg,cost:0});
     S.inc[S.inc.length-1].until=d+1;S.pops[m].down=Math.max(was||0,d+1);
     toast(`<b>${tr('quality.blackout')}</b><br>${esc(msg)}`,'bad',[],{a:'city',v:m});sfx('alert');yield;}}
@@ -212,13 +213,13 @@ const QX_LEAD={cable:N_('trials.lead_cable'),cache:N_('trials.lead_cache'),drill
 function qxModal(k){const Q=S.qx,i=LV_REQ.findIndex(q=>q&&q.ql===k),t=esc(lvInfo(i).n);let body='';const lead=tr(QX_LEAD[k],{n:QX_FLOODS,c:QX_CUTS,m:QX_TWO,p:pct(QL_KEEP),p2:pct(QX_TWO_KEEP),d:QX_DRILL,dd:QX_DRILL_OLD,
     hot:pct(QX_HOT),idle:pct(QX_IDLE),idn:pct(QX_IDLE_N),days:QX_RUNS[k]||QX_LEAN,w:QX_W,lo:pct(QX_PORT_LO),hi:pct(QX_PORT_HI),cp:pct(QX_CACHE),s:QX_SLIPS,big:QX_BIG,ok:pct(QX_OK),g:fmtG(QL_G),z:QX_TZ,srv:(QX_SRV*100).toFixed(1)+'%',bad:qxBad(),q:QX_Q});
   switch(k){
-  case 'flood':body=(S.ddosLog||[]).filter(x=>x.d>=Q.at).slice(0,8).map(x=>qxLine(x.o==='h',`${fmtG(x.g)} · ${CITY[x.c]?CITY[x.c].name:''}`,dateStr(x.d))).join('');break;
+  case 'flood':body=(S.ddosLog||[]).filter(x=>x.d>=Q.at).slice(0,8).map(x=>qxLine(x.o==='h',`${fmtG(x.g)} · ${CITY[x.c]?cityName(x.c):''}`,dateStr(x.d))).join('');break;
   case 'sea':case 'land':case 'two':body=qxPaperRows(qxKeys(k));break;
-  case 'drill':body=qlTop().slice(0,QX_DRILL).map(c=>{const d=Q.dr[c],ok=qxDrillOk(c);return qxLine(ok,CITY[c].name,d!==undefined?dateStr(d):tr('quality.not_tested'));}).join('');break;
-  case 'port':body=qxItems(k).map(pRow).join('')+qxPorts(true).sort((a,b)=>(qxPortOut(b)-qxPortOut(a))||a.u-b.u).slice(0,12).map(x=>qxLine(!qxPortOut(x),x.nm,`${esc(CITY[x.c]?CITY[x.c].name:'')} · ${qxPct(x.u)}`)).join('');break;
-  case 'dsn':body=qxDsn().map(x=>qxLine(x.ok,`${CITY[x.a].name} ⇄ ${CITY[x.b].name}`,[x.a,x.b].filter(c=>!qxGood(c)).map(c=>esc(CITY[c].name)+': '+(S.pops[c]?qxPct((R.cityDem[c]||0)>1?qlShare(c):0):tr('trials.no_pop'))).join(' · '))).join('');break;
-  case 'mesh':body=qxMesh().slice().sort((a,b)=>a.ok-b.ok).map(x=>qxLine(x.ok,`${CITY[x.a].name} ⇄ ${CITY[x.b].name}`,'')).join('');break;
-  case 'reach':body=qxBig().map(c=>({c,ok:qxGood(c)})).sort((a,b)=>a.ok-b.ok).map(x=>qxLine(x.ok,CITY[x.c].name,S.pops[x.c]?qxPct((R.cityDem[x.c]||0)>1?qlShare(x.c):0):tr('trials.no_pop'))).join('');break;
+  case 'drill':body=qlTop().slice(0,QX_DRILL).map(c=>{const d=Q.dr[c],ok=qxDrillOk(c);return qxLine(ok,cityName(c),d!==undefined?dateStr(d):tr('quality.not_tested'));}).join('');break;
+  case 'port':body=qxItems(k).map(pRow).join('')+qxPorts(true).sort((a,b)=>(qxPortOut(b)-qxPortOut(a))||a.u-b.u).slice(0,12).map(x=>qxLine(!qxPortOut(x),x.nm,`${esc(CITY[x.c]?cityName(x.c):'')} · ${qxPct(x.u)}`)).join('');break;
+  case 'dsn':body=qxDsn().map(x=>qxLine(x.ok,`${cityName(x.a)} ⇄ ${cityName(x.b)}`,[x.a,x.b].filter(c=>!qxGood(c)).map(c=>esc(cityName(c))+': '+(S.pops[c]?qxPct((R.cityDem[c]||0)>1?qlShare(c):0):tr('trials.no_pop'))).join(' · '))).join('');break;
+  case 'mesh':body=qxMesh().slice().sort((a,b)=>a.ok-b.ok).map(x=>qxLine(x.ok,`${cityName(x.a)} ⇄ ${cityName(x.b)}`,'')).join('');break;
+  case 'reach':body=qxBig().map(c=>({c,ok:qxGood(c)})).sort((a,b)=>a.ok-b.ok).map(x=>qxLine(x.ok,cityName(x.c),S.pops[x.c]?qxPct((R.cityDem[x.c]||0)>1?qlShare(x.c):0):tr('trials.no_pop'))).join('');break;
   case 'tz':{const Z=qxZones(),all=[...new Set(qxOpen().filter(c=>CITY_LL[c.id]).map(c=>qxZone(c.id)))].sort((a,b)=>a-b);
     body=all.filter(z=>!Z.has(z)).map(z=>qxLine(false,`UTC${z<0?'−':'+'}${Math.abs(z)}`,qxOpen().filter(c=>CITY_LL[c.id]&&qxZone(c.id)===z).sort((a,b)=>b.P-a.P).slice(0,4).map(c=>esc(c.name)).join(', '))).join('');break;}
   case 'last':{const y=Q.y;if(y)body=qxItems(k).map(pRow).join('');else if(Q.yd)body=qxLine(qlMetros(),tr('quality.lv14'),'')+qxLine(qxPaper('sea'),tr('trials.sea'),'')+qxLine(qxPaper('land'),tr('trials.land'),'')+qxLine(qxMeshOk(),tr('trials.mesh'),'')+qxPaperRows(qxKeys('last').filter(x=>!qxHeld(x)).slice(0,8));

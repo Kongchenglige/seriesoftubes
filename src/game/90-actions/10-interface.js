@@ -31,7 +31,7 @@ const ACT={
  kbSet:({v})=>{if(v!=='qwerty'&&v!=='azerty')return;if(v==='azerty')PREFS.kb=v;else delete PREFS.kb;prefSave();refreshSettings();},
  animSet:({v})=>{if(!['auto','on','off'].includes(v))return;UI.anim=v;try{localStorage.setItem('sot-anim',v);}catch(e){}applyAnim();refreshSettings();},
  soundSet:({v})=>{UI.muted=v==='off';try{localStorage.setItem('sot-mute',UI.muted?'1':'0');}catch(e){}renderHUD();refreshSettings();},
- langSet:({v})=>{if(!Object.hasOwn(LANGS,v)||v===LANG)return;try{localStorage.setItem('sot-lang',v);}catch(e){}save(true);location.reload();},
+ langSet:({v})=>{if(!Object.hasOwn(LANGS,v)||v===LANG)return;try{localStorage.setItem('sot-lang',v);}catch(e){}save(true);LABS.clear();location.reload();},
  mute:()=>{UI.muted=!UI.muted;try{localStorage.setItem('sot-mute',UI.muted?'1':'0');}catch(e){}renderHUD();const t=document.querySelector('#modalCard .mtile.snd');if(t){t.outerHTML=soundTile();const n=document.querySelector('#modalCard .mtile.snd');if(n)n.focus({preventScroll:true});}sfx('click');},
  // Closing the cable planner puts its plan aside; a plan of more than its first pair says where it went.
  closePanel:()=>{const plan=spPick();if(plan)spEnd();UI.sel=null;UI.confirm=null;renderPanel();renderLeft();

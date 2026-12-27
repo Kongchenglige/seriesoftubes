@@ -177,12 +177,28 @@ test('a rival exchange can be founded next to the incumbent, and only where it s
   assert.deepEqual(errors, []);
 });
 
+test('an offshore exchange can recruit regional networks only with an offshore POP', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev("ACT.buildPop({city:'hkg'});ACT.foundIx({city:'hkg'})");
+  const eligible = id => js(ev, `[myIxCands('hkg~you').includes(NET.${id}),txIxCan(NET.${id},'hkg~you'),txIxDoor(NET.${id})]`);
+  for (const id of ['abc', 'tcs', 'hwc', 'dyc', 'kua', 'byd', 'cnt']) {
+    assert.deepEqual(eligible(id), [false, false, null], id);
+  }
+  for (const id of ['ali', 'tgi', 'hwi', 'cer', 'ctcp']) {
+    assert.deepEqual(eligible(id), [true, true, 'hkg~you'], id);
+  }
+  ev("S.myIx['hkg~you'].members=['abc'];S=migrate(JSON.parse(JSON.stringify(S)));compute()");
+  assert.equal(ev("ixSesHas('hkg~you','abc')"), true, 'the saved membership still works');
+  assert.deepEqual(errors, []);
+});
+
 test('a rival exchange gains members more slowly than one in a city without an exchange', () => {
   const { ev, errors } = load();
   start(ev);
   // Berlin: an incumbent that is not DE-Kicks (whose prices send members over faster).
-  ev("ACT.buildPop({city:'nte'});ACT.buildPop({city:'ber'});ACT.foundIx({city:'nte'});ACT.foundIx({city:'ber'});for(const x of ['nte','ber~you'])S.myIx[x].next=S.day;compute()");
-  for (let d = 0; d < 150; d++) ev('S.nextFail=S.nextEvent=1e9;dayTick()');
+  ev("ACT.buildPop({city:'nte'});ACT.buildPop({city:'ber'});ACT.foundIx({city:'nte'});ACT.foundIx({city:'ber'});for(const x of ['nte','ber~you']){S.myIx[x].fab=1;S.myIx[x].next=S.day;}compute()");
+  for (let d = 0; d < 240; d++) ev('S.nextFail=S.nextEvent=1e9;dayTick()');
   const [own, riv, big] = js(ev, "[S.myIx.nte.members.length,S.myIx['ber~you'].members.length,S.myIx['ber~you'].members.slice(0,RIVIX_BIG_AT).some(id=>NET[id].share>=RIVIX_BIG)]");
   assert.ok(own > 0 && riv > 0, `both grow (${own}, ${riv})`);
   assert.ok(riv * 2 <= own, `the rival grows much more slowly (${riv} vs ${own})`);
@@ -215,13 +231,13 @@ function setup(ev) {
   ev("ACT.start({});S.cash=1e8;for(const g of GOALS)S.done[g.id]=0");
 }
 
-test('Rackstar requests require enough Crowdflare traffic and a free router port', () => {
+test('Cloudflare Cache requests require enough Cloudflare traffic and a free router port', () => {
   const { ev, errors } = load();
   setup(ev);
   ev("S.pops.fra.bb={d:9.9/NSH.cfl};compute();ACT.cache({city:'fra',net:'cfl'})");
   assert.equal(ev('S.caches.length'), 0, 'below the traffic threshold');
   ev("S.pops.fra.bb.d=10/NSH.cfl;compute();selectCity('fra');ACT.tab({t:'peer'})");
-  assert.match(ev("document.getElementById('panelBody').textContent"), /Rackstar/);
+  assert.match(ev("document.getElementById('panelBody').textContent"), /Cloudflare Cache/);
   const cash = ev('S.cash');
   const ports = ev("portsUsed('fra')");
   ev("ACT.cache({city:'fra',net:'cfl'})");
@@ -236,7 +252,7 @@ test('Rackstar requests require enough Crowdflare traffic and a free router port
   assert.deepEqual(errors, []);
 });
 
-test('Rackstar serves cacheable Crowdflare traffic locally and overflow uses transit', () => {
+test('Cloudflare Cache serves cacheable Cloudflare traffic locally and overflow uses transit', () => {
   const { ev, errors } = load();
   setup(ev);
   ev("S.pops.fra.rgen=RG_TOP;S.pops.fra.bb={d:200/NSH.cfl};ACT.buyTransit({city:'fra',net:'cog',tier:PORT.length-1});ACT.lagT({id:S.transit[0].id,d:1});ACT.lagT({id:S.transit[0].id,d:1});compute()");
@@ -252,7 +268,7 @@ test('Rackstar serves cacheable Crowdflare traffic locally and overflow uses tra
   assert.deepEqual(errors, []);
 });
 
-test('Rackstar boxes survive save migration and appear on phone peering panels in every language', () => {
+test('Cloudflare Cache boxes survive save migration and appear on phone peering panels in every language', () => {
   for (const lang of ['en']) {
     const { dom, ev, errors } = load(lang === 'en' ? {} : { lang });
     setup(ev);
@@ -264,7 +280,7 @@ test('Rackstar boxes survive save migration and appear on phone peering panels i
       dom.window.innerWidth = width;
       dom.window.innerHeight = height;
       ev("selectCity('fra');ACT.tab({t:'peer'});renderAll()");
-      assert.match(dom.window.document.getElementById('panelBody').textContent, /Rackstar/, lang);
+      assert.match(dom.window.document.getElementById('panelBody').textContent, /Cloudflare Cache/, lang);
     }
     assert.deepEqual(errors, [], lang);
     dom.window.close();
@@ -290,7 +306,7 @@ test('big selective peers refuse in some cities, with a reason, and only for a w
   assert.deepEqual(errors, []);
 });
 
-test('DE-KICKS hides prices, haggles, harmonises upwards, auto-enrolls add-ons and fights to keep you', () => {
+test('DE-CIX hides prices, haggles, harmonises upwards, auto-enrolls add-ons and fights to keep you', () => {
   const { ev, errors } = load();
   setup(ev);
   ev("selectCity('fra');ACT.tab({t:'peer'})");
@@ -483,7 +499,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
 
-// Frankfurt with 100G of Cogentle transit and 50G of eyeballs: nothing dropped, everything over transit.
+// Frankfurt with 100G of Cogent transit and 50G of eyeballs: nothing dropped, everything over transit.
 const fra = (ev, d = 50) => {
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=6;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})");
   ev(`S.pops.fra.bb.d=${d};S.grace=null;ACT.buyTransit({city:'fra',net:'cog',tier:1});for(const t of S.transit)t.ready=0;compute()`);
@@ -528,8 +544,8 @@ test('the value line matches the transit bill by hand, and the worth-it rule', (
   assert.ok(v.t > 1 && v.ix === 0 && v.p === 0 && v.u < 1e-6, 'all of it over transit');
   assert.ok(t.q - v.t > t.floor, 'above the commit, so each Gbps saved is the per-Gbps price');
   assert.ok(Math.abs(v.saved - v.t * t.per) < 1e-6, 'saved = Gbps × transit price');
-  assert.equal(v.cost, ev("PORT[1].pni"), 'a 100G PNI with Goggle (no fee, no per-G)');
-  assert.equal(v.tier, 1, 'the smallest port Goggle accepts');
+  assert.equal(v.cost, ev("PORT[1].pni"), 'a 100G PNI with Google (no fee, no per-G)');
+  assert.equal(v.tier, 1, 'the smallest port Google accepts');
   assert.equal(v.val, v.saved - v.cost);
   assert.equal(v.worth, v.val > 0);
   // Below the commit floor nothing is saved: a tiny network has little to gain.
@@ -561,7 +577,7 @@ test('PNIs with the big networks take a month, now and then 6 to 12, and start a
   const { ev, errors } = load();
   setup(ev);
   ev("R.demTo.nfx=1e4;ACT.pni({city:'fra',net:'nfx',tier:0})");
-  assert.equal(ev('S.pni.length'), 0, 'no 10G PNI with NetChill');
+  assert.equal(ev('S.pni.length'), 0, 'no 10G PNI with Netflix');
   assert.match(ev("document.getElementById('toasts').textContent"), /does not do 10G/);
   // one order in seven gets lost in provisioning for months
   ev("Math.random=()=>0.1;R.demTo.nfx=1e4;ACT.pni({city:'fra',net:'nfx',tier:1})");
@@ -611,7 +627,7 @@ test('saves: PNIs on order survive, and garbage is repaired', () => {
   ev('const o=JSON.parse(JSON.stringify(S));sanitize(o);window.__o=o');
   assert.equal(ev("__o.pni.find(p=>p.id==='x').up.n"), ev('PNI_LAG_MAX'));
   assert.equal(ev("__o.pni.find(p=>p.id==='x').g1"), true);
-  assert.equal(ev("__o.pni.find(p=>p.id==='y').g1"), undefined, 'only Doitsche Telekomm does 1G');
+  assert.equal(ev("__o.pni.find(p=>p.id==='y').g1"), undefined, 'only Deutsche Telekom does 1G');
   assert.deepEqual(errors, []);
 });
 
@@ -732,6 +748,39 @@ test('more boxes while demand outgrows them, balanced across sites (#248)', t =>
   ev("R.cityDem.fra=350/NSH.cfl");
   ev("ACT.utilityCaches({city:'fra',quote:utilityCaches('fra').key})");
   assert.equal(ev("S.caches.filter(c=>c.net==='cfl').length"), 4);
+  assert.deepEqual(errors, []);
+});
+
+test('Utilities fills missing caches across all POPs in one click, fits partial free ports, and updates batchCityCache for new sites', t => {
+  const { ev, errors } = setup(t);
+  ev("ACT.buildPop({city:'ams'});for(const c of ['fra','ams']){Object.assign(S.pops[c],{site2:true,routers:2,rgen:1});}S.caches=[{id:'f1',city:'fra',net:'cfl',site:'a'},{id:'a1',city:'ams',net:'cfl',site:'a'}];compute();R.demTo={cfl:NET.cfl.cache.min};R.cityDem.fra=150/NSH.cfl;R.cityDem.ams=150/NSH.cfl;");
+  // Both POPs have site2 added with empty site b -> utilityCachesAll plans 1 box in each POP's site b.
+  const q0 = JSON.parse(ev('JSON.stringify(utilityCachesAll())'));
+  assert.equal(q0.n, 2);
+  assert.deepEqual(q0.list.map(x => x.city).sort(), ['ams', 'fra']);
+  assert.equal(q0.full.length, 0);
+  ev("ACT.utilities({city:'fra'})");
+  assert.ok(ev("!!document.querySelector('#modalCard [data-act=\"utilityCachesAll\"]')"), 'Utilities shows network-wide Fill missing caches button');
+  // Stale quote does nothing.
+  ev("ACT.utilityCachesAll({quote:'stale',city:'fra'})");
+  assert.equal(ev('S.caches.length'), 2);
+  // Valid quote fills both POPs in one go.
+  ev(`ACT.utilityCachesAll({quote:${JSON.stringify(q0.key)},city:'fra'})`);
+  assert.equal(ev("S.caches.filter(c=>c.city==='fra'&&c.site==='b').length"), 1);
+  assert.equal(ev("S.caches.filter(c=>c.city==='ams'&&c.site==='b').length"), 1);
+  assert.equal(ev('utilityCachesAll().n'), 0);
+
+  // Port-constrained POP: needs >2 boxes on a 100G-port router (rgen=1) with only 2 free ports -> fills 2 and flags full.
+  ev("S.pops.fra.routers=1;S.pops.fra.rgen=1;S.caches=[];R.demTo={cfl:NET.cfl.cache.min};R.cityDem.ams=0;R.cityDem.fra=2500/NSH.cfl;while(portsMax('fra')-portsUsed('fra')>2)S.caches.push({id:'p'+S.caches.length,city:'fra',net:'ggl',site:'a'});");
+  const q1 = JSON.parse(ev('JSON.stringify(utilityCachesAll())'));
+  assert.equal(q1.n, 2, 'fits exactly the 2 free ports');
+  assert.deepEqual(q1.full, ['fra'], 'flags fra as needing more router ports');
+  ev("ACT.utilities({city:'fra'})");
+  assert.ok(ev("[...document.querySelectorAll('#modalCard [data-act=\"utilityCachesAll\"]')].some(b=>JSON.parse(b.dataset.args||'{}').one==='fra')"), 'single-city section shows partial-fit fill button');
+  // Peering tab batchCityCache also uses cachePlan + fit, filling the 2 available slots even if site a already had a box.
+  const before = ev('S.caches.length');
+  ev("ACT.batchCityCache({city:'fra'})");
+  assert.equal(ev('S.caches.length') - before, 2);
   assert.deepEqual(errors, []);
 });
 })();

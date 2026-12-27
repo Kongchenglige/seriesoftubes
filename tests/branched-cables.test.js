@@ -14,7 +14,7 @@ function setup(ev) {
   for (const [a, b] of [['nyc', 'lon'], ['nyc', 'bio']]) ev(`UI.via='grace';openLinkModal('${a}','${b}');ACT.buildLink({tier:1});closeModal();UI.via=null`);
 }
 
-test('Grace Hopscotch is a trunk to a branching unit, split to London and Bilbao, and its pairs follow the segments', () => {
+test('Grace Hopper is a trunk to a branching unit, split to London and Bilbao, and its pairs follow the segments', () => {
   const { ev, errors } = load();
   const J = (s) => JSON.parse(ev(`JSON.stringify(${s})`));
   assert.deepEqual(J("CABLE_SEGS.filter(s=>s.cid==='grace').map(s=>[s.i,s.a,s.b])"), [[0, 'nyc', 'b1'], [1, 'b1', 'lon'], [2, 'b1', 'bio']]);
@@ -35,7 +35,7 @@ test('Grace Hopscotch is a trunk to a branching unit, split to London and Bilbao
   const back = J("cablePair('grace','bio','nyc')");
   assert.deepEqual(back.pts, bio.pts.slice().reverse());
   assert.deepEqual(back.segs, [2, 0]);
-  // Hibernia Express-o: the trunk runs straight from New York to London, Halifax hangs off a BU on a short branch,
+  // Hibernia Express: the trunk runs straight from New York to London, Halifax hangs off a BU on a short branch,
   // so the express route stays the fastest across (the low-latency cable of your own competes with it)
   assert.deepEqual(J("cablePair('hibx','nyc','lon').segs"), [0, 2]);
   assert.deepEqual(J("cablePair('hibx','nyc','hfx').segs"), [0, 1]);
@@ -174,7 +174,7 @@ function setup(ev, cab = 'grace', pairs = [['nyc', 'lon'], ['nyc', 'bio']]) {
 }
 const down = (ev) => J(ev, "S.links.filter(l=>l.cut>S.day).map(l=>l.b).sort()");
 
-test('a random cut on Grace Hopscotch takes out one segment: a branch downs one leg, the trunk both', () => {
+test('a random cut on Grace Hopper takes out one segment: a branch downs one leg, the trunk both', () => {
   const { ev, errors } = load();
   setup(ev);
   const seen = {};
@@ -262,7 +262,7 @@ test('the chaos monkey snips one segment, and a link hanging off a cut-off branc
 });
 
 test('a Red Sea event cuts only the Red Sea segments of a branched cable; the Baltic still cuts flat cables whole', () => {
-  // SEE-ME-WAVE 6 is branched: its trunk runs from Marseille through Suez and the Red Sea to a BU in the Gulf of Aden,
+  // SEA-ME-WE 6 is branched: its trunk runs from Marseille through Suez and the Red Sea to a BU in the Gulf of Aden,
   // where it splits for Mumbai and Singapore. A Mumbai to Singapore wave never enters the Red Sea.
   const { ev, errors } = load();
   const rs = J(ev, "segsIn('smw6',EV_SEAS.redsea.box)");
@@ -340,7 +340,7 @@ const { load } = require('./harness');
 const L = (id, a, b, cable) => ({ id, a, b, kind: 'wave', cable: cable || null, trench: cable ? 'cab:' + cable : 't:' + id });
 const div = (ev, a, b, links) => ev(`disjointRoutes('${a}','${b}',${JSON.stringify(links)})`);
 
-test('Grace Hopscotch: New York to London and New York to Bilbao share the trunk, so they are not diverse', (t) => {
+test('Grace Hopper: New York to London and New York to Bilbao share the trunk, so they are not diverse', (t) => {
   const h = load(); t.after(() => h.dom.window.close());
   const { ev, errors } = h;
   // New York to Bilbao direct on Grace, or round through London (Grace to London, then a trench on to Bilbao).
@@ -350,7 +350,7 @@ test('Grace Hopscotch: New York to London and New York to Bilbao share the trunk
   assert.deepEqual(errors, []);
 });
 
-test('Hibernia Express-o and Grace: links that share no segment are diverse, links that share one are not', (t) => {
+test('Hibernia Express and Grace: links that share no segment are diverse, links that share one are not', (t) => {
   const h = load(); t.after(() => h.dom.window.close());
   const { ev, errors } = h;
   // hibx: nyc-b1 (0), b1-hfx (1), b1-lon (2). Halifax to London on hibx [1,2]; the other way round is Grace to New
@@ -422,7 +422,7 @@ test('the reason under the red cross names the shared trunk, not the whole cable
   ev("Object.assign(S.links.find(l=>l.id==='a1'),{cable:'grace',trench:'cab:grace'});compute()");
   const txt = reqs();
   assert.match(txt, /✗ Two paths/);
-  assert.match(txt, /Every path between New York and Bilbao runs through Grace Hopscotch \(New York\):/);
+  assert.match(txt, /Every path between New York and Bilbao runs through Grace Hopper \(New York\):/);
   assert.doesNotMatch(txt, /Bilbao\)/, 'the Bilbao branch has a way round');
   assert.deepEqual(errors, []);
 });
@@ -461,17 +461,17 @@ function setup(ev) {
 test('cutWhere names a branch, the trunk, or the whole cable', () => {
   const { ev, errors } = load();
   ev('ACT.start({})');
-  assert.equal(ev("cutWhere('cab:grace:2')"), 'the Bilbao branch of Grace Hopscotch');
-  assert.equal(ev("cutWhere('cab:grace:0')"), 'the trunk of Grace Hopscotch', 'New York to the branching unit');
-  assert.equal(ev("cutWhere('cab:grace:1')"), 'the trunk of Grace Hopscotch', 'on to London, the longest run');
-  assert.equal(ev("cutWhere('cab:hibx:1')"), 'the Halifax branch of Hibernia Express-o');
-  assert.equal(ev("cutWhere('cab:hibx:2')"), 'the trunk of Hibernia Express-o');
-  assert.equal(ev("cutWhere('cab:grace')"), 'Grace Hopscotch', 'a whole-cable ref is just the cable');
-  assert.equal(ev("cutWhere('cab:aag:0')"), 'the Bandar Seri Begawan–Singapore section of Asia-America Gateaux', 'a part the trunk never reaches is not the trunk');
-  assert.equal(ev("cutWhere('cab:marea')"), 'Marea Carey');
+  assert.equal(ev("cutWhere('cab:grace:2')"), 'the Bilbao branch of Grace Hopper');
+  assert.equal(ev("cutWhere('cab:grace:0')"), 'the trunk of Grace Hopper', 'New York to the branching unit');
+  assert.equal(ev("cutWhere('cab:grace:1')"), 'the trunk of Grace Hopper', 'on to London, the longest run');
+  assert.equal(ev("cutWhere('cab:hibx:1')"), 'the Halifax branch of Hibernia Express');
+  assert.equal(ev("cutWhere('cab:hibx:2')"), 'the trunk of Hibernia Express');
+  assert.equal(ev("cutWhere('cab:grace')"), 'Grace Hopper', 'a whole-cable ref is just the cable');
+  assert.equal(ev("cutWhere('cab:aag:0')"), 'the Bandar Seri Begawan–Singapore section of Asia-America Gateway', 'a part the trunk never reaches is not the trunk');
+  assert.equal(ev("cutWhere('cab:marea')"), 'MAREA');
   assert.equal(ev("cutWhere('t1')"), '', 'a trench is not a cable');
   // the note a cut incident adds: only for one segment of a branched cable
-  assert.equal(ev("cutNote('cab:grace:2')"), ' Cut location: the Bilbao branch of Grace Hopscotch.');
+  assert.equal(ev("cutNote('cab:grace:2')"), ' Cut location: the Bilbao branch of Grace Hopper.');
   assert.equal(ev("cutNote('cab:grace')"), '');
   assert.equal(ev("cutNote('t1')"), '');
   assert.deepEqual(errors, []);
@@ -497,7 +497,7 @@ test('the map draws a shared trunk once and marks branching units close in', () 
   const marks = (z) => ev(`(()=>{const u=BUS.find(b=>b.cid==='grace');cam.x=u.x;cam.y=u.y;cam.z=${z};UI.sel=null;const q=toS(u.x,u.y,0);let n=0;
     const mt=ctx.moveTo;ctx.moveTo=function(x,y){if(Math.abs(x-q[0])<1e-6&&Math.abs(y-(q[1]-4))<1e-6)n++;return mt.apply(this,arguments);};
     try{drawCables([0]);}finally{ctx.moveTo=mt;}return n;})()`);
-  assert.equal(marks(3), 1, 'Grace Hopscotch shows its branching unit');
+  assert.equal(marks(3), 1, 'Grace Hopper shows its branching unit');
   assert.equal(marks(1), 0, 'not from far out');
   assert.deepEqual(errors, []);
 });
@@ -536,7 +536,7 @@ test('renting a wave shows when it goes over a branched system', () => {
   assert.equal(ev("cabBuN('grace','nyc','bio')"), 1);
   assert.equal(ev("cabBuN('marea','ash','bio')"), 0);
   ev("UI.via='grace';openLinkModal('nyc','bio')");
-  const opt = [...doc.querySelectorAll('#modal [data-act="via"]')].map(b => b.textContent).find(t => t.startsWith('Grace Hopscotch'));
+  const opt = [...doc.querySelectorAll('#modal [data-act="via"]')].map(b => b.textContent).find(t => t.startsWith('Grace Hopper'));
   assert.match(opt, /via 1 branching unit/);
   ev('closeModal();UI.via=null');
   // a selected wave lights up only the segments it runs over, and its branching unit at any zoom
@@ -1649,7 +1649,7 @@ function perth(ev) {
   live(ev);
   return ev('Object.keys(S.cabsys)[0]');
 }
-// Waves on Grace Hopscotch: New York to London over the trunk, New York to Bilbao over the Bilbao leg.
+// Waves on Grace Hopper: New York to London over the trunk, New York to Bilbao over the Bilbao leg.
 function grace(ev) {
   ev(START + "S.lvl=6;S.day=200;for(const c of ['nyc','lon','bio'])ACT.buildPop({city:c});for(const c in S.pops)S.pops[c].rgen=3");
   for (const [a, b] of [['nyc', 'lon'], ['nyc', 'bio']]) ev(`UI.via='grace';openLinkModal('${a}','${b}');ACT.buildLink({tier:1});closeModal();UI.via=null`);
@@ -1673,7 +1673,7 @@ test('a BU failing on your own system downs only the routes over its leg, and a 
   assert.deepEqual(errors, []);
 });
 
-test('a BU fault or a misconfigured ROADM BU on Grace Hopscotch downs only the Bilbao wave', () => {
+test('a BU fault or a misconfigured ROADM BU on Grace Hopper downs only the Bilbao wave', () => {
   const { ev, errors } = load();
   grace(ev);
   for (const t of ['bufault', 'buwss']) {
@@ -1784,7 +1784,7 @@ const START = "ACT.start({});S.cash=1e10;S.lvl=10;S.won=1;S.nextFail=S.nextEvent
 const inc = (ev, t) => J(ev, `S.inc.find(i=>i.type==='${t}')||null`);
 const via = (ev, cab, a, b) => ev(`UI.via='${cab}';openLinkModal('${a}','${b}');ACT.buildLink({tier:1});closeModal();UI.via=null`);
 const lit = (ev) => ev('S.day=Math.max(S.day,...S.links.map(l=>l.ready||0))+1;compute()');
-// Waves on Grace Hopscotch: New York to London over the trunk, New York to Bilbao over the Bilbao leg.
+// Waves on Grace Hopper: New York to London over the trunk, New York to Bilbao over the Bilbao leg.
 function grace(ev) {
   ev(START + "S.lvl=6;S.day=200;for(const c of ['nyc','lon','bio'])ACT.buildPop({city:c});for(const c in S.pops)S.pops[c].rgen=3");
   for (const [a, b] of [['nyc', 'lon'], ['nyc', 'bio']]) via(ev, 'grace', a, b);

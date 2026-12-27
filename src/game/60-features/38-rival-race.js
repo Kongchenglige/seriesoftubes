@@ -51,12 +51,12 @@ const RV_QUIT=[N_('rivals.quit_truck'),N_('rivals.quit_priority'),N_('rivals.qui
 function rvStart(d,w,c,q){const x=S.rv.r[w];if(!isCity(c)||x.cities.includes(c)||x.bd.some(b=>b.c===c)||!rvCan(x,d,[c]))return null;
   if(RV_ROSTER[x.k].bust)x.cash-=rvCost(x,c);const b={c,s:d,d:d+rvOpenDays(x)};if(q)b.q=q;x.bd.push(b);x.sl=x.sl.filter(t=>t>d-30).concat(d);
   if(!q&&rvYa(c)===undefined&&Object.keys(S.pops).some(p=>CITY[p].reg===CITY[c].reg))
-    toast(`${rvIcon(w)} ${rvHead(RV_RACE,'race|'+x.k+'|'+c,{rival:esc(rvName(w)),city:CITY[c].name,date:dateStr(b.d)})}`,'warn',[{l:tr('common.show_me'),act:'popGo',args:{city:c}},{l:tr('rivals_ui.board'),act:'rvOpen',args:{w}}]);
+    toast(`${rvIcon(w)} ${rvHead(RV_RACE,'race|'+x.k+'|'+c,{rival:esc(rvName(w)),city:cityName(c),date:dateStr(b.d)})}`,'warn',[{l:tr('common.show_me'),act:'popGo',args:{city:c}},{l:tr('rivals_ui.board'),act:'rvOpen',args:{w}}]);
   return b;}
 // Builds that are done open, second where you arrived first. One that lost the race (you arrived after it started) may be
 // given up; one it started knowing you were there (or aimed at you: an answer to your new POP, a copied route) is not.
 function rvOpenDay(d,w){const V=S.rv,x=V.r[w];if(!x.bd.some(b=>b.d<=d))return;const v={rival:esc(rvName(w))};
-  for(const b of x.bd.filter(b=>b.d<=d)){x.bd=x.bd.filter(y=>y!==b);if(x.cities.includes(b.c))continue;const ya=rvYa(b.c),mine=ya!==undefined,city=CITY[b.c].name;
+  for(const b of x.bd.filter(b=>b.d<=d)){x.bd=x.bd.filter(y=>y!==b);if(x.cities.includes(b.c))continue;const ya=rvYa(b.c),mine=ya!==undefined,city=cityName(b.c);
     if(mine&&!b.q&&ya>=b.s&&rvU('quit|'+x.k+'|'+b.c+'|'+b.s)<rvExp(x).quit){toast(`${rvIcon(w)} ${rvHead(RV_QUIT,'qt|'+x.k+'|'+b.c,{...v,city})}`,'good');continue;}
     x.cities.push(b.c);x.ad[b.c]=d;rvBbDirty();
     if(b.q==='n'||mine){const n=x.cities.filter(c=>c!==b.c).sort((p,r)=>kmBetween(b.c,p)-kmBetween(b.c,r)||(p<r?-1:1))[0];

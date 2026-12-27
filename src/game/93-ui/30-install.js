@@ -40,4 +40,4 @@ function asPitchHtml(starting){
   <div class="ascta">${asBadge('big')}</div>
   <details class="ishome"><summary>${tr('install.or_add_it_to_your_home_screen')}</summary>${installSteps()}</details>
   <div class="btns cta" style="margin-top:12px">${starting?btn(tr('install.play_in_the_browser_anyway'),'pitchSkip',{},'ghost big'):btn(tr('common.got_it'),'closeModal',{},'ghost')}</div>`;}
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!IS_DEV)addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!IS_DEV)addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)checkUpdate(true,true);});});}).catch(()=>{});});

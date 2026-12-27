@@ -17,7 +17,7 @@ const wrCondTxt=c=>c.f+c.op+c.v;
 function wrWhereTxt(w,f){const k=wrKindOf(w),r=w.slice(k.length+1);if(k==='edge')return 'acl '+r;if(k==='scrub')return 'scrub';if(k==='host')return 'host';
   const e=f&&f.x.ex.find(x=>x.k===r);return (k==='tk'?'ticket ':'fs ')+(e?e.nm:r);}
 // A rule scoped to another customer's addresses says whose.
-const wrTgtNm=t=>{if(String(t).startsWith('bb:'))return CITY[t.slice(3)]?CITY[t.slice(3)].name:t;const b=S.biz.find(x=>x.id===t);return b?b.name:t;};
+const wrTgtNm=t=>{if(String(t).startsWith('bb:'))return CITY[t.slice(3)]?cityName(t.slice(3)):t;const b=S.biz.find(x=>x.id===t);return b?bizName(b):t;};
 const wrRuleTxt=(r,f)=>`${wrWhereTxt(r.w,f)} ${r.a}${r.a==='limit'?' '+r.v:''} ${r.c.length?r.c.map(wrCondTxt).join(' '):'all'}${r.t&&(!f||r.t!==f.tgt)?' ('+wrTgtNm(r.t)+')':''}`;
 /* Adds a rule to the fight's network: o = {where: 'edge:CITY' | 'fs:EXIT' | 'tk:EXIT' | 'scrub' | 'host', act: 'drop' |
    'limit', val: Mbps for a limit, conds: text or [{f, op, v}]}. Returns {ok, id} or {err} (text for the player). */
@@ -111,7 +111,7 @@ function wrCmd(f,line){const out=[{k:'in',t:String(line||'').slice(0,200)}],say=
   else if(cmd==='dump'){if(need())for(const p of wrDump(f,clamp(Math.round(+T[1]||8),1,30)))say(p.line);}
   else if(cmd==='rules'){const L=wrRuleStats(f);if(!L.length)say(tr('wr.con_no_rules'));for(const x of L)say(`#${x.id} ${x.txt} · ${x.live?fmtG(x.hit)+(x.fp+x.fpo>1e-6?' / '+fmtG(x.fp+x.fpo)+' ⚠':''):tr('wr.con_live_in',{s:x.in})}`);}
   else if(cmd==='del'){const id=+String(T[1]||'').replace('#','');if(wrRuleDel(id))say(tr('wr.con_deleted',{id}));else say(tr('wr.con_no_rule',{id:T[1]||''}),'err');}
-  else if(cmd==='points'||cmd==='where'){if(need())for(const p of wrPoints(f))if(p.k==='exit')say(`${p.nm.padEnd(10)} ${p.x==='t'?(NET[p.n]||{}).name||p.n:p.x} ${fmtG(p.g)} / ${fmtG(p.cap)}${p.fs?' · fs':''}${p.t1?' · ticket':''}`);}
+  else if(cmd==='points'||cmd==='where'){if(need())for(const p of wrPoints(f))if(p.k==='exit')say(`${p.nm.padEnd(10)} ${p.x==='t'?(NET[p.n]?netName(p.n):p.n):p.x} ${fmtG(p.g)} / ${fmtG(p.cap)}${p.fs?' · fs':''}${p.t1?' · ticket':''}`);}
   else if(cmd==='status'){if(need()){const s=wrStatus(f);say(tr('wr.con_status',{p:pct(s.tf),c:pct(s.col),g:fmtG(s.g),s:s.left}));}}
   else say(tr('wr.con_unknown'),'err');
   return out;}

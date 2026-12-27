@@ -73,7 +73,7 @@ function hsLawStart(k,x,d){const L=S.hs.law,m=Math.floor(hsLawU(k+'|m|'+d)*HS_MI
   if(k==='cc'){const f=d+150+Math.floor(hsLawU('ccf|'+d)*61);L.cc[x]={a:d,f,m};
     toast(`🏛️ ${tr('hyper_reg.cc_ann',{min,country:esc(ccName(x)),date:dateStr(f)})}`,'warn',hsLawGo(ccInfo(x)&&S.pops[ccInfo(x).main]?ccInfo(x).main:''));}
   else if(k==='mor'){const f=d+HS_MOR_AHEAD,u=f+180+Math.floor(hsLawU('moru|'+d)*181);L.mor[x]={a:d,f,u,m};
-    toast(`🔌 ${tr('hyper_reg.mor_ann',{min,city:esc(CITY[x].name),date:dateStr(f),until:dateStr(u)})}`,'warn',hsLawGo(x));}
+    toast(`🔌 ${tr('hyper_reg.mor_ann',{min,city:esc(cityName(x)),date:dateStr(f),until:dateStr(u)})}`,'warn',hsLawGo(x));}
   else if(k==='pue'){const f=d+HS_PUE_AHEAD;L.pue[x]={a:d,f,m};toast(`🌡️ ${tr('hyper_reg.pue_ann',{min,reg:WAVE_NAME[x],date:dateStr(f),fee:fmt$(HS_PUE_MO)})}`,'warn');}
   else if(k==='eu'){const f=d+HS_EU_AHEAD;L.eu={a:d,f,m};toast(`🇪🇺 ${tr('hyper_reg.eu_ann_safe',{min,date:dateStr(f),fee:fmt$(HS_EU_MO)})}`,'warn');}
   else{const fee=Math.max(HS_EGR_MIN,Math.round(hsEgrRev(R)*HS_EGR_X/1000)*1000);L.egr={a:d,dl:d+HS_EGR_DL,st:'open',u:0,fee,m};
@@ -83,7 +83,7 @@ function hsLawStart(k,x,d){const L=S.hs.law,m=Math.floor(hsLawU(k+'|m|'+d)*HS_MI
 function hsLawDay(d){const H=S.hs;if(!H||!H.law||!hyper())return;const L=H.law;
   for(const cc of Object.keys(L.cc).sort()){const x=L.cc[cc];if(x.f!==d)continue;const v={min:hsMin('cc',x.m),country:esc(ccName(cc))};
     toast(`🏛️ ${hsLawMet(cc)?tr('hyper_reg.cc_live_ok',v):tr('hyper_reg.cc_live',v)}`,hsLawMet(cc)?'good':'bad');}
-  for(const c of Object.keys(L.mor).sort()){const x=L.mor[c],v={min:hsMin('mor',x.m),city:esc(CITY[c].name),until:dateStr(x.u)};
+  for(const c of Object.keys(L.mor).sort()){const x=L.mor[c],v={min:hsMin('mor',x.m),city:esc(cityName(c)),until:dateStr(x.u)};
     if(x.f===d){const P=H.pw[c];if(P&&P.q&&P.q.ready<x.u)P.q.ready=x.u+30;toast(`🔌 ${tr('hyper_reg.mor_live',v)}`,'bad',hsLawGo(c));}
     else if(x.u===d)toast(`🔌 ${tr('hyper_reg.mor_over',v)}`,'good',hsLawGo(c));
     // An old moratorium is forgotten a year after it ended: the metro may pause again later.
@@ -113,13 +113,13 @@ function hsLawAlerts(){const L=hsLaw();if(!L||!hyper())return [];const out=[],A=
   for(const cc of Object.keys(L.cc).sort()){const x=L.cc[cc],v={country:esc(ccName(cc)),date:dateStr(x.f)},met=hsLawMet(cc);if(met)continue;
     if(x.f>S.day)A(2,`🏛️ ${tr('hyper_reg.card_cc_soon',v)}`);else if(S.hs.cc[cc])A(1,`🏛️ ${tr('hyper_reg.card_cc_held',v)}`);}
   for(const g of Object.keys(L.pue).sort()){const x=L.pue[g];if(x.f>S.day)continue;const rs=hsPueRgs().filter(c=>CITY[c].reg===g);
-    if(rs.length)A(2,`🌡️ ${tr('hyper_reg.card_pue',{reg:WAVE_NAME[g],fee:fmt$(rs.reduce((a,c)=>a+hsPueFee(c),0)),list:rs.slice(0,3).map(c=>esc(CITY[c].name)).join(', ')})} ${btn(tr('common.open'),'popGo',{city:rs[0]},'ghost sm')}`);}
+    if(rs.length)A(2,`🌡️ ${tr('hyper_reg.card_pue',{reg:WAVE_NAME[g],fee:fmt$(rs.reduce((a,c)=>a+hsPueFee(c),0)),list:rs.slice(0,3).map(c=>esc(cityName(c))).join(', ')})} ${btn(tr('common.open'),'popGo',{city:rs[0]},'ghost sm')}`);}
   if(L.eu&&L.eu.f<=S.day){const rs=hsEuRgs();if(rs.length)A(2,`🇪🇺 ${trn('hyper_reg.card_eu_unsafe',rs.length,{fee:fmt$(rs.length*HS_EU_MO)})} ${btn(tr('common.open'),'popGo',{city:rs[0]},'ghost sm')}`);}
   const E=L.egr;if(E&&E.st==='open')A(1,`🏨 ${tr('hyper_reg.card_egr',{date:dateStr(E.dl),fee:fmt$(E.fee)})}<div class="btns">${btn(tr('hyper_reg.egr_cut_btn',{p:pct(HS_EGR_CUT)}),'hsEgress',{v:'cut'},'sm')}${btn(tr('hyper_reg.egr_pay_btn',{fee:fmt$(E.fee)}),'hsEgress',{v:'pay'},'pink sm',S.cash<E.fee)}</div>`);
   return out;}
 function hsLawStat(){const L=hsLaw();if(!L||!hyper())return '';let h='';const meta=t=>`<div class="meta">${t}</div>`;
   for(const cc of Object.keys(L.cc).sort()){const x=L.cc[cc];if(x.f>S.day&&hsLawMet(cc))h+=meta(`🏛️ ${tr('hyper_reg.card_cc_ok',{country:esc(ccName(cc)),date:dateStr(x.f)})}`);}
-  for(const c of Object.keys(L.mor).sort()){const x=L.mor[c];if(x.u<=S.day)continue;const v={city:esc(CITY[c].name),date:dateStr(x.f),until:dateStr(x.u)};h+=meta(`🔌 ${x.f>S.day?tr('hyper_reg.card_mor_soon',v):tr('hyper_reg.card_mor',v)}`);}
+  for(const c of Object.keys(L.mor).sort()){const x=L.mor[c];if(x.u<=S.day)continue;const v={city:esc(cityName(c)),date:dateStr(x.f),until:dateStr(x.u)};h+=meta(`🔌 ${x.f>S.day?tr('hyper_reg.card_mor_soon',v):tr('hyper_reg.card_mor',v)}`);}
   for(const g of Object.keys(L.pue).sort())if(L.pue[g].f>S.day)h+=meta(`🌡️ ${tr('hyper_reg.card_pue_soon',{reg:WAVE_NAME[g],date:dateStr(L.pue[g].f)})}`);
   if(L.eu&&L.eu.f>S.day)h+=meta(`🇪🇺 ${tr('hyper_reg.card_eu_soon_safe',{date:dateStr(L.eu.f)})}`);
   if(hsEgrCut())h+=meta(`🏨 ${tr('hyper_reg.card_egr_cut',{p:pct(HS_EGR_CUT),date:dateStr(L.egr.u)})}`);
@@ -130,5 +130,5 @@ function hsLawSpec(c){const L=hsLaw();if(!L||!hyper())return null;const cc=CITY[
   if(x)P(!hsLawMet(cc)&&(x.f>S.day||!!H.cc[cc]),`🏛️ ${tr('hyper_reg.city_cc',{min:esc(hsMin('cc',x.m)),country:esc(ccName(cc)),date:dateStr(x.f)})}`);
   if(M&&M.u>S.day)P(M.f<=S.day,`🔌 ${tr('hyper_reg.city_mor',{min:esc(hsMin('mor',M.m)),date:dateStr(M.f),until:dateStr(M.u)})}`);
   if(H.rg[c]&&hsPueRgs().includes(c))P(1,`🌡️ ${tr('hyper_reg.city_pue',{fee:fmt$(hsPueFee(c))})}`);
-  if(H.rg[c]&&hsEuOn()&&hsEuRgs().includes(c))P(1,`🇪🇺 ${tr('hyper_reg.city_eu_unsafe',{fee:fmt$(HS_EU_MO),b:esc(CITY[hsRepOf(c)].name)})}`);
+  if(H.rg[c]&&hsEuOn()&&hsEuRgs().includes(c))P(1,`🇪🇺 ${tr('hyper_reg.city_eu_unsafe',{fee:fmt$(HS_EU_MO),b:esc(cityName(hsRepOf(c)))})}`);
   if(!h)return null;return {t:`🏛️ ${tr('hyper_reg.title')}`,sum:'',flags:bad?[['selective',tr('hyper_ui.f_law')]]:[],body:()=>h};}

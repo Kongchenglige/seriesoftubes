@@ -11,14 +11,31 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { shipped, ROOT } = require('./lib/page');
 
-const VERSION = process.env.VERSION || require(path.join(ROOT, 'package.json')).version;
+const PKG = require(path.join(ROOT, 'package.json'));
+const VERSION = process.env.VERSION || PKG.version;
 const BUILD_DATE = process.env.BUILD_DATE || new Date().toISOString().slice(0, 10);
 const OUT = path.resolve(ROOT, process.env.OUT || '_site');
 const die = (msg) => { console.error(`error: ${msg}`); process.exit(1); };
+const gitOut = (args) => { try { return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 
 if (!/^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$/.test(VERSION)) die(`VERSION '${VERSION}' is not a semantic version`);
 if (!/^\d{4}-\d{2}-\d{2}$/.test(BUILD_DATE)) die(`BUILD_DATE '${BUILD_DATE}' is not YYYY-MM-DD`);
 if (OUT === ROOT || OUT === path.join(ROOT, 'site') || OUT === path.join(ROOT, 'src')) die(`refusing to build into ${OUT}`);
+
+// Fork/branch internal build identity: tracks both upstream `version` and this branch's own builds
+// so every push/deploy triggers update detection and cache invalidation even when upstream `version` stays unchanged.
+const BRANCH_VERSION = String(process.env.BRANCH_VERSION ?? PKG.branchVersion ?? '').trim();
+if (BRANCH_VERSION && !/^[0-9A-Za-z._-]{1,32}$/.test(BRANCH_VERSION)) die(`BRANCH_VERSION '${BRANCH_VERSION}' has invalid characters`);
+const rawSha = (process.env.BUILD_COMMIT || process.env.WORKERS_CI_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || gitOut(['rev-parse', '--short=7', 'HEAD'])).trim();
+const GIT_SHA = /^[0-9a-fA-F]{7,40}$/.test(rawSha) ? rawSha.slice(0, 7).toLowerCase() : '';
+const rawBranch = (process.env.WORKERS_CI_BRANCH || process.env.CF_PAGES_BRANCH || process.env.GITHUB_REF_NAME || gitOut(['rev-parse', '--abbrev-ref', 'HEAD'])).trim();
+const GIT_BRANCH = /^[0-9A-Za-z._/-]{1,64}$/.test(rawBranch) && rawBranch !== 'HEAD' ? rawBranch : '';
+const BUILD_ID = String(process.env.BUILD_VERSION || (BRANCH_VERSION ? (GIT_SHA ? `${BRANCH_VERSION}+${GIT_SHA}` : BRANCH_VERSION) : (GIT_SHA ? `${VERSION}+${GIT_SHA}` : VERSION))).trim();
+if (!/^[0-9A-Za-z._+-]{1,64}$/.test(BUILD_ID)) die(`BUILD_VERSION '${BUILD_ID}' has invalid characters`);
+const BUILD_TS = process.env.BUILD_TS !== undefined ? Number(process.env.BUILD_TS) : Math.floor(Date.now() / 1000);
+if (!Number.isFinite(BUILD_TS) || BUILD_TS < 0) die(`BUILD_TS '${process.env.BUILD_TS}' is not a valid timestamp`);
+const CACHE_VERSION = (BUILD_ID === VERSION ? VERSION : `${VERSION}-${BUILD_ID}`).replace(/[^0-9A-Za-z._-]/g, '-');
+const BRANCH_NOTE = String(process.env.BRANCH_NOTE ?? gitOut(['log', '-1', '--pretty=%s'])).replace(/[\r\n]+/g, ' ').trim().slice(0, 120);
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'site'), OUT, { recursive: true });
@@ -31,7 +48,16 @@ for (const [lang, dict] of Object.entries(dicts)) fs.writeFileSync(path.join(OUT
 
 for (const f of ['index.html', 'sitemap.xml', 'llms.txt', 'sw.js']) {
   const p = path.join(OUT, f);
-  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replaceAll('__VERSION__', VERSION).replaceAll('__BUILD_DATE__', BUILD_DATE));
+  fs.writeFileSync(
+    p,
+    fs.readFileSync(p, 'utf8')
+      .replaceAll('__VERSION__', VERSION)
+      .replaceAll('__BUILD_DATE__', BUILD_DATE)
+      .replaceAll('__BRANCH_VERSION__', BRANCH_VERSION)
+      .replaceAll('__BUILD_ID__', BUILD_ID)
+      .replaceAll('__BUILD_TS__', String(Math.floor(BUILD_TS)))
+      .replaceAll('__CACHE_VERSION__', CACHE_VERSION)
+  );
 }
 
 // The federation server registry, as one static same-origin file (docs/FEDERATION-PROTOCOL.md 11.3). Built in Node
@@ -47,7 +73,7 @@ try { require('./authority').build(OUT, VERSION); } catch (e) { if (e instanceof
    security issue sets package.json "relaySecurity" to its own version (the release skill): it is marked security, and
    relays older than relaySecurity hear "security" until they update, whatever came after it. */
 function relayFeed() {
-  const sec = require(path.join(ROOT, 'package.json')).relaySecurity;
+  const sec = PKG.relaySecurity;
   if (sec !== undefined && (typeof sec !== 'string' || !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(sec))) die(`package.json relaySecurity '${sec}' is not a version x.y.z`);
   const m = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8').match(new RegExp(`^## \\[${VERSION.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\] — (\\d{4}-\\d{2}-\\d{2})`, 'm'));
   const f = { v: 1, version: VERSION, released: m ? m[1] : BUILD_DATE, security: sec === VERSION,
@@ -71,15 +97,27 @@ fs.writeFileSync(page, html.replace(PH, () => notes.replace(/</g, '\\u003c')).re
 fs.writeFileSync(page, require('./lib/minify').minifyPage(fs.readFileSync(page, 'utf8')));
 // Last change to the page: its Content Security Policy, with the hashes of its finished inline scripts.
 fs.writeFileSync(page, require('./lib/csp').withCsp(fs.readFileSync(page, 'utf8')));
-fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ version: VERSION, date: BUILD_DATE, notes: JSON.parse(notes), story: JSON.parse(story) }, null, 2) + '\n');
+fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({
+  version: VERSION,
+  upstream: VERSION,
+  branch: BRANCH_VERSION,
+  commit: GIT_SHA,
+  gitBranch: GIT_BRANCH,
+  build: BUILD_ID,
+  buildTs: Math.floor(BUILD_TS),
+  date: BUILD_DATE,
+  branchNote: BRANCH_NOTE,
+  notes: JSON.parse(notes),
+  story: JSON.parse(story),
+}, null, 2) + '\n');
 
 // Nothing may ship half-stamped.
 const left = [];
 const scan = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
   const p = path.join(dir, e.name);
   if (e.isDirectory()) scan(p);
-  else if (/__VERSION__|__BUILD_DATE__/.test(fs.readFileSync(p, 'latin1'))) left.push(path.relative(OUT, p));
+  else if (/__VERSION__|__BUILD_DATE__|__BRANCH_VERSION__|__BUILD_ID__|__BUILD_TS__|__CACHE_VERSION__/.test(fs.readFileSync(p, 'latin1'))) left.push(path.relative(OUT, p));
 } };
 scan(OUT);
 if (left.length) die(`unreplaced placeholders left in ${left.join(', ')}`);
-console.log(`Built Series of Tubes ${VERSION} (${BUILD_DATE}) into ${path.relative(ROOT, OUT) || OUT}/`);
+console.log(`Built Series of Tubes ${VERSION} [${BUILD_ID}] (${BUILD_DATE}) into ${path.relative(ROOT, OUT) || OUT}/`);

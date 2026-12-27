@@ -21,7 +21,7 @@ Object.assign(ACT,{
  // A carrier courted mid-term: match the rival's price, offer an upgrade (a month's bill; it may stay), or let it go (it pays two months to leave).
  rvCf:({a}={})=>{const C=rvOn()&&rvCf();if(!C||!['match','go','up'].includes(a))return;if(a==='up'&&S.cash<bizMo(C.b)){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}rvCfEnd(a);after();},
  // A rival's fire sale: its fiber becomes yours.
- rvFsBuy:()=>{const F=rvOn()&&rvFs();if(!F)return;if(S.cash<F.price){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}const v={rival:esc(rvName(F.w)),a:CITY[F.a].name,b:CITY[F.b].name,price:fmt$(F.price)};
+ rvFsBuy:()=>{const F=rvOn()&&rvFs();if(!F)return;if(S.cash<F.price){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}const v={rival:esc(rvName(F.w)),a:cityName(F.a),b:cityName(F.b),price:fmt$(F.price)};
    if(!rvFsTake())return;toast(tr('rivals.fs_bought',v),'goal');sfx('coin');after();},
  // The supply squeeze: reserve your allocation at a premium.
  rvHwRes:()=>{const H=rvOn()&&rvHw();if(!H||H.ph!=='c'||H.res)return;const c=rvHwCost();if(!spend(c))return;H.res=1;toast(tr('rivals.hw_reserved',{cost:fmt$(c),what:tr(RV_WHAT[H.k]),date:dateStr(H.until)}),'good');after();},

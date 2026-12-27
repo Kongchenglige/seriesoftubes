@@ -92,7 +92,7 @@ function rvlHit(cx,cy,tol=8){const M=RVL.S===S&&rvlOn()?RVL:null;if(!M||!M.L.len
   return best;}
 const RVL_KIND={df:N_('rivals_map.k_df'),lit:N_('rivals_map.k_lit'),sub:N_('rivals_map.k_sub')};
 // Tapping a rival's line says whose it is and what, with a way to the scoreboard on that rival.
-function rvlTap(o){sfx('click');const v={rival:esc(rvName(o.w)),a:esc(CITY[o.a].name),b:esc(CITY[o.b].name)},x=S.rv.r[o.w],L=x&&x.l.find(y=>y.a===o.a&&y.b===o.b);
+function rvlTap(o){sfx('click');const v={rival:esc(rvName(o.w)),a:esc(cityName(o.a)),b:esc(cityName(o.b))},x=S.rv.r[o.w],L=x&&x.l.find(y=>y.a===o.a&&y.b===o.b);
   const kind=tr(RVL_KIND[o.k]||RVL_KIND.df),st=o.live?tr('rivals_map.lit'):tr('rivals_map.building',{date:dateStr(L?L.d:S.day)});
   const f=o.mine&&o.live?rvRtF(o.a,o.b):1;
   toast(`${rvIcon(o.w)} ${tr('rivals_map.tap',v)}<br>${kind} · ${st}${o.c?'<br>'+tr('rivals_map.copy'):''}${f<0.995?'<br>📉 '+tr('rivals_map.yours_cheaper',{p:pct(1-f)}):''}`,'',[{l:tr('rivals_ui.board'),act:'rvOpen',args:{w:o.w}}]);}

@@ -197,7 +197,7 @@ test('the best match leads, groups are capped with a "more" row, and the index i
   assert.equal(ev('UI.findIx===window.__ix'), false, 'a fresh one on the next open');
   // Rows are wide enough to tap and say what they are.
   g.type('cogent');
-  assert.match(g.rows()[0].textContent, /Cogentle/);
+  assert.match(g.rows()[0].textContent, /Cogent/);
   assert.match(g.rows()[0].textContent, new RegExp('AS' + ev('NET.cog.asn')));
   assert.deepEqual(errors, []);
 });
@@ -207,10 +207,10 @@ test('taking a result opens it where the game already shows it', () => {
   const pick = (q, k) => { ev('ACT.findOpen()'); g.type(q); const r = g.rows().find(x => x.dataset.act === 'findPick' && JSON.parse(x.dataset.args).k === k); assert.ok(r, q + ' has a ' + k); r.click(); assert.equal(ev("$('modal').hidden"), true, q + ' closes the box'); };
   pick('tokyo', 'city');
   assert.equal(ev('UI.sel.id'), 'tok');
-  pick('cogentle', 'net');
+  pick('cogent', 'net');
   assert.equal(ev('UI.netFocus'), 'cog');
   assert.equal(ev('UI.left+UI.leftOpen'), 'netstrue', 'the Networks tab, on that network');
-  assert.match(doc.getElementById('leftBody').textContent, /Cogentle/);
+  assert.match(doc.getElementById('leftBody').textContent, /Cogent/);
   const b = JSON.parse(ev('JSON.stringify(S.biz[0])'));
   pick(b.name, 'cust');
   assert.equal(ev('UI.sel.id+UI.tab'), b.city + 'cust', "the customer's city, on its Customers tab");

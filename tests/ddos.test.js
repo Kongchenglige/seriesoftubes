@@ -178,8 +178,8 @@ test('a flood loads the backbone and the victim as on main, whatever order the P
     remoteTransit(ev, flip);
     assert.ok(ev("sfOf(R,'fra')") > 0.95, 'fine before the attack');
     ev("S.day=60;ddosAttack();Object.assign(S.ev.ddos,{city:'fra',tgt:'bb:fra',vec:'http',gbps:300});compute()");
-    assert.equal(ev('R.load.L'), 100, 'the junk fills the wave between the transit and the victim');
-    assert.ok(ev('R.nodeLoad.fra') >= 100, "and the victim's router");
+    assert.ok(Math.abs(ev('R.load.L') - 100) < 1e-9, 'the junk fills the wave between the transit and the victim');
+    assert.ok(ev('R.nodeLoad.fra') >= 100 - 1e-9, "and the victim's router");
     assert.ok(ev("sfOf(R,'fra')") < 0.05, 'the victim goes dark');
     assert.equal(ev("sfOf(R,'ams')"), 1);
     out.push(ev("JSON.stringify([R.load.L,Object.values(R.useT)[0],sfOf(R,'fra'),R.ddos.length])"));
@@ -276,7 +276,7 @@ const path = require('node:path');
 const { load } = require('./harness');
 const { lit } = require('../scripts/lib/js-literal');
 
-// Frankfurt with 200 G of subscribers, one 100G Cogentle transit, a game server (the target) and a DIA customer.
+// Frankfurt with 200 G of subscribers, one 100G Cogent transit, a game server (the target) and a DIA customer.
 function fra(ev, rg = 'Arrrhipster 7280R') {
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=4;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'fra'});S.pops.fra.bb.d=40;ACT.buyTransit({city:'fra',net:'cog',tier:1})");
   ev(`S.pops.fra.rgen=RG.findIndex(r=>r.n===${lit(rg)})`);
@@ -403,7 +403,7 @@ test('a sacrificial PNI takes all of its peer\'s junk, and a clean pipe scrubs a
   const id = flood(ev, { gbps: 150 });
   const ports = JSON.parse(rep(ev, id, 'JSON.stringify(m.portList.map(p=>[p.lab,Math.round(p.off)]))'));
   assert.equal(ports.length, 2);
-  assert.ok(ports.find((p) => /Cogentle/.test(p[0]))[1] < ports.find((p) => !/Cogentle/.test(p[0]))[1] / 5, `the clean pipe took most of its share: ${lit(ports)}`);
+  assert.ok(ports.find((p) => /Cogent/.test(p[0]))[1] < ports.find((p) => !/Cogent/.test(p[0]))[1] / 5, `the clean pipe took most of its share: ${lit(ports)}`);
   // A PNI with a network that also comes in over transit: once sacrificial, that network's junk goes only there.
   ev("S.pni.push({id:'px',city:'fra',net:'ggl',tier:1,ready:0,sacrif:true});S.ev.ddos=null;S.ev.ddosMore=[];compute()");
   const id2 = flood(ev, { gbps: 150 });

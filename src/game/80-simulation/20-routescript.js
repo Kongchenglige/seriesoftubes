@@ -3,20 +3,20 @@
    save can't run code. One rule per line, # for comments. */
 const TE_KINDS={pni:'p',ix:'ix',transit:'t'};
 const TE_EXAMPLE=`# RouteScript for your Auto-TE controller. One rule per line.
-# Keep Cogentle at its 20 Gbps commit; overflow goes elsewhere
-cap transit cogentle at 20 gbps
-# Goggle should come over peering, not transit
-avoid transit for goggle
+# Keep Cogent at its 20 Gbps commit; overflow goes elsewhere
+cap transit cogent at 20 gbps
+# Google should come over peering, not transit
+avoid transit for google
 # Move traffic before links are completely full
 spill at 85%
 # Hot links spill early onto detours that cost little latency
 # spill at 80% within 10 ms
 # spill at 90% within 20 ms
 # Local-pref: use the cheap upstream first, the pricey one last
-# prefer transit cogentle
-# avoid transit level tree
+# prefer transit cogent
+# avoid transit lumen
 # AS-path prepending: ask the world to send less via one upstream (a hint, not an order)
-# prepend transit drizzle electric 2
+# prepend transit hurricane electric 2
 # Business customers first when links are congested; home users get what is left
 # protect customers
 # Maintenance window? Drain a POP's exits, or steer around a link
@@ -25,11 +25,23 @@ spill at 85%
 # Under DDoS: blackhole the target upstream (saves everyone else)
 # blackhole ddos`;
 function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
+// Older deployed scripts reference former carrier names, including unambiguous prefixes.
+const TE_OLD_NET={
+  abc:'alibubble-cloud',akm:'akamaybe',amz:'amazin-web-services',atl:'airtel-tale',att:'at-tease',bdc:'bitedance',byd:'bye-du',
+  cfl:'crowdflare',cht:'chunghwa-tele-calm',cmb:'china-moble',cmc:'comecast',cog:'cogentle',ctc:'china-telecomet',cun:'china-unicorn',
+  drz:'drizzle-electric',dtk:'doitsche-telekomm',fbk:'faceplant',ggl:'goggle',gnt:'gin-transit',hkb:'ding-ding-broadband',jio:'jio-graphy',
+  kdi:'kd-diy',lvl:'level-tree',msf:'microsnoft',nfx:'netchill',ntt:'not-that-telecom',pld:'pldtea-time',rtc:'rostelecomedy',
+  sgt:'singtell',skl:'sparkly-seabone',slw:'slowly',spc:'spectre-um-cable',stc:'sticky-telecom',tat:'ta-ta-comms',tcs:'tencents',
+  teg:'tele-comet-egypt',tly:'tell-ya-carrier',tmo:'tee-hee-mobile',tng:'tangerine-telecom',tsy:'telstraya',vdp:'voda-phony',vkl:'vkontakt-lens',
+  vtl:'viet-tell',vzn:'very-zone',ydx:'yawndex'
+};
 function teFind(word,list,label){const w=slug(word);if(!w)return {err:tr('routescript.missing_what',{what:label})};
   for(const x of list)if(x.id===w||slug(x.name)===w)return {v:x.id};
   let pre=list.filter(x=>w.length>=3&&slug(x.name).startsWith(w));
   // Several cities start like that: the one where you have a POP is meant.
   if(pre.length>1&&list===CITIES&&S)pre=pre.filter(x=>S.pops[x.id]);if(pre.length===1)return {v:pre[0].id};
+  if(list!==CITIES&&w.length>=3){const old=list.filter(x=>TE_OLD_NET[x.id]&&TE_OLD_NET[x.id].startsWith(w));
+    if(old.length===1)return {v:old[0].id};}
   const best=list.map(x=>({x,d:Math.min(lev(w,slug(x.name)),lev(w,x.id))})).sort((a,b)=>a.d-b.d)[0];
   return {err:tr('routescript.unknown_what_word',{what:label,word})+(best&&best.d<=3?tr('routescript.did_you_mean_name',{name:best.x.name}):'')};}
 // City names in scripts deployed before the map grew to 521 cities (saves without te.at): what each of these meant then.
@@ -64,8 +76,8 @@ function teOptimize(){const L=[tr('routescript.suggested_by_the_optimizer_from_l
   const tips=[];
   for(const n of NETS){const g=(R.netEg[n.id]||{}).t||0;if(g<1)continue;// The exchange where it is a member and you have no port yet, in a city where you have a POP.
     let at=null;if(!modeOn('outcast'))for(const c of Object.keys(S.pops)){at=ixIdsIn(c).find(x=>S.ixp[x]===undefined&&ixMembers(x).includes(n.id));if(at)break;}
-    if(at){const v={net:n.name,g:fmtG(g),ix:ixName(at),city:CITY[ixCity(at)].name};tips.push([g,ixNamesCity(at)?tr('routescript.net_g_over_transit_but_it',v):tr('routescript.net_g_over_transit_but_it_e707',v)]);}}
-  for(const n of NETS){const g=(R.netEg[n.id]||{}).ix||0;if(g>=50&&!S.pni.some(p=>p.net===n.id))tips.push([g,tr('routescript.net_g_over_the_ix_a',{net:n.name,g:fmtG(g)})]);}
+    if(at){const v={net:netName(n),g:fmtG(g),ix:ixName(at),city:CITY[ixCity(at)].name};tips.push([g,ixNamesCity(at)?tr('routescript.net_g_over_transit_but_it',v):tr('routescript.net_g_over_transit_but_it_e707',v)]);}}
+  for(const n of NETS){const g=(R.netEg[n.id]||{}).ix||0;if(g>=50&&!S.pni.some(p=>p.net===n.id))tips.push([g,tr('routescript.net_g_over_the_ix_a',{net:netName(n),g:fmtG(g)})]);}
   tips.sort((a,b)=>b[0]-a[0]).slice(0,5).forEach(x=>L.push(x[1]));
   return L.join('\n');}
 // Ready-made RouteScripts, filled in from the live network. Players load them from the help; the AI button picks them too.
@@ -117,11 +129,11 @@ function teHelpModal(){const rule=(code,what)=>`<dt><code>${code}</code></dt><dd
   <h3>${tr('common.rules')}</h3><dl>
   ${rule('spill at 85%',tr('routescript.move_traffic_to_the_next_exit'))}
   ${rule('spill at 80% within 10 ms',tr('routescript.from_this_load_on_spill_onto'))}
-  ${rule('prefer pni for goggle',tr('routescript.send_one_network_s_traffic_over'))}
-  ${rule('avoid transit for netchill',tr('routescript.use_that_kind_of_exit_for'))}
-  ${rule('cap transit cogentle at 20 gbps',tr('routescript.a_ceiling_on_one_provider_so'))}
-  ${rule('prefer transit cogentle',tr('routescript.rank_your_upstreams_preferred_ones'))}
-  ${rule('prepend transit drizzle electric 2',tr('routescript.as_path_prepending_1_to_3'))}
+  ${rule('prefer pni for google',tr('routescript.send_one_network_s_traffic_over'))}
+  ${rule('avoid transit for netflix',tr('routescript.use_that_kind_of_exit_for'))}
+  ${rule('cap transit cogent at 20 gbps',tr('routescript.a_ceiling_on_one_provider_so'))}
+  ${rule('prefer transit cogent',tr('routescript.rank_your_upstreams_preferred_ones'))}
+  ${rule('prepend transit hurricane electric 2',tr('routescript.as_path_prepending_1_to_3'))}
   ${rule('protect customers',tr('routescript.when_links_are_congested_business'))}
   ${rule('drain paris',tr('routescript.move_traffic_off_a_pop_s'))}
   ${rule('avoid link frankfurt-amsterdam',tr('routescript.steer_traffic_around_one_link_unless'))}

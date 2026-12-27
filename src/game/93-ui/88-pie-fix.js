@@ -26,7 +26,7 @@ function pieFixAnt(c,from){const x=S.pie.dishes.find(d=>d.city===c);if(!x||!pieA
   return pieBtn(`${tr('pie_fix.ant_at',{city:pieCn(c),n:x.ant,max:PIE_ANT_MAX})}${km?` · ${km.toLocaleString()} km`:''} <small>${fmt$(v)}</small>`,'pieAntMax',{id:x.id},'ghost sm',v);}
 // A dish at POP c; from: the full dish it relieves, to say how far away it is.
 // short: just the city, for the tight rows of the load view (the full words in the tooltip).
-const pieFixDish=(c,from,short)=>{const v=pieDishPrice(),km=from&&from!==c?Math.round(pieKm(from,c)):0;return pieBtn(`📡+ ${short?pieCn(c):tr('pie_fix.dish_at',{city:pieCn(c)})}${km?` · ${km.toLocaleString()} km`:''} <small>${fmt$(v)}</small>`,'pieDish',{city:c},'ghost sm',v,S.pie.dishes.length>=PIE_DISH_MAX?tr('pie.off_dish_max',{n:PIE_DISH_MAX}):'',short?tr('pie_fix.dish_at',{city:CITY[c].name}):'');};
+const pieFixDish=(c,from,short)=>{const v=pieDishPrice(),km=from&&from!==c?Math.round(pieKm(from,c)):0;return pieBtn(`📡+ ${short?pieCn(c):tr('pie_fix.dish_at',{city:pieCn(c)})}${km?` · ${km.toLocaleString()} km`:''} <small>${fmt$(v)}</small>`,'pieDish',{city:c},'ghost sm',v,S.pie.dishes.length>=PIE_DISH_MAX?tr('pie.off_dish_max',{n:PIE_DISH_MAX}):'',short?tr('pie_fix.dish_at',{city:cityName(c)}):'');};
 // The research that would relieve full dishes with nowhere left to build: a higher band first, then lasers.
 const pieFixRd=()=>{const P=S.pie,k=!P.rd.vband?'vband':!P.rd.eband?'eband':!P.rd.las?'las':null;if(!k)return '';const v=piePrice(PIE_RD[k].cost);return pieBtn(`🧪 ${k==='las'?tr('pie.rd_las_s'):tr('pie.rd_band_s',{b:PIE_BAND_N[k==='vband'?1:2]})} <small>${fmt$(v)}</small>`,'pieRd',{k},'ghost sm',v,'',tr(PIE_RD[k].n));};
 const pieFixBand=c=>{const x=S.pie.dishes.find(d=>d.city===c),v=x?pieBandCost(x):0;return v?pieBtn(`⬆ ${PIE_BAND_N[pieBandMax()]} <small>${fmt$(v)}</small>`,'pieBand',{id:x.id},'ghost sm',v):'';};
@@ -48,7 +48,7 @@ function pieShort(b,Q){const gs=Q.gs[b.id];
   if(!Q.hubs.some(id=>pieCovers(id,b.city)))return {g:'nocrust',k:'nocrust'};
   const p=pieNearPop(b.city,Q);return p?{g:'d:'+p,k:'dish',c:p,near:b.city}:{g:'far:'+b.city,k:'far',c:b.city};}
 // The same, as a sentence for the customer's card and the unhappy toast.
-function pieShortWhy(b){const Q=R&&R.pie;if(!Q||!Q.sf)return '';const w=pieShort(b,Q),c=w.c&&CITY[w.c]?CITY[w.c].name:'',km=PIE_BENT.toLocaleString();
+function pieShortWhy(b){const Q=R&&R.pie;if(!Q||!Q.sf)return '';const w=pieShort(b,Q),c=w.c&&CITY[w.c]?cityName(w.c):'',km=PIE_BENT.toLocaleString();
   return w.k==='home'?tr('pie_fix.why_home',{a:pieCcN(w.cc)}):w.k==='fiber'?tr('pie_fix.why_fiber',{city:c}):w.k==='skyfull'?tr('pie_fix.why_skyfull',{city:c}):w.k==='ant'?tr('pie_fix.why_ant',{city:c})
     :w.k==='dish'?tr('pie_fix.why_dish',{city:c,km}):w.k==='far'?tr('pie_fix.why_far',{km}):tr('pie_fix.why_nocrust');}
 // Worked out once per compute, cash, day and Tier 1 state: the tab badge, the overview and the list all ask for it.
@@ -89,5 +89,5 @@ function pieFixTab(Q){const fx=pieFixes(Q),f=PIE_FKS.includes(UI.pieFk)?UI.pieFk
   h+=`<div class="trsel pie-gf"><label>${tr('pie.ground_show')}<select data-chg="pieFk">${o('',`${tr('dashboard.fs_all')} (${fx.length})`,f)}${PIE_FKS.map(k=>o(k,`${KL[k]} (${n(k)})`,f)).join('')}</select></label>
     <label>${tr('pie.gs_sort')}<select data-chg="pieFs">${o('sev',tr('pie_fix.fs_sev'),so)}${o('lack',tr('pie_fix.fs_lack'),so)}${o('city',tr('pie_fix.fs_city'),so)}</select></label></div>`;
   const rs=fx.filter(x=>!f||PIE_FK[x.k]===f);
-  if(so==='lack')rs.sort((a,b)=>b.lack-a.lack);else if(so==='city')rs.sort((a,b)=>(a.c&&CITY[a.c]?CITY[a.c].name:'~').localeCompare(b.c&&CITY[b.c]?CITY[b.c].name:'~'));
+  if(so==='lack')rs.sort((a,b)=>b.lack-a.lack);else if(so==='city')rs.sort((a,b)=>(a.c&&CITY[a.c]?cityName(a.c):'~').localeCompare(b.c&&CITY[b.c]?cityName(b.c):'~'));
   return h+(rs.length?`<div class="pie-fxl">${rs.map(pieFxRow).join('')}</div>`:`<p class="meta">✅ ${fx.length?tr('pie_fix.none_here'):tr('pie_fix.none')}</p>`);}

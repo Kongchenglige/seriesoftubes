@@ -101,7 +101,7 @@ const { load } = require('./harness');
 test('new games need Gin & Transit for Tier 1; saves from before keep their nine', () => {
   const { ev, errors } = load();
   ev("ACT.start({})");
-  assert.equal(ev("S.t1v"), 5);
+  assert.equal(ev("S.t1v"), 6);
   assert.equal(ev("t1Need().some(n=>n.id==='gnt')"), true);
   ev("S.t1v=4;S=migrate(JSON.parse(JSON.stringify(S)))");
   assert.equal(ev("S.t1v"), 4, 'an older save keeps its version through a load');
@@ -499,13 +499,13 @@ test('cones are built once at load and hold customers of customers', () => {
   assert.equal(ev("NETS.filter(n=>n.tail).every(n=>n.up&&n.up.length&&n.up.every(u=>NET[u]))"), true, 'the long tail buys transit');
   assert.equal(ev("NETS.filter(n=>n.tail).every(n=>ANC[n.id].some(u=>NET[u].type==='t1'))"), true, 'from a Tier 1, directly or through a carrier');
   assert.equal(ev("NET.tail45.up.join()"), 'mag', 'Auckland has no Tier 1: Hobbit Hole buys from a carrier that is there');
-  assert.equal(ev("NETS.filter(n=>n.tail).map(n=>n.up.join('+')).join()"), ev("NETS.filter(n=>n.tail).map(n=>tailUp(n.name,n.pops).join('+')).join()"), 'stable: picked by name');
+  assert.equal(ev("NETS.filter(n=>n.tail).map(n=>n.up.join('+')).join()"), ev("NETS.filter(n=>n.tail).map(n=>tailUp(n.seed||n.name,n.pops).join('+')).join()"), 'stable: picked by seed');
   // Australia's big ISPs buy only from Australian carriers, so a Tier 1 PNI is no back door to them.
   assert.equal(ev("['opt','tpr','abb','npt','lpt','lnt','pnt','stb','blg','inp'].some(id=>t1Need().some(t=>CONE_S[t.id].has(id)))"), false);
   // The smaller ones that buy from a Tier 1 or a carrier of one do come along, and these are exactly the ones.
   const au = "NETS.filter(n=>n.type==='eye'&&n.pops.length&&n.pops.every(c=>CITY[c].au)&&t1Need().some(t=>CONE_S[t.id].has(n.id))).map(n=>n.id).sort().join()";
-  assert.equal(ev(au), 'ddo,ext,spn,tail44', 'Doodoo, Lintel, Spin2wintel, Kangaroo Courier');
-  assert.equal(ev("[NET.tail44.name,NET.tail44.up.join(),NET.ddo.up.join(),NET.spn.up.join(),NET.ext.up.join(),NET.voc.up.join(),NET.spl.up.join()].join('|')"), 'Kangaroo Courier|cog|voc|voc|spl|ntt,tly|tly');
+  assert.equal(ev(au), 'ddo,ext,spn,tail44', 'Dodo, Exetel, SpinTel, Spirit Telecom');
+  assert.equal(ev("[NET.tail44.name,NET.tail44.up.join(),NET.ddo.up.join(),NET.spn.up.join(),NET.ext.up.join(),NET.voc.up.join(),NET.spl.up.join()].join('|')"), 'Spirit Telecom|cog|voc|voc|spl|ntt,tly|tly');
   assert.deepEqual(errors, []);
 });
 
@@ -617,7 +617,9 @@ test('#194 new games need both for Tier 1, old saves keep their set', () => {
   const { ev, errors } = load();
   ev("ACT.start({})");
   const need = () => ev("t1Need().map(n=>n.id).sort().join()");
-  assert.equal(need(), 'att,cog,dtk,gnt,lvl,ntt,skl,tat,tly,tng', 'new games need all ten, Gin & Transit included');
+  assert.equal(need(), 'att,cog,dtk,gnt,lvl,ntt,pcc,skl,tat,tly,tng', 'new games also need PCCW Global');
+  ev("S.t1v=5;S=migrate(JSON.parse(JSON.stringify(S)))");
+  assert.equal(need(), 'att,cog,dtk,gnt,lvl,ntt,skl,tat,tly,tng', 'earlier games need ten, GTT included');
   ev("S.t1v=4");
   assert.equal(need(), 'att,cog,dtk,lvl,ntt,skl,tat,tly,tng', 'saves from before Gin & Transit keep nine');
   ev("S.t1v=3");
@@ -846,3 +848,101 @@ test('in Real economics transit to the big content networks is congested at peak
   assert.deepEqual(errors, []);
 });
 })();
+
+require('node:test')('mainland transit follows the licence and premium gateway matrix, cloud peers stay local', () => {
+  const assert = require('node:assert/strict');
+  const { ev, errors } = require('./harness').load();
+  ev("ACT.start({});S.rules.mods=['economics']");
+  assert.equal(ev("NETS.filter(n=>sellsAt(n,'pek')).map(n=>n.id).sort().join()"), 'cer,cm2,cmb,cmi,cn2,cnt,ctc,ctcp,ctg,cug,cui,cun');
+  assert.equal(ev("sellsAt(NET.cer,'cgo')&&!sellsAt(NET.cer,'hkg')&&!sellsAt(NET.cer,'lax')"), true);
+  assert.equal(ev("ixMember('hkg','cer')&&ixMember('lax','cer')&&ixMember('cgo','cer')&&NET.cer.pops.includes('lax')&&NET.cer.pops.includes('hkg')"), true);
+  assert.equal(ev("sellsAt(NET.mbc,'pek')"), false);
+  assert.equal(ev("['ctc','cun','cmb','cnt'].every(id=>NET[id].pops.every(cnCity)&&!sellsAt(NET[id],'hkg'))"), true, 'domestic CN ASNs stay strictly inside Mainland China');
+  assert.equal(ev("['ctg','cn2','cug','cui','cmi','cm2','ctcp'].every(id=>NET[id].pops.includes('hkg')&&sellsAt(NET[id],'hkg'))"), true, 'international CN ASNs operate overseas');
+  assert.equal(ev("Object.keys(CN_IGW).every(c=>{const gs=[...new Set(NETS.filter(n=>premCity(n,c)).map(n=>CN_IGW_GROUP[n.id]))].sort();return gs.join()===CN_IGW[c].slice().sort().join();})"), true);
+  assert.equal(ev("['ctg','cn2','cug','cui','cmi','cm2'].every(id=>{const n=NET[id];return transitPerG(n,'pek',true)===txMul('pek')*n.price*n.premium})"), true);
+  assert.equal(ev("['abc','tcs','hwc','byd','dyc','kua'].every(id=>NET[id].pops.every(cnCity))"), true);
+  assert.equal(ev("['ali','tgi','hwi','bdc'].every(id=>!NET[id].pops.some(cnCity)&&!ixMember('sha',id))"), true);
+  assert.equal(ev("['ggl','nfx','fbk','bdc'].every(id=>CN_BLOCKED.includes(NET[id].name))"), true);
+  assert.equal(ev("nlHit(NET.cui,'9929') && nlHit(NET.cn2,'4809') && nlHit(NET.ctg,'ctg') && nlHit(NET.ctc,'中国电信') && nlHit(NET.cgb,'7641')"), true);
+  assert.deepEqual(errors, []);
+});
+
+require('node:test')('Mainland POPs block foreign streaming caches, elevate Zhengzhou, calibrate latencies, keep foreign operators in English in zh, and run batch controls', () => {
+  const assert = require('node:assert/strict');
+  const { load } = require('./harness');
+  const { ev, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  ev("ACT.pickStart({city:'pek'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=6;S.cnLic={state:'ok'}");
+  // Foreign operators remain English in zh; Chinese domestic & international arms translate; concise Tier/LAG labels
+  assert.equal(ev("netName('cog')"), 'Cogent');
+  assert.equal(ev("netName('dtk')"), 'Deutsche Telekom');
+  assert.equal(ev("netName('ctc')"), '中国电信');
+  assert.equal(ev("netName('cer')"), '教育网 CERNET');
+  assert.equal(ev("netName('ali')"), '阿里云国际');
+  assert.equal(ev("tr('common.tier_1')"), 'T1');
+  assert.equal(ev("tr('common.tier_2')"), 'T2');
+  assert.match(ev("tr('common.lags')"), /端口聚合/);
+  // Zhengzhou national backbone direct-connection point & compute valley
+  assert.equal(ev("CITY.cgo.ix"), 'ZZ-BIX Zhengzhou');
+  assert.ok(ev("CITY.cgo.P >= 320 && MEGA.some(m=>m.c==='cgo')"));
+  assert.match(ev("cnFacts('cgo')"), /国家级互联网骨干直联点/);
+  // Mainland cache jurisdiction rules
+  assert.equal(ev("cacheOkAt(NET.nfx,'pek')||cacheOkAt(NET.ggl,'sha')||cacheOkAt(NET.cfl,'cgo')"), false);
+  assert.equal(ev("cacheOkAt(NET.dyc,'pek')&&cacheOkAt(NET.tcs,'cgo')&&cacheOkAt(NET.nfx,'hkg')"), true);
+  ev("ACT.launchBB({city:'pek'});S.pops.pek.bb.d=500;compute();ACT.cache({city:'pek',net:'nfx'})");
+  assert.equal(ev("S.caches.length"), 0, 'foreign streaming cache refused in Beijing');
+  ev("ACT.cache({city:'pek',net:'dyc'})");
+  assert.equal(ev("S.caches.length===1&&S.caches[0].net==='dyc'"), true, 'licensed domestic cache deploys in Beijing');
+  // Calibrated domestic & regional latencies (RTT = 2 * one-way)
+  const rtt = (a, b) => ev(`2*linkLat({kind:'wave',a:'${a}',b:'${b}',km:landKm('${a}','${b}'),sub:false})`);
+  assert.ok(rtt('pek', 'sha') >= 19 && rtt('pek', 'sha') <= 25, `pek-sha RTT ${rtt('pek', 'sha')}`);
+  assert.ok(rtt('pek', 'gzh') >= 33 && rtt('pek', 'gzh') <= 40, `pek-gzh RTT ${rtt('pek', 'gzh')}`);
+  assert.ok(rtt('pek', 'cgo') >= 11 && rtt('pek', 'cgo') <= 15, `pek-cgo RTT ${rtt('pek', 'cgo')}`);
+  assert.ok(ev("2*linkLat({kind:'wave',a:'qdo',b:'tpe',km:cablePair('tpe2','qdo','tpe').km,sub:true,cable:'tpe2'})") < 24);
+  // Batch IP Transit, Peering & Connections controls
+  ev("ACT.buyTransit({city:'pek',net:'ctc',tier:1});ACT.buyTransit({city:'pek',net:'cer',tier:1});ACT.buildPop({city:'hkg'});ACT.launchBB({city:'hkg'});S.pops.hkg.bb.d=3000;ACT.buyIx({city:'hkg',tier:1,signed:true});compute()");
+  ev("ACT.batchCityTPref({city:'pek',v:'high'});ACT.batchCityTCarry({city:'pek',on:1})");
+  assert.equal(ev("S.transit.filter(t=>t.city==='pek').every(t=>t.pref==='high'&&t.carry===true)"), true);
+  ev("ACT.batchCityIx({city:'hkg'})");
+  assert.equal(ev("!!S.rs.hkg && !!S.peers['cer@hkg']"), true, 'CERNET peers at HKIX via batch IX action');
+  ev("UI.cf={city:'pek'};ACT.connBatchPref({v:'low'})");
+  assert.equal(ev("S.transit.filter(t=>t.city==='pek').every(t=>t.pref==='low')"), true);
+  assert.deepEqual(errors, []);
+});
+
+require('node:test')('Mainland China broadband demand, 95/5 domestic-international traffic ratio, and regional broadnet & content operators', () => {
+  const assert = require('node:assert/strict');
+  const { load } = require('./harness');
+  const { ev, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  ev("ACT.pickStart({city:'pek'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=10;S.nextFail=S.nextEvent=1e9;");
+  // Scaled broadband demand & global megacity tier invariant
+  const cnP = ev("CITIES.filter(c=>c.cn).reduce((a,c)=>a+c.P,0)");
+  const usP = ev("CITIES.filter(c=>c.cc==='US').reduce((a,c)=>a+c.P,0)");
+  assert.ok(cnP >= 20000 && cnP > usP, `Mainland China total P (${cnP}) should exceed US (${usP})`);
+  assert.ok(ev("CITIES.filter(c=>cTier(c)===4).length <= 20"), 'global tier-4 megacity cap preserved');
+  assert.ok(ev("CITY.sha.P >= 2400 && CITY.pek.P >= 2200 && CITY.szx.P >= 1400 && CITY.gzh.P >= 1400 && CITY.cgo.P >= 700"));
+  // 95% domestic / 5% international Mainland China traffic split
+  const domSh = ev("CN_DOM_SH");
+  assert.ok(domSh >= 0.94 && domSh <= 0.96, `CN_DOM_SH should be ~0.95, got ${domSh}`);
+  ev("ACT.launchBB({city:'pek'});S.pops.pek.bb.d=1000;ACT.buyTransit({city:'pek',net:'ctc',tier:2});compute()");
+  const simDom = ev("(()=>{let d=0,t=0;for(const [k,v] of Object.entries(R.demTo)){t+=v;if(NET[k]&&NET[k].cn)d+=v;}return d/(t||1);})()");
+  assert.ok(simDom >= 0.94 && simDom <= 0.96, `simulated Beijing domestic traffic ratio should be ~95%, got ${(simDom * 100).toFixed(2)}%`);
+  assert.match(ev("chinaSection('pek')"), /境内 95% · 国际 5%/);
+  // New regional broadnet/cable ISPs, local broadband/IDC operators, and Chinese content/CDN networks
+  const added = ['bil','iqy','ntes','jdc','mtn','ksc','wsc','sna','geh','ocn','tpw','wsu','gdcn','jsc','cqb','fdr','ctt','vnt','gds'];
+  for (const id of added) {
+    assert.ok(ev(`!!NET['${id}'] && NET['${id}'].cn === true && NET['${id}'].asn > 0 && !!NET_ZH['${id}']`), `CN network ${id} exists with ASN and Chinese name`);
+    assert.ok(ev(`NSH_CN['${id}'] > 0`), `CN network ${id} has Mainland China traffic share`);
+  }
+  assert.equal(ev("new Set(NETS.map(n=>n.asn)).size === NETS.length"), true, 'all ASNs remain globally unique');
+  for (const q of ['歌华', '东方有线', '天威', '华数', '广东广电', '江苏有线', '重庆广电', '方正宽带', '铁通', '世纪互联', '万国数据', '哔哩哔哩', '爱奇艺', '网易', '京东云', '美团', '金山云', '网宿', '微博']) {
+    assert.ok(ev(`NETS.some(n=>nlHit(n,${JSON.stringify(q)}))`), `Chinese alias search hits ${q}`);
+  }
+  // Domestic CDN caches deploy in Beijing while foreign streaming caches stay blocked
+  ev("ACT.cache({city:'pek',net:'nfx'});ACT.cache({city:'pek',net:'bil'});ACT.cache({city:'pek',net:'iqy'});ACT.cache({city:'pek',net:'wsc'});");
+  assert.equal(ev("S.caches.some(x=>x.net==='nfx')"), false, 'foreign cache stays blocked in Beijing');
+  assert.equal(ev("S.caches.map(x=>x.net).sort().join(',')"), 'bil,iqy,wsc');
+  assert.deepEqual(errors, []);
+});
+
+

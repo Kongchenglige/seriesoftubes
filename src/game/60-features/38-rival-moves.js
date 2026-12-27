@@ -69,7 +69,7 @@ const rvKindAt=(x,a,b)=>isSub(a,b)?'sub':rvNet0(x).k;
 function rvLinkAdd(x,a,b,k,d,c){if(a===b||x.l.some(L=>L.a===(a<b?a:b)&&L.b===(a<b?b:a)))return null;const L={a:a<b?a:b,b:a<b?b:a,k,d};if(c)L.c=1;x.l.push(L);
   // Over its limit it retires its oldest own link; a copy of yours only when it has nothing else, and with a headline.
   if(x.l.length>RV_LMAX){let i=x.l.findIndex(y=>!y.c);if(i<0)i=0;const o=x.l.splice(i,1)[0],w=S&&S.rv?S.rv.r.indexOf(x):-1;
-    if(o.c&&w>=0&&o.d<=S.day)toast(`${rvIcon(w)} ${rvHead(RV_RETIRE,'rt|'+w+'|'+o.a+o.b,{rival:esc(rvName(w)),a:CITY[o.a].name,b:CITY[o.b].name})}`,'good');}
+    if(o.c&&w>=0&&o.d<=S.day)toast(`${rvIcon(w)} ${rvHead(RV_RETIRE,'rt|'+w+'|'+o.a+o.b,{rival:esc(rvName(w)),a:cityName(o.a),b:cityName(o.b)})}`,'good');}
   return L;}
 // A footprint as links: each city to the nearest one it already had (Orbitrary has the sky instead).
 function rvTree(x,d){x.l=[];if(rvNet0(x).sat)return x;for(let i=1;i<x.cities.length;i++){const c=x.cities[i];let best=null,bk=Infinity;
@@ -136,7 +136,7 @@ function rvCopy(d,w,a,b){const x=S.rv.r[w],N=rvNet0(x),k=rvKindAt(x,a,b),far=[a,
   if(N.sat||(x.nc||[]).includes(rvEk(a,b))||!rvCan(x,d,far))return null;
   const L=rvLinkAdd(x,a,b,k,Math.max(rvHoney(a,b),d+rvLinkDays(x,a,b,k)),1);if(!L)return null;
   for(const c of far)rvStart(d,w,c,'c');if(k==='sub')rvBookShip(d,w,a);
-  toast(`${rvIcon(w)} ${rvHead(x.k==='cs'?RV_ANN_CS:RV_ANN,'ann|'+w+'|'+L.a+L.b,{rival:esc(rvName(w)),a:CITY[a].name,b:CITY[b].name,date:dateStr(L.d)})}`,'warn',[{l:tr('rivals_ui.board'),act:'rvOpen',args:{}}]);
+  toast(`${rvIcon(w)} ${rvHead(x.k==='cs'?RV_ANN_CS:RV_ANN,'ann|'+w+'|'+L.a+L.b,{rival:esc(rvName(w)),a:cityName(a),b:cityName(b),date:dateStr(L.d)})}`,'warn',[{l:tr('rivals_ui.board'),act:'rvOpen',args:{}}]);
   return L;}
 /* Your moves, looked at once a day: new POPs, new fiber (yours or leased), a big new customer, and price cuts (matching
    rivals' prices). Each may get an answer a few days later; at most two wait at a time, one of each kind. */
@@ -164,7 +164,7 @@ function rvAnswer(d){const V=S.rv;if(!V.q.length||d<V.rx)return;const i=V.q.find
   else if(q.k==='fib'&&isCity(q.a)&&isCity(q.b)&&rvCopies(q.a,q.b)<1)rvCopy(d,q.w,q.a,q.b);
   else if(q.k==='hw')rvCorner(d,q.w,['opt','rt','build'][Math.floor(rvU('hk|'+d)*3)]);
   else if(q.k==='slot'){const l=S.links.find(y=>y.id===q.id);if(l&&layOwn(l)&&S.day<layStart(l)){const n=25+Math.floor(rvU('sd|'+d)*25);l.ready+=n;
-      toast(`${rvIcon(q.w)} ${rvHead(RV_SLOT,'sl|'+q.id,{...v,n,a:CITY[l.a].name,b:CITY[l.b].name})}`,'bad',[{l:tr('common.show_me'),act:'dashLink',args:{id:l.id}}]);}}
+      toast(`${rvIcon(q.w)} ${rvHead(RV_SLOT,'sl|'+q.id,{...v,n,a:cityName(l.a),b:cityName(l.b)})}`,'bad',[{l:tr('common.show_me'),act:'dashLink',args:{id:l.id}}]);}}
   else if(q.k==='court'){const b=S.biz.find(y=>y.id===q.id);if(b&&!V.cf&&!rvLoyal(b))rvCourt(d,q.w,b,rvD(q.w).cf||0.85,RV_COURT);}
   else if(q.k==='war'&&!V.st)rvWarStart(d,q.w);}
 /* Courting a carrier (or a big customer) mid-term: the rival offers it a lower price, as deep as its habits (cf: Cheapskate
@@ -230,11 +230,11 @@ function rvSale(d,w,L){const V=S.rv;if(V.fs||!rvFsOk(L))return false;const km=la
   const full=digCost(km)+sysCost(rvFsSys(km))+ampCount(km)*AMP_COST;V.fs={w,a:L.a,b:L.b,km,price:Math.round(full*(0.7+0.2*rvU('fsp|'+w+'|'+d))/1000)*1000+pop,until:d+30};return true;}
 function rvMomentum(d,w){const V=S.rv,x=V.r[w],v={rival:esc(rvName(w))};
   for(const L of x.l)if(L.o&&d>=L.o){delete L.o;x.mood=Math.max(0,x.mood-20);x.sk=-2;const fs=rvSale(d,w,L);
-    toast(`${rvIcon(w)} ${rvHead(RV_TRIP,'tr|'+w+'|'+d,{...v,a:CITY[L.a].name,b:CITY[L.b].name})}${fs?'<br>'+tr('rivals.fs_line',{a:CITY[L.a].name,b:CITY[L.b].name,price:fmt$(V.fs.price),date:dateStr(V.fs.until)}):''}`,fs?'goal':'',
+    toast(`${rvIcon(w)} ${rvHead(RV_TRIP,'tr|'+w+'|'+d,{...v,a:cityName(L.a),b:cityName(L.b)})}${fs?'<br>'+tr('rivals.fs_line',{a:cityName(L.a),b:cityName(L.b),price:fmt$(V.fs.price),date:dateStr(V.fs.until)}):''}`,fs?'goal':'',
       fs?[{l:tr('rivals.fs_buy',{price:fmt$(V.fs.price)}),act:'rvFsBuy',args:{}}]:[]);break;}
   if(rvForm(x)!==-1||d<(x.dp||0))return;x.dp=d+120;const L=x.l.slice().reverse().find(rvFsOk),fs=!!L&&rvSale(d,w,L);
   if(!fs){V.dw=w;V.nx=Math.min(V.nx,d+3);}x.sk=Math.max(x.sk,-1);x.mood=Math.max(x.mood,30);
-  toast(`${rvIcon(w)} ${rvHead(fs?RV_DESP_H:RV_DESP_NO,'ds|'+w+'|'+d,v)}${fs?'<br>'+tr('rivals.fs_line',{a:CITY[L.a].name,b:CITY[L.b].name,price:fmt$(V.fs.price),date:dateStr(V.fs.until)}):''}`,fs?'goal':'warn',
+  toast(`${rvIcon(w)} ${rvHead(fs?RV_DESP_H:RV_DESP_NO,'ds|'+w+'|'+d,v)}${fs?'<br>'+tr('rivals.fs_line',{a:cityName(L.a),b:cityName(L.b),price:fmt$(V.fs.price),date:dateStr(V.fs.until)}):''}`,fs?'goal':'warn',
     fs?[{l:tr('rivals.fs_buy',{price:fmt$(V.fs.price)}),act:'rvFsBuy',args:{}}]:[]);}
 const rvFs=()=>{const F=S&&S.rv&&S.rv.fs;return F&&F.until>S.day&&rvOn()?F:null;};
 // Buying a fire sale: the rival's fiber becomes yours, lit by nothing yet, with a POP at the far end if you need one.
@@ -280,7 +280,7 @@ function rvSellCard(){const O=rvOb();if(!O)return '';const v={rival:esc(rvName(O
 function rvMovesDay(d){const V=S.rv;rvSpot(d);
   // Form fades: a streak loses a step every six weeks; confidence drifts back toward 50.
   V.r.forEach((x,w)=>{if(x.out)return;if(d%45===0&&x.sk)x.sk-=Math.sign(x.sk);x.mood+=(50-x.mood)*0.01;if(d>=x.lk)rvBuild(d,w);
-    for(const L of x.l)if(L.c&&L.d===d)toast(`${rvIcon(w)} ${rvHead(RV_LIT,'lt|'+w+'|'+L.a+L.b,{rival:esc(rvName(w)),a:CITY[L.a].name,b:CITY[L.b].name,p:pct(1-rvRtF(L.a,L.b))})}`,'bad');
+    for(const L of x.l)if(L.c&&L.d===d)toast(`${rvIcon(w)} ${rvHead(RV_LIT,'lt|'+w+'|'+L.a+L.b,{rival:esc(rvName(w)),a:cityName(L.a),b:cityName(L.b),p:pct(1-rvRtF(L.a,L.b))})}`,'bad');
     rvMomentum(d,w);});
   rvAnswer(d);rvCourtDay(d);rvHwDay(d);rvBack(d);rvLate(d);
   if(V.fs&&V.fs.until<=d)V.fs=null;if(V.sh&&V.sh.until<=d)V.sh=null;if(V.ob&&V.ob.until<=d)V.ob=null;for(const c in V.ctc)if(V.ctc[c]<=d)delete V.ctc[c];}

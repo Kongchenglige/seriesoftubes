@@ -8,5 +8,5 @@ Object.assign(ACT,{
    // The price follows revenue and can move while the window is open: show the new one before spending more.
    if(c!==+cost){mkDrillModal(city);return;}
    if(!spend(c))return;S.monkey.dr={c:city,q,n:q.length,log:[]};S.monkey.c=city;closeModal();if(typeof mkStart==='function')mkStart(city);
-   toast(tr('chaos_monkey.drill_booked',{city:esc(CITY[city].name),n:q.length}),'good');track('monkey_drill');after();},
+   toast(tr('chaos_monkey.drill_booked',{city:esc(cityName(city)),n:q.length}),'good');track('monkey_drill');after();},
 });

@@ -62,7 +62,7 @@ function govClrDay(d){const G=S.gov;
     if(x.st==='warn'){if(!w){x.st='ok';toast(tr('gov.clr_restored',{country:n}),'good');}else if(d>=x.d){delete G.clr[cc];toast(tr('gov.clr_revoked',{country:n}),'bad');sfx('err');}}}
   for(const cc of govClrCands()){if(G.told[cc]||G.clr[cc])continue;G.told[cc]=1;
     toast(tr('gov.clr_invite',{country:esc(ccName(cc)),cost:fmt$(govClrCost(cc)),d:GOV_CLR_DAYS}),'goal',[{l:tr('gov.clr_apply'),act:'govClr',args:{cc}}]);}}
-function govClrWhyTxt(cc,w,no){const n=esc(ccName(cc));const why=w.k==='pop'?tr('gov.clr_why_pop',{city:esc(CITY[w.c].name),bloc:tr(GOV_BLOC_N[GOV_BLOC[CITY[w.c].cc]])}):tr('gov.clr_why_clr',{country:esc(ccName(w.cc))});
+function govClrWhyTxt(cc,w,no){const n=esc(ccName(cc));const why=w.k==='pop'?tr('gov.clr_why_pop',{city:esc(cityName(w.c)),bloc:tr(GOV_BLOC_N[GOV_BLOC[CITY[w.c].cc]])}):tr('gov.clr_why_clr',{country:esc(ccName(w.cc))});
   return no?tr('gov.clr_refused',{country:n,why}):tr('gov.clr_warn',{country:n,why});}
 // Two cities of one country close enough for a relay's 5 ms, that something you could build reaches in time.
 function govSpawnPair(t,T,all,d){const ps=[];for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)if(kmBetween(all[i],all[j])<=GOV_TELE_KM)ps.push([all[i],all[j]]);if(!ps.length)return;
@@ -70,5 +70,5 @@ function govSpawnPair(t,T,all,d){const ps=[];for(let i=0;i<all.length;i++)for(le
   const bw=govPick(T.opts,'b|'+d),nm=govName(T,d);S.offers.push({id:uid(),city:a,city2:b,name:nm,type:t,bw,rate:Math.round(T.pay/bw),reqs:GOV_REQ[t].slice(),latMax,exp:d+40});}
 // Election night: results for one night or two, from the country's biggest city where you are.
 function govSpawnEvent(t,T,all,d){const city=all[0],bw=govPick(T.opts,'b|'+d),dur=1+Math.floor(govR('du|'+d)*2),start=d+12+Math.floor(govR('st|'+d)*14);
-  S.offers.push({id:uid(),city,city2:null,name:tr('customers_and_events.name_in_city',{name:govName(T,d),city:CITY[city].name}),type:t,bw,rate:0,reqs:[],start,dur,fee:Math.round(bw*dur*90),exp:start-2});}
+  S.offers.push({id:uid(),city,city2:null,name:tr('customers_and_events.name_in_city',{name:govName(T,d),city:cityName(city)}),type:t,bw,rate:0,reqs:[],start,dur,fee:Math.round(bw*dur*90),exp:start-2});}
 const govName=(T,d)=>{const list=T.names.filter(n=>!S.usedNames.includes(n)),nm=list.length?govPick(list,'m|'+d):govPick(T.names,'m|'+d);useName(nm);return nm;};

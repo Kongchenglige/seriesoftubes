@@ -32,7 +32,7 @@ function caiModal(msg){if(!S)return;const M=caiM();
   h+=`</section>`;
   if(M.cust){const cs=caiCust(),sv=caiServices();
     const top=cs.slice(0,3),pits=cs.filter(x=>x.m<0||cs.length>6).slice(-3).reverse().filter(x=>!top.includes(x));
-    const cRow=x=>`<div class="row"><div class="grow"><div class="nm">${esc(x.b.name)} <span class="meta">${esc(BIZ_T[x.b.type].l)} · ${esc(CITY[x.b.city].name)}</span></div><div class="meta">${tr('cai.cust_line',{rev:fmt$(x.rev),m:(x.m>=0?'+':'')+fmt$(x.m),mood:Math.round(x.b.mood)})}</div></div>${btn(tr('common.open'),'custGo',{id:x.b.id},'ghost sm')}</div>`;
+    const cRow=x=>`<div class="row"><div class="grow"><div class="nm">${esc(x.b.name)} <span class="meta">${esc(BIZ_T[x.b.type].l)} · ${esc(cityName(x.b.city))}</span></div><div class="meta">${tr('cai.cust_line',{rev:fmt$(x.rev),m:(x.m>=0?'+':'')+fmt$(x.m),mood:Math.round(x.b.mood)})}</div></div>${btn(tr('common.open'),'custGo',{id:x.b.id},'ghost sm')}</div>`;
     h+=`<section><h3>${tr('cai.customers')}</h3><p class="meta">${tr('cai.cust_note',{cpg:fmt$(caiCpg())})}</p>`;
     if(!cs.length)h+=`<p class="empty">${tr('cai.no_cust')}</p>`;
     else{h+=`<div class="eyebrow">${tr('cai.best')}</div>${top.map(cRow).join('')}`;if(pits.length)h+=`<div class="eyebrow">${tr('cai.pits')}</div>${pits.map(cRow).join('')}`;}

@@ -89,7 +89,7 @@ const govEth=b=>!!(S.gov&&S.gov.c[b.id]&&S.gov.c[b.id].eth);
 function govBw(b){if(b.type==='tdm'&&!govEth(b)){const t=GOV_TDM[GOV_T1.includes(govCc(b))?'T':'E'].find(x=>Math.abs(x[0]-b.bw)<1e-6);if(t)return t[1];}
   return b.bw<1?Math.round(b.bw*1000)+' Mbps':fmtG(b.bw);}
 function govTerms(o){return govTerms0(o)+govIncWhy(o);}
-function govTerms0(o){if(!o.sites)return govBw(o)+' · '+tr('common.price_mo',{price:fmt$(o.bw*o.rate)});return tr('customers_and_events.n_sites_list_bw_per_site',{n:o.sites.length,list:o.sites.map(c=>esc(CITY[c].name)).join(', '),bw:govBw(o),price:fmt$(o.bw*o.rate)});}
+function govTerms0(o){if(!o.sites)return govBw(o)+' · '+tr('common.price_mo',{price:fmt$(o.bw*o.rate)});return tr('customers_and_events.n_sites_list_bw_per_site',{n:o.sites.length,list:o.sites.map(c=>esc(cityName(c))).join(', '),bw:govBw(o),price:fmt$(o.bw*o.rate)});}
 // What can be offered today: each kind with the countries where you have enough POPs for it.
 function govKinds(){const lv=lvl(),by={};for(const c of Object.keys(S.pops).filter(bizCity).sort())(by[CITY[c].cc]=by[CITY[c].cc]||[]).push(c);
   const G=S.gov,out=[];for(const t of Object.keys(GOV_REQ)){const T=BIZ_T[t];if(T.lv>lv)continue;if(t==='govfed'&&!(coreOn()&&S.core.run>=1))continue;const cl=T.clr;

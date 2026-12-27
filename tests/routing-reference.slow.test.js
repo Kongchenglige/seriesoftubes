@@ -46,6 +46,11 @@ test('indexed routing matches the simple allocation loop across network changes'
     network(ev);
     const changes = [
       '',
+      // A foreign exit exists at the far end of a physical crossing. The domestic IGW path comes and goes.
+      "S.pops.szx={routers:2,rgen:3,down:0,bb:{d:50}};S.links.push({id:'border',a:'szx',b:'hkg',kind:'wave',tier:2,km:40,mo:100})",
+      "S.links.push({id:'igw',a:'szx',b:'pek',kind:'wave',tier:2,km:2000,mo:100})",
+      "S.links.at(-2).premium=true;S.ev.gfw=S.day+3",
+      "S.links.at(-1).cut=S.day+1",
       // Ports set to carry pull their carrier's traffic from every POP; the rest only take their own POP's.
       "S.transit.filter(t=>t.net==='lvl').forEach((t,i)=>{if(i%2===0)t.carry=true})",
       "S.transit.filter(t=>t.net==='tly').forEach(t=>{t.carry=true})",
@@ -55,8 +60,8 @@ test('indexed routing matches the simple allocation loop across network changes'
       "S.pni.forEach((p,i)=>p.pref=i%3===0?'high':i%3===1?'low':'normal')",
       "S.te={on:true,script:''};S.core={lv:2,run:2,legacy:true}",
       // (every kind of RouteScript rule, in two scripts)
-      "S.te.script='prefer pni for goggle\\nspill at 80%\\navoid transit for netchill\\navoid transit level tree'",
-      "S.te.script='prefer transit tell-ya\\nprefer transit Cogentle\\nprepend transit Cogentle 2\\nprotect customers'",
+      "S.te.script='prefer pni for Google\\nspill at 80%\\navoid transit for Netflix\\navoid transit Lumen'",
+      "S.te.script='prefer transit Arelion\\nprefer transit Cogent\\nprepend transit Cogent 2\\nprotect customers'",
       "S.ev.rpki={nets:['ggl','nfx'],until:S.day+3};S.ev.depeer=S.day+3",
       "S.ev.ddos={city:'fra',until:S.day+3,gbps:300,vec:'syn',entry:{k:'edge'}}",
       "S.ev.ddosMore=[{id:'x2',city:'nyc',until:S.day+3,gbps:200,vec:'http',entry:{k:'t',id:'transit4'}}]",
@@ -76,6 +81,44 @@ test('indexed routing matches the simple allocation loop across network changes'
 });
 
 
+// Two 10G gateway spurs off the same 400G crossing. Each walk visits Shenzhen twice, in both directions.
+// The capacity accounting visits each link and router once, while latency includes the return trip.
+test('indexed and reference routing agree on gateway detours and latency tiers in both directions', () => {
+  const { ev, dom, errors } = load();
+  try {
+    ev(`ACT.start({});S.day=500;S.pops={};S.links=[];S.biz=[];S.pni=[];S.caches=[];S.ixp={};
+      S.te={on:true,script:''};S.core={lv:2,run:2,legacy:true};
+      for(const c of ['ctu','szx','hkg','gzh','nng'])S.pops[c]={routers:2,rgen:RG_TOP,down:0};
+      for(const [id,a,b,tier,km] of [['inland','ctu','szx',2,1400],['border','szx','hkg',2,40],
+          ['main','szx','gzh',0,90],['backup','szx','nng',0,575]])
+        S.links.push({id,a,b,kind:'wave',tier,km,cut:0,mo:100});`);
+    reference(ev);
+    const check = (main, backup) => {
+      ev('window.priorR=JSON.stringify(R);referenceCompute();window.expectedR=JSON.stringify(R);R=JSON.parse(priorR);compute()');
+      assert.deepEqual(JSON.parse(ev('JSON.stringify(R)')), JSON.parse(ev('expectedR')));
+      for (const [key, expected] of Object.entries({
+        'load.main': main, 'load.backup': backup, 'nodeLoad.gzh': main, 'nodeLoad.nng': backup,
+        'load.border': main + backup, 'nodeLoad.szx': main + backup, gfwCross: main + backup, teMoved: backup,
+      })) {
+        const actual = ev(`R.${key}||0`);
+        assert.ok(Math.abs(actual - expected) < 1e-6, `${key}: expected ${expected}, got ${actual}`);
+      }
+    };
+    for (const [src, dst, net] of [['ctu','hkg','cog'], ['hkg','ctu','ctc']]) {
+      ev(`S.transit=[{id:'up',city:'${dst}',net:'${net}',tier:2}];S.pops.${dst}.bb=null;
+        S.pops.${src}.bb={d:100};S.te.script='';`);
+      check(10, 10);
+      ev(`S.pops.${src}.bb.d=9;S.te.script='spill at 80% within 10 ms'`);
+      check(8, 1);
+      check(8, 1); // use the cached exit orders, but today's paths and residual capacities
+      ev("S.te.script='spill at 80% within 5 ms'");
+      check(9, 0); // the backup spur adds 3.15 ms each way, so the full walk misses the budget
+      assert.ok(ev(`Math.abs(R.latFar.${src}.ms-2*(linkLat(S.links[0])+linkLat(S.links[1])+2*linkLat(S.links[2])))<1e-6`));
+    }
+    assert.deepEqual(errors, []);
+  } finally { dom.window.close(); }
+});
+
 // Islands: POPs no backbone joins. Exit lists are split per island (a flow only scans exits it can reach),
 // and must route exactly like the full scan, also when a cut splits an island or joins two.
 test('indexed routing matches the simple allocation loop on a network of islands', () => {
@@ -87,7 +130,7 @@ test('indexed routing matches the simple allocation loop on a network of islands
     const changes = [
       '',
       "S.pni.forEach((p,i)=>p.pref=i%3===0?'high':i%3===1?'low':'normal')",
-      "S.te={on:true,script:'prefer pni for goggle\\nspill at 80%'};S.core={lv:2,run:2,legacy:true}",
+      "S.te={on:true,script:'prefer pni for Google\\nspill at 80%'};S.core={lv:2,run:2,legacy:true}",
       "S.ev.ddos={city:'fra',until:S.day+3,gbps:300,vec:'syn',entry:{k:'edge'}}",
       "S.links[0].cut=S.day+2",
       "S.te=null;S.links[0].cut=0;S.links.push({id:'join',a:'par',b:'pek',kind:'wave',tier:2,km:8000,cut:0,mo:100})",

@@ -46,7 +46,7 @@ function fedSuggestHtml(){const l=fedSuggest(),px=fedSuggestPorts();if(!l.length
   return `<div class="fp-sugg"><h3 class="fp-sub">${tr('fedplay.worth_peering')}</h3><p class="meta">${tr('fedplay.worth_peering_note')}</p>`+l.map(x=>{const n=NET[x.id];
     const where=x.ix.length?tr('fedplay.sugg_both_at',{list:cs(x.ix)}):tr('fedplay.sugg_pni_in',{list:cs(x.pops)});
     return `<div class="row"><div class="grow"><div class="nm">${fedBot(n)}${esc(n.name)}</div><div class="meta">${x.saved>=1?tr('fedplay.sugg_saves',{g:fmtG(x.g),cash:fmt$(x.saved)}):tr('fedplay.sugg_transit',{g:fmtG(x.g)})} · ${where}</div></div>${btn(tr('fedplay.d_peering'),'fpNet',{key:x.k},'sm')}</div>`;}).join('')
-    +px.map(x=>{const n=fedNetOf(x.k),who=x.ids.map(id=>esc(NET[id].name));
+    +px.map(x=>{const n=fedNetOf(x.k),who=x.ids.map(id=>esc(netName(id)));
       return `<div class="row"><div class="grow"><div class="nm">🔌 ${tr('fedplay.sugg_port',{net:fedBot(n)+esc(n.name),city:esc(fpCity(x.at))})}</div><div class="meta">${x.saved>=1?tr('fedplay.sugg_saves',{g:fmtG(x.g),cash:fmt$(x.saved)}):tr('fedplay.sugg_transit',{g:fmtG(x.g)})} · ${tr('fedplay.sugg_reaches',{list:who.slice(0,3).join(', ')+(who.length>3?' …':'')})}</div></div>${btn(tr('fedplay.ix_get_port'),'fpNet',{key:x.k,at:x.at,deal:'port'},'sm')}</div>`;}).join('')+'</div>';}
 
 /* On-net growth per player network (key -> per mille more demand), from the direct deals running at now: a step every

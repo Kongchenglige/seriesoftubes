@@ -13,6 +13,6 @@ const cacheUpSet=xs=>{for(const x of xs){const b=cacheBox(x.city);if(b.g)x.g=b.g
    the rent they add in all, and a key of the ids, so a confirmation upgrades exactly the list it showed. */
 function cacheUpAll(){const by=new Map();for(const x of S.caches)if(cacheSmall(x)){const a=by.get(x.city);if(a)a.push(x);else by.set(x.city,[x]);}
   const list=[],full=[];let n=0,mo=0;
-  for(const c of [...by.keys()].sort((a,b)=>CITY[a].name.localeCompare(CITY[b].name))){const xs=cacheUpFit(c,by.get(c));
+  for(const c of [...by.keys()].sort((a,b)=>cityName(a).localeCompare(cityName(b)))){const xs=cacheUpFit(c,by.get(c));
     if(xs.length<by.get(c).length)full.push(c);if(!xs.length)continue;const m=cacheUpMo(xs);list.push({city:c,ids:xs.map(x=>x.id),n:xs.length,mo:m});n+=xs.length;mo+=m;}
   return {list,full,n,mo,key:list.map(x=>x.ids.join(',')).join(';')};}

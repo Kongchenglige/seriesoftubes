@@ -38,8 +38,8 @@ function pieOfferFit(o,used){if(!S.pie||!R||!R.pie)return {key:null,w:{k:'nocrus
     return {key:null,w:{k:!cv.length?'nocrust':cv.every(x=>x.cap-x.used<=0)?'skyfull':'nodish'}};}
   const key=L.cr+'|'+L.k,left=L.left-((used&&used.get(key))||0);return {key,w:left>=o.bw?null:{k:'room',left:Math.max(0,left),c:pieDishes()[L.k].city}};}
 // The same, as a warning line for an offer card ('' when it fits).
-function pieOfferWhy(o){if(!BIZ_T[o.type]||!BIZ_T[o.type].orbit)return '';const w=pieOfferFit(o).w;if(!w)return '';const city=esc(CITY[o.city].name);
-  return `<div class="why">🥧 ${w.k==='room'?tr('pie_offer.room',{left:fmtG(w.left),bw:fmtG(o.bw),dish:esc(CITY[w.c].name)}):w.k==='skyfull'?tr('pie_offer.skyfull',{city}):w.k==='nodish'?tr('pie_offer.nodish',{city}):tr('pie_offer.nocrust',{city})}</div>`;}
+function pieOfferWhy(o){if(!BIZ_T[o.type]||!BIZ_T[o.type].orbit)return '';const w=pieOfferFit(o).w;if(!w)return '';const city=esc(cityName(o.city));
+  return `<div class="why">🥧 ${w.k==='room'?tr('pie_offer.room',{left:fmtG(w.left),bw:fmtG(o.bw),dish:esc(cityName(w.c))}):w.k==='skyfull'?tr('pie_offer.skyfull',{city}):w.k==='nodish'?tr('pie_offer.nodish',{city}):tr('pie_offer.nocrust',{city})}</div>`;}
 // Grand opening: the first PIE_OPEN_DAYS after a crust starts carrying traffic (crust.open, the day it first did), the phone
 // rings every day and up to PIE_OPEN_OFFERS wait, so regular customers sign while the patchy-sky income fades (99-pie-patchy.js).
 const PIE_OPEN_DAYS=30,PIE_OPEN_OFFERS=4;

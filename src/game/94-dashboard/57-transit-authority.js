@@ -40,8 +40,8 @@ function taCust(cs){if(!cs.length)return `<div class="bz-empty"><div class="bz-e
   const k=taCone(cs),l=cs.slice().sort((a,b)=>bizMo(b)-bizMo(a)||(a.net<b.net?-1:1));
   let h=`<p class="bz-lead">${trn('transit_authority.cone_line',k.n,{p:taPct(k.sh)})}</p>`;
   h+=l.map(b=>{const n=NET[b.net],d=DOWN[b.net]?DOWN[b.net].length:0;
-    return `<div class="row ta-c"><div class="grow"><div class="nm">${esc(n?n.name:b.name)}${d?` <span class="tag st">${trn('transit_authority.plus_n_cone',d)}</span>`:''}</div>`
-      +`<div class="meta">${CITY[b.city]?CITY[b.city].name:''} · ${fmtG(b.bw)} · ${taPx(b.rate)} · <b>${tr('common.price_mo',{price:fmt$(bizMo(b))})}</b></div>`
+    return `<div class="row ta-c"><div class="grow"><div class="nm">${esc(n?netName(n):b.name)}${d?` <span class="tag st">${trn('transit_authority.plus_n_cone',d)}</span>`:''}</div>`
+      +`<div class="meta">${CITY[b.city]?cityName(b.city):''} · ${fmtG(b.bw)} · ${taPx(b.rate)} · <b>${tr('common.price_mo',{price:fmt$(bizMo(b))})}</b></div>`
       +`<div class="meta">${b.te>S.day?tr('transit_authority.until',{date:dateStr(b.te)}):tr('transit_authority.no_term')}</div></div>${btn(tr('common.go_there'),'taGo',{city:b.city},'ghost sm')}</div>`;}).join('');
   return h;}
 // ---------- Where to go next ----------
@@ -50,7 +50,7 @@ function taCust(cs){if(!cs.length)return `<div class="bz-empty"><div class="bz-e
 const taSells=C=>!C.off&&!C.cn&&!C.kr&&bizCity(C.id)&&txBuyers(C.id).length>0;
 function taWhere(){const P=txPx(),l=CITIES.filter(C=>!S.pops[C.id]&&taSells(C)).sort((a,b)=>P.p[b.id]-P.p[a.id]||(a.id<b.id?-1:1)).slice(0,TA_WHERE);
   if(!l.length)return `<p class="empty">${tr('transit_authority.everywhere')}</p>`;
-  return `<p class="meta" style="margin-top:0">${tr('transit_authority.where_d_10g')}</p>`+l.map(C=>`<div class="row ta-w"><div class="grow"><div class="nm">${C.name}</div>`
+  return `<p class="meta" style="margin-top:0">${tr('transit_authority.where_d_10g')}</p>`+l.map(C=>`<div class="row ta-w"><div class="grow"><div class="nm">${esc(cityName(C.id))}</div>`
     +`<div class="meta">${tr('transit_authority.street_price')} <b>${taPx(P.p[C.id])}</b> · ${tr('transit_authority.your_price')} <b>${taPx(P.p[C.id]*(1-TX_CUT[S.tx.cut]))}</b></div></div>${btn(tr('common.go_there'),'taGo',{city:C.id},'ghost sm')}</div>`).join('');}
 // The Deals tab's way in: one line with what you sell.
 function taDealsLine(){if(!txOn())return '';const cs=txCusts(),mo=cs.reduce((a,b)=>a+bizMo(b),0);

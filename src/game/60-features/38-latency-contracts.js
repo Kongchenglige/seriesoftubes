@@ -11,7 +11,7 @@ function lcBreach(b,d){const T=BIZ_T[b.type];if(!T||!T.sla)return 0;
   if(d-(b.since||0)<LC_GRACE||!(b.latMax>0)||REQS.lat.ok(b)){delete b.lcB;return 0;}
   const cr=Math.round(bizMo(b)/monLen(d));S.cash-=cr;b.lcCr=(b.lcCr||0)+cr;
   if(!b.lcB){b.lcB=1;const v=R.l2lat[b.id];
-    toast(tr('latency_contracts.over_sla',{name:esc(b.name),a:CITY[b.city].name,b:CITY[b.city2].name,ms:isFinite(v)?v.toFixed(1):'∞',max:b.latMax,price:fmt$(cr)}),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);}
+    toast(tr('latency_contracts.over_sla',{name:esc(b.name),a:cityName(b.city),b:cityName(b.city2),ms:isFinite(v)?v.toFixed(1):'∞',max:b.latMax,price:fmt$(cr)}),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);}
   return LC_MOOD;}
 // The contract, on its offer and customer rows (bRisk()).
 function lcNote(b){const T=BIZ_T[b.type];if(!T||!T.sla)return '';

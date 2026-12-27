@@ -104,7 +104,7 @@ function tpPrev(V){const v=S.tx.pp.tr;if(!R||!R.useT)return;
   const L=tpCands(v,Object.keys(S.pops),tpAdj(),tpIncs());
   if(!L.length)V.note.push(v==='free'&&!(R.reachNT>0.999)&&S.transit.length&&S.transit.every(t=>t.pref==='low')?tr('transit_policy.prev_reach'):tr('transit_policy.prev_none',{p:pct(TP_SF)}));
   else{const pk=t=>Math.max(0,...(t.hist||[])),mo=realEco()?txSaved(L.flatMap(([,ts])=>ts.map(t=>[t,pk(t),pk(t)]))):L.reduce((a,[,ts])=>a+ts.reduce((s,t)=>s+transitMo(t,pk(t)),0),0);
-    V.note.push(trn('transit_policy.prev_step',L.length,{mo:fmt$(mo),list:esc(L.slice(0,3).map(x=>CITY[x[0]].name).join(', '))}));}
+    V.note.push(trn('transit_policy.prev_step',L.length,{mo:fmt$(mo),list:esc(L.slice(0,3).map(x=>cityName(x[0])).join(', '))}));}
   if(!opsHired())V.note.push(tr('transit_policy.no_intern'));}
 TX_POL.tr={o:50,t:N_('transit_policy.row'),vals:TX_TR,nm:v=>tr(TP_L[v][0]),
   row:ta=>{if(!txOn())return null;const v=S.tx.pp.tr;return {s:tr(TP_L[v][0]),h:txSeg('tr',TX_TR,x=>tr(TP_L[x][0]),ta)+`<p class="meta">${tr(TP_L[v][1])}</p>`+tpNote()};},
@@ -144,10 +144,10 @@ const t1Pc=v=>new Intl.NumberFormat(LANG,{style:'percent',maximumFractionDigits:
 const t1List=(l,n=3)=>l.slice(0,n).join(', ')+(l.length>n?' '+tr('hot_ports_and_rank.and_n_more',{n:l.length-n}):'');
 // Why not Tier 1 (or the grace left while it is), every part still missing with its numbers: clauses for "Because …".
 function t1WhyTx(){const t=S.tx.t1,out=[],miss=t1Need().filter(n=>!t1PniOk(n));
-  if(miss.length)out.push(tr('hot_ports_and_rank.no_pni_with_list',{list:miss.map(n=>esc(n.name)).join(', ')}));
-  if(!(R.reachNT>0.999))out.push(tr('tier1.only_transit_reaches',{list:t1List(ntLost().map(n=>esc(n.name)))}));
+  if(miss.length)out.push(tr('hot_ports_and_rank.no_pni_with_list',{list:miss.map(n=>esc(netName(n))).join(', ')}));
+  if(!(R.reachNT>0.999))out.push(tr('tier1.only_transit_reaches',{list:t1List(ntLost().map(n=>esc(netName(n))))}));
   const sh=txTShare();if(sh>T1_TX){const cs=t1Cities(),v={p:t1Pc(sh),g:fmtG(R.egT.t||0),max:t1Pc(T1_TX)};
-    out.push(cs.length?trn('tier1.cities_left',cs.length,{...v,list:t1List(cs.map(x=>esc(CITY[x.c].name)))}):tr('tier1.share_left',v));}
+    out.push(cs.length?trn('tier1.cities_left',cs.length,{...v,list:t1List(cs.map(x=>esc(cityName(x.c))))}):tr('tier1.share_left',v));}
   const sf=t1Sf();if(sf<T1_SF)out.push(tr('tier1.serves',{p:t1Pc(sf),need:pct(T1_SF)}));
   if(t1Held()){if(t.m)out.push(trn('tier1.grace_left',T1_GRACE-t.m));}
   else if(!out.length)out.push(trn('tier1.in_n_days',T1_HOLD-t.r,{r:t.r,h:T1_HOLD}));
@@ -170,7 +170,7 @@ const t1bSpan=(r,h)=>r[0]+h%(r[1]-r[0]+1);
 /* The day's tenders, at the day's end (txDay()): past the cure each tender customer leaves; while Tier 1 is held, the
    next tender comes on S.tx.tb (the first T1B_FIRST days after it is first held), one open at a time. */
 function t1bDay(d){if(!txOn())return;const t=S.tx.t1;
-  if(t.l&&!t1Held()&&d>=t.l+T1B_CURE)for(const b of S.biz.filter(t1bIs)){S.biz=S.biz.filter(x=>x!==b);logNote(tr('tier1.tender_left',{name:esc(b.name),city:esc(CITY[b.city].name)}),'bad');}
+  if(t.l&&!t1Held()&&d>=t.l+T1B_CURE)for(const b of S.biz.filter(t1bIs)){S.biz=S.biz.filter(x=>x!==b);logNote(tr('tier1.tender_left',{name:esc(b.name),city:esc(cityName(b.city))}),'bad');}
   if(!t1Held())return;
   if(!S.tx.tb){S.tx.tb=d+t1bSpan(T1B_FIRST,t1bH(d,'first'));return;}
   if(d<S.tx.tb||S.offers.some(t1bIs))return;
@@ -185,6 +185,6 @@ function t1bOffer(d){const T=BIZ_T.tender,h=t1bH(d,'offer'),used=new Set([...S.b
   const names=T.names.map((n,i)=>[n,i]).filter(([n,i])=>!used.has(n)&&(i<T1B_GOV||fin.length));if(!names.length)return false;
   const [name,i]=names[h%names.length],P=i<T1B_GOV?any:fin,[city,bw]=P[(h>>>8)%P.length],k=T1B_REQ[(h>>>16)%T1B_REQ.length];
   S.offers.push({id:uid(),city,city2:null,name,type:'tender',bw,rate:Math.round(T.rate*(1+REQS[k].bonus)),mk:mkt(),reqs:['tier1',k],exp:d+T1B_DAYS});
-  ntc('deals',tr('tier1.tender_new',{name:esc(name),g:fmtG(bw),city:esc(CITY[city].name)}),'goal',[{l:tr('common.open'),act:'leftTab',args:{t:'deals'}}]);return true;}
+  ntc('deals',tr('tier1.tender_new',{name:esc(name),g:fmtG(bw),city:esc(cityName(city))}),'goal',[{l:tr('common.open'),act:'leftTab',args:{t:'deals'}}]);return true;}
 // A tender customer's line while the cure runs: the day it re-tenders.
 const t1bWhy=b=>t1bIs(b)&&t1Cure()?[tr('tier1.cure_until',{date:dateStr(S.tx.t1.l+T1B_CURE)})]:[];

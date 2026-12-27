@@ -463,7 +463,7 @@ test('the title in three steps: Build a network, a company, a level; Sandbox, Pu
   q('.tlv[data-lv=realistic]').click();
   q('.tgo .b').click();
   if (ev('!!UI.pendGame')) ev('ACT.pitchSkip()');
-  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.preset,S.rules.mods.slice().sort(),S.rules.level,S.charter,S.chartSet])')), ['oncall', ['geopolitics', 'optics', 'rivals'], 'realistic', 'broker', true]);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.preset,S.rules.mods.slice().sort(),S.rules.level,S.charter,S.chartSet])')), ['oncall', ['economics', 'geopolitics', 'optics', 'rivals'], 'realistic', 'broker', true]);
   assert.notEqual(ev("$('modal').className"), 'charter', 'no charter picker: the company was picked on the title');
   assert.match(ev("$('hAsn').textContent"), new RegExp(ev("DIFF.realistic.n")));
   assert.doesNotMatch(ev("$('hAsn').textContent"), /Rival ISPs/, 'a level is named, not its challenges');
@@ -484,7 +484,7 @@ test('the title in three steps: Build a network, a company, a level; Sandbox, Pu
   q('.tgo .b').click();
   assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.preset,S.rules.mods.includes("lifeline"),S.rules.level])')), ['bgp', false, 'custom']);
   assert.match(ev("$('hAsn').textContent"), /BGP at 3 a\.m\./);
-  // Normal is the classic game, named in the HUD.
+  // Normal uses real economics, named in the HUD.
   ev('gameClear();showTitle()');
   q('.tbuild').click();
   q('.tgo .b').click();
@@ -492,7 +492,7 @@ test('the title in three steps: Build a network, a company, a level; Sandbox, Pu
   q('.tlv[data-lv=normal]').click();
   assert.equal(q('#tCust').hidden, true);
   q('.tgo .b').click();
-  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.preset,S.rules.mods,S.rules.level])')), ['oncall', [], 'normal']);
+  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.rules.preset,S.rules.mods,S.rules.level])')), ['oncall', ['economics'], 'normal']);
   assert.match(ev("$('hAsn').textContent"), new RegExp(ev("DIFF.normal.n")));
   // Sandbox is a small row on Home with its chaos; Scenarios opens its list.
   ev('gameClear();showTitle()');
@@ -889,7 +889,7 @@ const start = (ev, mods) => ev(`beginGame('Helpful','fra',{mode:'normal',preset:
 const TOPICS = [
   ["tr('help.ix_internet_exchange')", 'help.a_shared_switch_in_a_city', 'outcast'],
   ["tr('common.peering_policy')", 'help.every_ix_port_brings_requests', 'outcast'],
-  ["'DE-KICKS'", 'help.the_group_behind_several_big', 'outcast'],
+  ["'DE-CIX'", 'help.the_group_behind_several_big', 'outcast'],
   ["tr('common.lags')", 'help.out_of_port_speed_bundle_up', 'outcast'],
   ["tr('common.remote_peering')", 'help.reach_an_ix_over_a_fabric', 'autarky outcast'],
   ["tr('common.nni_fabrics')", 'help.megapork_pocketfabric_and', 'autarky outcast'],
@@ -957,7 +957,7 @@ test('a game started from the title sends its level once, and its company with i
   ev("showTitle();ACT.titleStep({s:'co'});ACT.titleCo({k:'boutique'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'extreme'});ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
   const s = sent(ev);
   assert.equal(s.filter(n => n.startsWith('level_')).join(), 'level_extreme');
-  assert.ok(s.includes('start_boutique') && s.includes('combo_boutique.bgp.glopr'), s.join(' '));
+  assert.ok(s.includes('start_boutique') && s.includes('combo_boutique.bgp.eglopr'), s.join(' '));
   assert.deepEqual(errors, []);
 });
 

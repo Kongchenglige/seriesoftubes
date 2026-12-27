@@ -30,7 +30,7 @@ const WR_FS_N=16,WR_TK_N=2,WR_SCRUB_N=64,WR_HOST_N=32,WR_EDGE_MIN=8,WR_FS_COST=5
 const WR_KNOBS=['syncookies','synauth','challenge','dnsonly'];
 const WR_HIST=120,WR_LOG=40;
 // Regions botnets live in, and the cities they enter at.
-const WR_GEO=['eu','am','ap'],WR_REG={EU:'eu',AF:'eu',AM:'am',SA:'am',AS:'ap',OC:'ap'};
+const WR_GEO=['eu','am','ap'],WR_REG={EU:'eu',AF:'eu',AM:'am',SA:'am',AS:'ap',CN:'ap',OC:'ap'};
 const wrReg=c=>WR_REG[(CITY[c]||{}).reg]||'eu';
 const wrCl=v=>v<0?0:v>1?1:v;
 /* ---------- matching: what fraction of a component a condition catches ---------- */

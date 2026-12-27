@@ -40,8 +40,8 @@ function govSatDay(d){if(!pieOn()||!R||!R.pie||!S.pie||lvl()<BIZ_T.govsat.lv||S.
 function govReliefDay(d){if(d<GOV_RELIEF_START||lvl()<BIZ_T.relief.lv||govR('rel|'+d)>=GOV_RELIEF*chaosMul())return;
   const by={};for(const c of Object.keys(S.pops).filter(bizCity).sort())(by[CITY[c].cc]=by[CITY[c].cc]||[]).push(c);const ccs=Object.keys(by).sort();if(!ccs.length)return;
   const cc=govPick(ccs,'relc|'+d),city=govPick(by[cc],'relp|'+d),k=govPick(GOV_DIS[cc]||['flood'],'relk|'+d),T=BIZ_T.relief,bw=govPick(T.opts,'relb|'+d),dur=7+Math.floor(govR('reld|'+d)*8);
-  const o={id:uid(),city,city2:null,name:tr('customers_and_events.name_in_city',{name:govName(T,d),city:CITY[city].name}),type:'relief',bw,rate:0,reqs:[],start:d+1,dur,fee:Math.round(bw*dur*400),exp:d+1};
-  S.offers.push(o);mktPrice(S.offers.length-1);toast(tr('gov.relief_call',{what:tr(GOV_DIS_N[k]),city:esc(CITY[city].name),bw:fmtG(bw),dur,fee:fmt$(o.fee)}),'goal');sfx('alert');}
+  const o={id:uid(),city,city2:null,name:tr('customers_and_events.name_in_city',{name:govName(T,d),city:cityName(city)}),type:'relief',bw,rate:0,reqs:[],start:d+1,dur,fee:Math.round(bw*dur*400),exp:d+1};
+  S.offers.push(o);mktPrice(S.offers.length-1);toast(tr('gov.relief_call',{what:tr(GOV_DIS_N[k]),city:esc(cityName(city)),bw:fmtG(bw),dur,fee:fmt$(o.fee)}),'goal');sfx('alert');}
 // The replacement slips again: once a year of service, each TETRA customer pays GOV_ESN more.
 function govEsnDay(d){const G=S.gov;for(const b of S.biz){if(!govTetra(b))continue;const y=Math.floor((d-(b.since||0))/360);if(y<1)continue;const c=G.c[b.id]||(G.c[b.id]={});
   if((c.esn||0)>=y)continue;c.esn=y;b.rate=Math.round(b.rate*(1+GOV_ESN));toast(tr('gov.esn_slip',{name:esc(b.name),n:y,p:pct(GOV_ESN)}),'good');}}

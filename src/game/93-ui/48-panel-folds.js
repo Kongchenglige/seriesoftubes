@@ -33,7 +33,7 @@ function pnSet(k,v){pnState().open[k]=v;const q=pnKind(k),p=pnPrefs();if(!q||!pn
   if(v)p[q]=1;else delete p[q];try{if(Object.keys(p).length)localStorage.setItem(PN_LS,JSON.stringify(p));else localStorage.removeItem(PN_LS);}catch(e){}}
 // How many rows of list k to show out of tot: the first page, or all of them when "more" would hide only one or two.
 const pnN=(k,tot,first=6)=>tot<=first+2?tot:pnState().n[k]||first;
-const pnMore=(k,tot,lab,first=6)=>tot>pnN(k,tot,first)?`<div class="btns pnmore">${btn(lab(tot-pnN(k,tot,first)),'panelMore',{k,n:pnN(k,tot,first)},'ghost sm')}</div>`:'';
+const pnMore=(k,tot,lab,first=6)=>{const cur=pnN(k,tot,first);return tot>cur?`<div class="btns pnmore">${btn(lab(tot-cur),'panelMore',{k,n:cur},'ghost sm')}${tot-cur>8?btn(tr('batch.show_all_n',{n:tot}),'panelAll',{k,tot},'ghost sm'):''}</div>`:'';};
 const pnOpen=k=>{const v=pnState().open[k];return v!==undefined?!!v:pnStuck(k);};
 // Past the early game: four POPs. Puzzles and the architect keep every explanation.
 const pnVet=()=>!!S&&!pzOn()&&!S.ar&&Object.keys(S.pops).length>=4;

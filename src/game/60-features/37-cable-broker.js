@@ -8,7 +8,7 @@ const BARON_CONT=5,BARON_MO=1000000,BROKER_CALL=120,BROKER_CALL_FROM=60;
 const ownGlassL=l=>l.kind==='df'&&l.own&&!l.seat&&l.ready<=S.day;
 const glassKm=()=>S.links.reduce((a,l)=>a+(ownGlassL(l)?l.km:0),0);
 // The continents your own subsea cables land on.
-function cableConts(){const r=new Set();for(const l of S.links)if(ownGlassL(l)&&l.sub)for(const c of [l.a,l.b])r.add(CITY[c].reg);return r.size;}
+function cableConts(){const r=new Set();for(const l of S.links)if(ownGlassL(l)&&l.sub)for(const c of [l.a,l.b])r.add(regCont(CITY[c].reg));return r.size;}
 // Capacity other carriers buy from you: alien waves, fiber pairs and capacity deals (once delivered).
 const CAP_TYPES=['wwave','mwave','dfpair','pairs','capw','capsub','capfib'];
 const capSold=b=>CAP_TYPES.includes(b.type)&&!capPend(b);
@@ -31,4 +31,4 @@ function brokerDay(d){if(d<BROKER_CALL_FROM||S.scn||hstr(S.asn+'|capcall|'+d)%BR
   const [a,b,t]=pool[hstr(S.asn+'|caproute|'+d)%pool.length],T=BIZ_T[t];
   const nm=()=>{const list=T.names.filter(n=>!S.usedNames.includes(n)),n=list.length?pick(list):pick(T.names);useName(n);return n;};
   const o=capOffer(a,b,t,nm);S.offers.push(o);
-  toast(tr('broker.a_carrier_calls',{name:esc(o.name),what:capWhat(o),a:CITY[a].name,b:CITY[b].name}),'goal',[{l:tr('common.show_me'),act:'leftTab',args:{t:'deals'}}]);sfx('coin');}
+  toast(tr('broker.a_carrier_calls',{name:esc(o.name),what:capWhat(o),a:cityName(a),b:cityName(b)}),'goal',[{l:tr('common.show_me'),act:'leftTab',args:{t:'deals'}}]);sfx('coin');}

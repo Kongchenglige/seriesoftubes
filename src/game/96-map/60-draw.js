@@ -114,7 +114,7 @@ function drawFrame(now){
   CM.off=new Set();CM.big=new Set();for(const o of S.offers){const big=BIZ_T[o.type].lv>=3||BIZ_T[o.type].event;for(const c of bCities(o)){CM.off.add(c);if(big)CM.big.add(c);}}
   CM.inc=new Set(S.inc.filter(i=>i.type!=='leak').map(i=>i.ref));CM.far=farL;CM.dish=pieDishMap();CM.rv=rvMapGet();CM.dl=CM.dish&&R&&R.pie?R.pie.load:null;
   // Place labels: your POPs and the selected city first, then others; a label that would overlap moves above its city or hides.
-  const vis=[];for(const C of CITIES){const sy=(C.y-cam.y)*cam.z+CH/2;if(sy<-60||sy>CH+60)continue;if((C.off||cnPark(C))&&!cityOn(C.id))continue;if(pzHide(C.id))continue;
+  const vis=[];for(const C of CITIES){const sy=(C.y-cam.y)*cam.z+CH/2;if(sy<-60||sy>CH+60)continue;if(!cityOn(C.id))continue;if(pzHide(C.id))continue;
     if(cmClean&&cam.z<1.3&&!S.pops[C.id]&&cTier(C.id)<3&&C.id!==selCid&&C.id!==UI.hover&&!spStop(C.id)&&!CM.off.has(C.id)&&!CM.inc.has(C.id))continue;
     for(const k of ks){const sx=(C.x+k*W-cam.x)*cam.z+CW/2;if(sx<-60||sx>CW+60)continue;vis.push({C,sx,sy});}}
   const prio=v=>(selCid===v.C.id||spStop(v.C.id)?0:S.pops[v.C.id]?1:2);vis.sort((a,b)=>prio(a)-prio(b)||b.C.P-a.C.P);
@@ -125,7 +125,7 @@ function drawFrame(now){
   for(const v of vis){if(farL){const r=(cmClean&&S.pops[v.C.id]?(cTier(v.C.id)>=3?8:6):FAR_R[cTier(v.C.id)]+3);rects.push({x:v.sx-r,y:v.sy-r,w:2*r,h:2*r});continue;}
     if(v.dem){dots.push({x:v.sx-5*csc,y:v.sy-5*csc,w:10*csc,h:10*csc});continue;}const h=cityTop(v.C.id,S.pops[v.C.id])*csc;rects.push({x:v.sx-v.r,y:v.sy-h,w:2*v.r,h:h+10*csc});}
   const lPadX=cmClean&&farL?14:2,lPadH=cmClean&&farL?28:21;
-  for(const v of vis){const p=S.pops[v.C.id];ctx.font=`800 ${p?13:12}px "Baloo 2", sans-serif`;const tw=(LBLW[v.C.id+(p?1:0)]||(LBLW[v.C.id+(p?1:0)]=ctx.measureText(v.C.name).width+14));
+  for(const v of vis){const p=S.pops[v.C.id];ctx.font=`800 ${p?13:12}px "Baloo 2", sans-serif`;const tw=(LBLW[v.C.id+(p?1:0)]||(LBLW[v.C.id+(p?1:0)]=cityTextWidth(cityName(v.C.id),p?13:12)+14));
     if((farL&&prio(v)>1&&UI.hover!==v.C.id)||v.dem){v.ly=null;continue;}
     const h=farL?6:cityTop(v.C.id,p);const below=farL?v.sy+15:v.sy+16*csc+8,above=farL?v.sy-15:v.sy-h*csc-17*csc;let ly=null;
     for(const y of [below,above]){const r={x:v.sx-tw/2-lPadX,y:y-lPadH/2,w:tw+lPadX*2,h:lPadH};if(!hit(r)&&!dots.hits(r)){ly=y;rects.push(r);labs.push(r);break;}}

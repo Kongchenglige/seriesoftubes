@@ -8,13 +8,13 @@
 function routeCore(){
   // The day's state, set by nodes() and run(). (TR, base and eff, the ranks, are for the reference loop of the tests.)
   let NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD,EFL=false,
-    E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,ev,day,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
+    E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,IGWS,EXGFW,E_BORDER,E_PREM,PREM_LOSS,PNIJ,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
     TE,SPILL,TT,teCache,adj,CORE,OUT,REACH,DSEL,PREFC,BRJ,COMP,SDi,SPi,ALONE,TR,base,eff,
     NX=0,USED=null,CAPX=null,CIX=null,HPX=null,DTX=null,VISX=null,TEF=null,EP=0,REM_LEFT=0;
   // The flow being routed, and from its POP: distances, arriving edges and the paths walked so far, by city index.
   // F: its index; fci, fnj: its city and network index. BRX: BRJ with each list as a list object of one shape (lx()).
   let F=0,fci=0,fnj=0,Dv=null,Pv=null,PP=null,vis=0,GN=0,walked=[],BRX=[];const G=[],REST=[];
-  const wW=e=>e.w;
+  const wW=e=>e.w,wLat=e=>e.lat;
   // Each network's list at one rank, in an array by network index: BRX[j] are objects of as many shapes as networks have
   // sets of ranks, and reading one per flow made the loop's code give up on them.
   const byRank=rank=>{const B=new Array(BRX.length);for(let j=0;j<BRX.length;j++){const l=BRX[j][rank];B[j]=l===undefined?null:l;}return B;};
@@ -29,14 +29,24 @@ function routeCore(){
     if(!EFL){const off=(A,S,k,L,x)=>{A[k]-=a;if(S[k]&&!(A[k]>1e-9)){A[k]=0;S[k]=0;L.splice(L.indexOf(x),1);}};
       off(ACN,SEN,l.i*NKN+nr,t.n,nr);off(ACD,SED,l.i*NC+ci,t.d,ci);}
     if(!t.g.size){l.tr=null;EL.splice(EL.indexOf(l),1);}};
+  // Mainland detours, including latency tiers, use the same domestic and gateway walks as the primary route.
+  // They have their own searches, leaving teSearch's resumable heap to foreign-to-foreign routes. Either
+  // endpoint may be outside the core since a leg can be searched in reverse.
+  const cnDetour=(src,dst,wf,keep)=>{
+    if((HAS[src]&&NRES[src]<=1e-3)||(HAS[dst]&&NRES[dst]<=1e-3))return null;
+    return cnIpDetour(adj,src,dst,IGWS,wf,(v,e)=>
+      e.w===Infinity||e.res<=e.cap*keep+1e-3||(HAS[v]&&NRES[v]<=1e-3)||(CORE&&OUT[v]&&v!==src&&v!==dst));};
   // TEF[src*NC+dst]: 1 once no detour exists for that pair (capacity only shrinks, so there never will be one again).
   // Most calls are those: a byte read, not a Map lookup. The kept path is still valid while every edge and node on it has room.
+  const noDetour=key=>{teCache.set(key,false);TEF[key]=1;return null;};
   const altPath=(src,dst,base)=>{const key=src*NC+dst;if(TEF[key]===1)return null;const c0=teCache.get(key);
     if(c0){let ok=true;const p=c0.path,ni=c0.ni;for(let k=0;k<p.length;k++)if(!(p[k].res>1e-3)){ok=false;break;}
       if(ok)for(let k=0;k<ni.length;k++){const i=ni[k];if(HAS[i]&&!(NRES[i]>1e-3)){ok=false;break;}}
       if(ok)return c0;}
+    if(CNB[src]||CNB[dst]){const r=cnDetour(src,dst,wW,0);if(!r||r.d>REACH*base+60)return noDetour(key);
+      teCache.set(key,r.P);return r.P;}
     const d=teSearch(src,dst);
-    if(d===Infinity||d>REACH*base+60){teCache.set(key,false);TEF[key]=1;return null;}
+    if(d===Infinity||d>REACH*base+60)return noDetour(key);
     const Q=walkP(DJ.P,src,dst);teCache.set(key,Q);return Q;};
   /* Auto-TE's detour search (the one 10-dijkstra.js does to a stop), step for step: neighbours in the same order, the same heap, written into the
      same DJ (walkP() reads its paths, the reuse above its marks). Only on the graph as flat arrays (TEO offsets by city,
@@ -59,7 +69,7 @@ function routeCore(){
       if(m===cap){cap*=2;const a=new Float64Array(cap),b=new Int32Array(cap);a.set(hd);b.set(hu);hd=DJ.hd=a;hu=DJ.hu=b;}
       let i=m++;hd[i]=0;hu[i]=src;while(i>0){const p=(i-1)>>1;if(hd[p]<=hd[i])break;const td=hd[p],tu=hu[p];hd[p]=hd[i];hu[p]=hu[i];hd[i]=td;hu[i]=tu;i=p;}}
     for(;;){
-      if(u>=0){const d=D[u];for(let k=TEO[u],K=TEO[u+1];k<K;k++){const v=TEN[k],e=TEE[k];if(e.res<=1e-3||(HAS[v]&&NRES[v]<=1e-3)||(core&&OUT[v]&&v!==dst))continue;
+      if(u>=0&&!(u!==src&&NO_TRANSIT[u])){const d=D[u];for(let k=TEO[u],K=TEO[u+1];k<K;k++){const v=TEN[k],e=TEE[k];if(e.res<=1e-3||(HAS[v]&&NRES[v]<=1e-3)||(core&&OUT[v]&&v!==dst))continue;
         const nd=d+e.w;if(nd<(ST[v]===g?D[v]:Infinity)){D[v]=nd;ST[v]=g;P[v]=e;
           if(m===cap){cap*=2;const a=new Float64Array(cap),b=new Int32Array(cap);a.set(hd);b.set(hu);hd=DJ.hd=a;hu=DJ.hu=b;}
           let i=m++;hd[i]=nd;hu[i]=v;while(i>0){const p=(i-1)>>1;if(hd[p]<=hd[i])break;const td=hd[p],tu=hu[p];hd[p]=hd[i];hu[p]=hu[i];hd[i]=td;hu[i]=tu;i=p;}}}}
@@ -93,30 +103,31 @@ function routeCore(){
       for(let k=0;k<=last;k++){const i=ni[k];if(HAS[i])nodeTake(i,k&&k<last?amt*PASS[i]:amt);}
     }
     const ek=e.ek,nr=fnj,ci=fci;if(!e.told||e.dup){R2.egDesc[ek]=e.desc||(e.desc={lab:e.lab,city:e.city,k:e.k});e.told=true;}
+    let border=false;
     if(PN>0){
-      if(EFL){for(let k=0;k<PN;k++){const l=path[k],o=l.res;l.res=o-amt;if(o>1e-3&&l.res<=1e-3)EP++;l.ld+=amt;}}
-      else{for(let k=0;k<PN;k++){const l=path[k],o=l.res;l.res=o-amt;if(o>1e-3&&l.res<=1e-3)EP++;l.ld+=amt;carry(l,ek,nr,ci,amt);}}
+      if(EFL){for(let k=0;k<PN;k++){const l=path[k],o=l.res;l.res=o-amt;if(o>1e-3&&l.res<=1e-3)EP++;l.ld+=amt;if(E_BORDER[l.i])border=true;}}
+      else{for(let k=0;k<PN;k++){const l=path[k],o=l.res;l.res=o-amt;if(o>1e-3&&l.res<=1e-3)EP++;l.ld+=amt;carry(l,ek,nr,ci,amt);if(E_BORDER[l.i])border=true;}}
     }
     USED[x]+=amt;const r0=FREM[F],r1=r0-amt;FREM[F]=r1;if(r0>1e-6&&r1<=1e-6)REM_LEFT--;
-    {let ok=amt;const cf=CNB[ci],ce=e.cn,cn=NCN[nr],bz=FBZ[F]===1;
-      if(cf!==ce||(cf&&!cn)||(!cf&&cn&&e.k==='t')){let prem=(e.k==='t'&&e.prem)||(e.k==='p'&&e.pnc);
-        if(!prem)for(let k=0;k<PN;k++)if(path[k].hasPrem){prem=true;break;}
-        const loss=gfwLoss(prem,ev.gfw>day);R2.gfwLost+=amt*loss;R2.gfwCross+=amt;ok=amt*(1-loss);}
-      SRV[ci]+=ok;R2.served+=ok;if(bz)R2.bizSrv[CITIES[ci].id]+=ok;if(e.rank<=2)R2.peered+=ok;if(e.k==='t'){const k=e.ts*NN+nr;if(!TNS[k]){TNS[k]=1;if(!TNK[e.ts]){TNK[e.ts]=[];TORD.push(e);}TNK[e.ts].push(nr);}TNA[k]+=ok;}
+    {let ok=amt;const kx=e.kx,cf=CNB[ci],ce=e.cn,cn=NCN[nr],bz=FBZ[F]===1;
+      if(gfwCrosses(cf,ce,cn,kx===0,border)){let loss=EXGFW[x];
+        for(let k=0;k<PN;k++)if(E_PREM[path[k].i]){loss=Math.min(loss,PREM_LOSS);break;}
+        R2.gfwLost+=amt*loss;R2.gfwCross+=amt;ok=amt*(1-loss);}
+      SRV[ci]+=ok;R2.served+=ok;if(bz)R2.bizSrv[CITIES[ci].id]+=ok;if(e.rank<=2)R2.peered+=ok;if(kx===0){const k=e.ts*NN+nr;if(!TNS[k]){TNS[k]=1;if(!TNK[e.ts]){TNK[e.ts]=[];TORD.push(e);}TNK[e.ts].push(nr);}TNA[k]+=ok;}
         // Backhaul to transit: users notice the round trip to the exit. Up to 20 ms (about 1,500 km) is free, then
         // it gets worse, and past 50 ms broadband and internet services count as bad service (#…). Under sender pays,
         // Korean users notice any exit far away, transit or not, and much sooner.
         // Content bought through transit is fetched where the carrier hands it over (22-handoff.js): that leg has its own, bounded loss.
-        if(e.k==='t'||snd&&CITIES[ci].kr){const kl=snd&&CITIES[ci].kr,ho=e.ho===null?0:e.ho[nr];
+        if(kx===0||snd&&CITIES[ci].kr){const kl=snd&&CITIES[ci].kr,ho=e.ho===null?0:e.ho[nr];
           if(path.length||ho>0){let ms=0;if(path.length){ms=P.ms;if(ms<0){ms=0;for(let k=0;k<PN;k++)ms+=path[k].lat;P.ms=ms;}}const rtt=2*ms,lim=kl?KR_LAT_OK:LAT_OK;
             if(rtt>lim){LATP[ci]+=ok*(kl?krLatLoss(rtt):latLoss(rtt));if(!P.fg){P.fg=0;FARL.push(P,ci,e.ci);}P.fg+=ok;}
             if(ho>0){HOL[ci]+=ok*e.hoL[nr];const all=rtt+2*ho;
               if(rtt<=lim&&all>lim){const to=e.hoC[nr],hk=ci*NC+to,o=HOM.get(hk);if(o){o.g+=ok;if(all>o.ms)o.ms=all;}else HOM.set(hk,{src:ci,to,g:ok,ms:all});}}}
           // Evening congestion on the carrier's ports to the big content networks.
-          if(e.eve>0&&HBG[nr]===1){EVL[ci]+=ok*e.eve;}}const kx=e.kx;if(EGT[kx]===0&&!EGO.includes(kx))EGO.push(kx);EGT[kx]+=ok;if(!NEG[nr]){NEG[nr]=R2.netEg[NET_IDS[nr]]={c:0,p:0,ix:0,t:0};NEO.push(nr);}NEA[nr*4+kx]+=ok;
+          if(e.eve>0&&HBG[nr]===1){EVL[ci]+=ok*e.eve;}}if(EGT[kx]===0&&!EGO.includes(kx))EGO.push(kx);EGT[kx]+=ok;if(!NEG[nr]){NEG[nr]=R2.netEg[NET_IDS[nr]]={c:0,p:0,ix:0,t:0};NEO.push(nr);}NEA[nr*4+kx]+=ok;
       // Where each flow left (the PNI list asks what a PNI here would take over, #175).
       if(e.J>0){const m=e.byC||(e.byC=new Map()),v=m.get(ci);if(v){v[0]+=ok;if(bz)v[1]+=ok;}else m.set(ci,[ok,bz?ok:0]);}
-      if(e.k==='t'){FGT[F]+=ok;FTI[F]=e.xi;}else if(e.k==='ix'){FGI[F]+=ok;FII[F]=e.xi;}else if(e.k==='p'){if(e.ci===ci&&e.net===NET_IDS[nr])FGH[F]+=ok;else FGP[F]+=ok;}}
+      if(kx===0){FGT[F]+=ok;FTI[F]=e.xi;}else if(kx===1){FGI[F]+=ok;FII[F]=e.xi;}else if(kx===2){if(e.ci===ci&&PNIJ[x]===nr)FGH[F]+=ok;else FGP[F]+=ok;}}
     return amt;
   };
   // Shortest path first. With Auto-TE, whatever does not fit spills onto up to two alternate paths
@@ -138,7 +149,7 @@ function routeCore(){
   const tierSearch=(src,dst,keep,lim)=>{const n=TEO.length-1,core=CORE;if(!TSD||TSD.length!==n){TSD=new Float64Array(n);TSP=new Array(n);TSS=new Int32Array(n);TSG=0;}
     const g=++TSG,D=TSD,P=TSP,ST=TSS;let m=0;D[src]=0;ST[src]=g;TH[0]=0;THU[0]=src;m=1;
     while(m){let best=0;for(let i=1;i<m;i++)if(TH[i]<TH[best])best=i;const d=TH[best],u=THU[best];m--;TH[best]=TH[m];THU[best]=THU[m];
-      if(d>D[u])continue;if(u===dst)break;
+      if(d>D[u])continue;if(u===dst)break;if(u!==src&&NO_TRANSIT[u])continue;
       for(let k=TEO[u],K=TEO[u+1];k<K;k++){const v=TEN[k],e=TEE[k];if(e.w===Infinity||!(e.res>e.cap*keep+1e-3)||(HAS[v]&&NRES[v]<=1e-3)||(core&&OUT[v]&&v!==dst))continue;
         const nd=d+e.lat;if(nd>lim||!(nd<(ST[v]===g?D[v]:Infinity)))continue;D[v]=nd;ST[v]=g;P[v]=e;TH[m]=nd;THU[m]=v;m++;}}
     return ST[dst]===g?walkP(P,src,dst):null;};
@@ -146,7 +157,8 @@ function routeCore(){
     if(c){let ok=true;const p=c.path,ni=c.ni;for(let k=0;k<p.length;k++)if(!(p[k].res>p[k].cap*keep+1e-3)){ok=false;break;}
       if(ok)for(let k=0;k<ni.length;k++){const i=ni[k];if(HAS[i]&&!(NRES[i]>1e-3)){ok=false;break;}}
       if(ok)return pathMs(c)<=lim?c:null;}
-    const Q=tierSearch(src,dst,keep,Infinity);TC.set(key,Q||false);return Q&&pathMs(Q)<=lim?Q:null;};
+    const Q=CNB[src]||CNB[dst]?cnDetour(src,dst,wLat,keep)?.P:tierSearch(src,dst,keep,Infinity);
+    TC.set(key,Q||false);return Q&&pathMs(Q)<=lim?Q:null;};
   const tiers=(x,P,room,ci)=>{for(let t=0;t<TT.length&&room>1e-6;t++){const T=TT[t],keep=1-T.at;
       room-=push(x,P,room,keep);
       if(room<=1e-6||FREM[F]<=1e-6||!(USED[x]<CAPX[x]))break;
@@ -242,11 +254,12 @@ function routeCore(){
     W.set(A,w);return w;};
   return {nodeTake,carry,drop,
     nodes(o){({NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD}=o);EFL=!!o.EFL;},
-    run(o,PASSES,RANKS,RSET){({E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,ev,day,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
+    run(o,PASSES,RANKS,RSET){({E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,IGWS,EXGFW,E_BORDER,E_PREM,PREM_LOSS,PNIJ,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
         TE,SPILL,TT,teCache,adj,CORE,OUT,REACH,DSEL,PREFC,BRJ,COMP,SDi,SPi,ALONE,TR,base,eff}=o);
       NX=E.length;USED=new Float64Array(NX);CAPX=new Float64Array(NX);CIX=new Int32Array(NX);HPX=new Uint8Array(NX);DTX=new Float64Array(NX);VISX=new Int32Array(NX);
       for(let x=0;x<NX;x++){const e=E[x];USED[x]=e.used;CAPX[x]=e.cap;CIX[x]=e.ci;HPX[x]=e.hp;DTX[x]=e.dt;}
-      F=0;fci=0;fnj=0;Dv=null;Pv=null;PP=null;vis=0;GN=0;walked=[];EP=0;LRs=-1;LRD=null;
+      // Seed both allocation loops with today's constrained IP paths. Unrestricted pairs still walk SPi on demand.
+      F=0;fci=0;fnj=0;Dv=null;Pv=null;PP=null;vis=0;GN=0;walked=o.IPP||[];EP=0;LRs=-1;LRD=null;
       REM_LEFT=0;let caN=0;for(let i=0;i<NF;i++){if(FREM[i]>1e-6)REM_LEFT++;if(FCA[i])caN++;}
       CA_IDX=new Int32Array(caN);for(let i=0,k=0;i<NF;i++)if(FCA[i])CA_IDX[k++]=i;
       ACT_F=null;ACT_N=-1;

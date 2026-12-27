@@ -2,7 +2,7 @@
    (spPick()), and bringing them into view. */
 // Why a city on the map cannot be a landing, or ''.
 function spWhy(c){if(SPM.n.size>=OWNSYS_MAX)return tr('own_sys.a_system_has_2_to_n_landings',{n:OWNSYS_MAX});if(cnCity(c))return tr('own_cable.nobody_gives_a_foreign_network_a');if(!cityOn(c))return popOffWhy(c);
-  if(!landing(c))return tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name});return spLand(c)?'':sysFar(c);}
+  if(!landing(c))return tr('own_cable.city_has_no_cable_landing_station',{city:cityName(c)});return spLand(c)?'':sysFar(c);}
 // The city under a finger: one that can be a landing, or is one, goes before a closer one that cannot, unless the tap
 // is right on that one.
 function spHit(x,y){const ok=c=>SPM.n.has(c)||SPM.add.has(c),h=hitCity(x,y);if(!h||ok(h.id)||Math.hypot(h.sx-x,h.sy+4-y)<=9*iconScale())return h;return hitCity(x,y,28,ok)||h;}

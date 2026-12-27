@@ -80,7 +80,7 @@ const API_DOMAINS={
   leftFold:{kind:'enum',values:['done','badges','hot','slow','starve','ports','hsal','hsmore','hsoff']},
   netFilter:{kind:'enum',values:['all','out']},
   pniFilter:{kind:'enum',values:['all','t','worth','pni']},
-  listPage:{kind:'enum',values:['traffic','lease','conn','cust','nets','pni','pops','bb','links','routers','ddos']},
+  listPage:{kind:'enum',values:['traffic','lease','conn','cust','nets','pni','pops','bb','links','routers','ddos','myix','myixNew']},
   pmFilter:{kind:'enum',values:['all','up','ready','no','fed']},
   caiKind:{kind:'enum',values:['l','t','ix','p','r']},
   caiModel:{kind:'enum',values:['nano','pro','max']},
@@ -92,6 +92,9 @@ const API_DOMAINS={
   custSortKey:{kind:'enum',values:['mood','mo','bw','name','city']},
   connFilter:{kind:'enum',values:['all','k']},
   connSortKey:{kind:'enum',values:['k','city','name','use','mo']},
+  myIxUpMode:{kind:'enum',values:['all','hot']},
+  myIxFilter:{kind:'enum',values:['all','solo','riv','up','hot']},
+  myIxSortKey:{kind:'enum',values:['reg','name','fab','mem','use','net','up']},
   dfSource:{kind:'enum',values:['lease','build','cable']},
   cityIdArray:{kind:'array',of:'cityId'},
   // Anything a panel can reach: an exchange city, a rival exchange id, one of your own exchanges.

@@ -57,9 +57,9 @@ function pieIncFire(k){const P=S.pie;if(!P||!P.co)return false;const d=S.day;
     const i=pieAdd({type:'piefood',ref:cr,until:d+360,cost:piePrice(PIE_ROOMBA),fix:tr('pie_inc.food_fix'),msg:tr('pie_inc.food_msg',{crust:tr(CRUSTS[cr].n),n,p:pct(PIE_FOOD_MUL)})});
     pieFounder(N_('pie.fp_debris'),{c:cr});pieIncToast(i,tr('pie_inc.food_press'));compute();return true;}
   if(k==='rain'){const c=P.dishes.filter(x=>S.pops[x.city]&&Math.abs(CITY[x.city].lat)<=PIE_TROPIC&&!pieIncOf('pierain',x.city));if(!c.length)return false;const x=pick(c);
-    const i=pieAdd({type:'pierain',ref:x.city,until:d+rint(2,4),cost:0,msg:tr('pie_inc.rain_msg',{city:CITY[x.city].name})});pieIncToast(i,tr('pie_inc.rain_press'));compute();return true;}
+    const i=pieAdd({type:'pierain',ref:x.city,until:d+rint(2,4),cost:0,msg:tr('pie_inc.rain_msg',{city:cityName(x.city)})});pieIncToast(i,tr('pie_inc.rain_press'));compute();return true;}
   if(k==='dig'){const c=P.dishes.filter(x=>S.pops[x.city]&&!(x.down>S.day));if(!c.length)return false;const x=pick(c);
-    const i=pieAdd({type:'piedig',ref:x.city,until:d+rint(2,3),cost:PIE_DIG_FIX,msg:tr('pie_inc.dig_msg',{city:CITY[x.city].name})});x.down=Math.max(x.down||0,i.until);
+    const i=pieAdd({type:'piedig',ref:x.city,until:d+rint(2,3),cost:PIE_DIG_FIX,msg:tr('pie_inc.dig_msg',{city:cityName(x.city)})});x.down=Math.max(x.down||0,i.until);
     pieIncToast(i,tr('pie_inc.dig_press'));compute();return true;}
   if(k==='laser'){const c=crs(id=>pieLiveLas(id)>0);if(!c.length)return false;const cr=pick(c);
     const i=pieAdd({type:'pielaser',ref:cr,until:d+rint(3,4),cost:0,msg:tr('pie_inc.laser_msg',{crust:tr(CRUSTS[cr].n)})});i.until=Math.min(i.until,d+7);

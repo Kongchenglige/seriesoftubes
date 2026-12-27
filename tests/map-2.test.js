@@ -17,7 +17,7 @@ test('cable names never sit on top of each other', () => {
   const { ev, errors } = load();
   const L = labels(ev);
   assert.ok(L.length > 5, 'names are drawn');
-  assert.ok(L.some(l => l.t === 'Pan de Sal Cable Network'), 'the domestic cables are named');
+  assert.ok(L.some(l => l.t === 'PDSCN'), 'the domestic cables are named');
   const hit = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 6 && Math.abs(a.y - b.y) < 14;
   const clash = [];
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (hit(L[i], L[j])) clash.push(`${L[i].t} / ${L[j].t}`);
@@ -28,7 +28,7 @@ test('cable names never sit on top of each other', () => {
 test("a selected city's cables are always named", () => {
   const { ev, errors } = load();
   const plain = labels(ev).map(l => l.t), sel = labels(ev, 'ceb').map(l => l.t);
-  for (const n of ['Pan de Sal Cable Network', 'Philippines Long Distance Relationship', 'Diverge VisMin Express']) assert.ok(sel.includes(n), n);
+  for (const n of ['PDSCN', 'PLDT Domestic Fiber Optic Network', 'Converge VisMin Express']) assert.ok(sel.includes(n), n);
   assert.ok(sel.length >= plain.length);
   assert.deepEqual(errors, []);
 });

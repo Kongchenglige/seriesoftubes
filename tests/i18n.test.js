@@ -51,7 +51,7 @@ function tour(ev) {
   // A cable the Baltic event can hit, so the anchor badge does not depend on what the random days built.
   step('baltic cable', "if(!S.pops.hel)ACT.buildPop({city:'hel'});UI.via='clion';openLinkModal('fra','hel');ACT.buildLink({tier:0});closeModal();UI.via=null");
   const evSrc = ev('fireEvent.toString()');
-  for (const e of ['viral', 'price', 'grant', 'sanction', 'tariff', 'hijack', 'landban', 'shutdown', 'redsea', 'baltic', 'runet', 'typhoon', 'golden', 'gfw', 'gulf']) {
+  for (const e of ['viral', 'price', 'grant', 'sanction', 'tariff', 'hijack', 'landban', 'shutdown', 'redsea', 'baltic', 'runet', 'typhoon', 'golden', 'double11', 'gfw', 'gulf']) {
     const patched = evSrc.replace(/^function fireEvent/, 'function').replace('const e=pick(opts);', `const e='${e}';`);
     assert.ok(patched.includes(`const e='${e}';`), 'fireEvent still has the hook this tour forces');
     step('event ' + e, `window.__fe=${patched};__fe();dayTick();ACT.leftTab({t:'deals'})`);
@@ -127,11 +127,11 @@ test('a scenario started in English shows its Italian name after switching', () 
   assert.ok(ev("document.getElementById('hAsn').textContent").includes(name));
 });
 
-// The whole tour in English and Italian (plural forms): what it finds, a raw label, NaN, a throw, comes from the code, the
+// The whole tour in English, Italian and Chinese: what it finds, a raw label, NaN, a throw, comes from the code, the
 // same in every language, and the dictionaries themselves are checked by tests/gameplay-rules.test.js (C3). The other
 // languages check their own few labels.
 for (const lang of ['en', 'it', 'pt', 'fr', 'es', 'de', 'ja', 'ko', 'zh']) {
-  const full = lang === 'en' || lang === 'it';
+  const full = lang === 'en' || lang === 'it' || lang === 'zh';
   test(full ? `${lang}: every screen, failure and event renders without errors or unfilled placeholders` : `${lang}: How to play and the top bar in ${lang}`, () => {
     const { ev, errors } = load(lang === 'en' ? {} : { lang });
     seed(ev, 3);
@@ -194,3 +194,97 @@ test('the translation check catches labels the build could not see, and English-
   assert.ok(problems.some((p) => p.includes('pnis.foo_bar') && p.includes('N_()')), 'a bare label');
   assert.ok(problems.some((p) => p.includes('not a label')), 'English text where a label belongs');
 });
+
+test('Chinese city labels and search keep the English names and the carrier aliases', () => {
+  const { ev, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  assert.equal(ev('document.documentElement.lang'), 'zh');
+  ev("ACT.titleStep({s:'co'})");
+  assert.equal(ev("document.querySelector('#homeSel option[value=qdo]').textContent"), '青岛');
+  assert.equal(ev('CITY.qdo.name'), 'Qingdao');
+  assert.ok(ev('CITIES.every(c=>!!CITY_ZH[c.id])'));
+  ev("ACT.pickStart({city:'qdo'});ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
+  for (const [q, id] of Object.entries({ qdo: 'qdo', Qingdao: 'qdo', 青岛: 'qdo', qd: 'qdo', sz: 'szx', wlmq: 'urc', xm: 'xmn', bj: 'pek', 东京: 'tok', 澳门: 'mfm' })) {
+    assert.equal(ev(`findCities('${q}')[0]`), id, q);
+  }
+  for (const [q, id] of Object.entries({ 4134: 'ctc', 4809: 'cn2', 23764: 'ctg', 4837: 'cun', 9929: 'cui', 9808: 'cmb', 58453: 'cmi', 7641: 'cgb', 4538: 'cer', 7497: 'csn', 17622: 'cnt', 9931: 'ctcp', 中国联通: 'cun' })) {
+    assert.ok(ev(`nlHit(NET.${id},'${q}')`), q);
+    assert.ok(ev(`findAll('${q}').find(g=>g.g==='net').rows.some(r=>r[1].id==='${id}')`), q);
+  }
+  assert.match(ev("cnFacts('qdo')+chinaSection('qdo')"), /国际通信业务出入口局.*独家运营商.*中国联通/);
+  assert.match(ev("cnFacts('zhy')"), /国家新型互联网交换中心.*东数西算枢纽/);
+  assert.deepEqual(errors, []);
+});
+
+test('switching to Chinese rebuilds transit and PNI labels and keeps English RouteScript names', () => {
+  const en = load();
+  en.ev("ACT.pickStart({city:'qdo'});ACT.start({});S.cash=1e8;ACT.launchBB({city:'qdo'});ACT.buyTransit({city:'qdo',net:'cun',tier:1})");
+  en.ev("S.pni.push({id:'aliqdo',net:'abc',city:'qdo',tier:1});compute()");
+  const labels = "Object.values(R.egDesc).map(d=>d.lab).join('|')";
+  assert.equal(en.ev("netName('cun')"), 'China Unicom');
+  assert.match(en.ev(labels), /China Unicom/);
+  assert.match(en.ev(labels), /Alibaba Cloud China/);
+  assert.ok(en.ev('LABS.size') >= 2);
+  en.ev("ACT.langSet({v:'zh'})");
+  assert.equal(en.ev('LABS.size'), 0);
+  assert.deepEqual(en.errors, []);
+
+  // Switching languages reloads the page. Reopen the exact save written by langSet.
+  const { ev, errors } = load({ lang: en.ev("localStorage.getItem('sot-lang')"), storage: { 'sot-save-v1': en.ev('slotRaw(UI.slot)') } });
+  assert.equal(ev("netName('cun')"), '中国联通');
+  assert.equal(ev('netName(NET.ctc)'), '中国电信');
+  assert.equal(ev("netName({id:'ctc',fed:'player',name:'Alice ISP'})"), 'Alice ISP');
+  assert.equal(ev("NET.cun.name"), 'China Unicom');
+  assert.equal(ev("teParse('prefer transit China Unicom').up.cun"), 'prefer');
+  assert.match(ev(labels), /中国联通/);
+  assert.match(ev(labels), /阿里云（中国）/);
+  assert.doesNotMatch(ev("[...LABS.values()].join('|')"), /China Unicom|Alibaba Cloud China/);
+  assert.match(ev("pniListHtml('qdo')"), /阿里云（中国）/);
+  ev("selectCity('qdo');ACT.tab({t:'up'})");
+  assert.match(ev("document.getElementById('panelBody').textContent"), /中国电信/);
+  for (const q of ['中国联通', 'China Unicom', 'AS4837']) {
+    ev(`UI.netQ=UI.nlQ=${lit(q)}`);
+    assert.ok(ev("netKeep(NET.cun,true) && !netKeep(NET.ctc,true)"), q);
+    assert.match(ev('netsTab()'), /中国联通/, q);
+    assert.match(ev('findRows(UI.nlQ)'), /中国联通/, q);
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('Chinese cable planner localizes landings and explains unavailable 2-char Chinese or alias cities', () => {
+  const { ev, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  ev("ACT.pickStart({city:'tok'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.lvl=10;S.won=1;S.cash=1e10;ACT.buildPop({city:'sin'});ACT.sysPlan({a:'tok',b:'sin'});ACT.cpOpen({act:'spAdd'})");
+  assert.match(ev("document.getElementById('panelBody').textContent"), /1\. 东京.*2\. 新加坡/s);
+  assert.equal(ev("cpFind('spAdd','香港').rows[0][0]"), 'hkg');
+  assert.equal(ev("cpFind('spAdd','xg').rows[0][0]"), 'hkg');
+  assert.match(ev("cpRows('spAdd','香港')"), /距(东京|新加坡)/);
+  assert.match(ev("cpFind('spAdd','上海').why"), /海缆|外国|许可证|牌照/);
+  assert.match(ev("cpFind('spAdd','qd').why"), /海缆|外国|许可证|牌照/);
+  assert.match(ev("cpFind('spAdd','法兰克福').why"), /法兰克福/);
+  assert.deepEqual(errors, []);
+});
+
+test('Chinese UI localizes domestic cache names, tier badges, city names, and fixed telecom terms', () => {
+  const { ev, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  ev("ACT.pickStart({city:'pek'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=10;");
+  assert.equal(ev("cacheName('dyc')"), '火山引擎边缘节点');
+  assert.equal(ev("cacheName('tcs')"), '腾讯云 EdgeOne');
+  assert.equal(ev("cacheName('bil')"), '哔哩哔哩边缘节点');
+  assert.equal(ev("cacheName('iqy')"), '爱奇艺 HCDN');
+  assert.equal(ev("cacheName('wsc')"), '网宿边缘 CDN');
+  assert.equal(ev("cacheName('nfx')"), 'Open Connect');
+  assert.equal(ev("tierText('Tier 1')"), 'T1');
+  assert.equal(ev("tierText('Tier 3')"), 'T3');
+  assert.equal(ev("tr('common.open')"), '打开');
+  assert.match(ev("tr('common.no')"), /^(否|拒绝)$/);
+  assert.match(ev("tr('common.decommission')"), /^(下线|下线拆除)$/);
+  assert.equal(ev("tr('dashboard.in_in_out_out',{in:'$1',out:'$2'})"), '收入 $1 · 支出 $2');
+  assert.equal(ev("tr('common.jan')"), '1月');
+  assert.equal(ev("cityName('pek')"), '北京');
+  ev("ACT.buyIx({city:'pek',tier:1,signed:true});compute();selectCity('pek');ACT.tab({t:'peer'})");
+  const peerTxt = ev("document.getElementById('panelBody').textContent");
+  assert.match(peerTxt, /抖音集团 \/ 火山引擎|火山引擎边缘节点/);
+  assert.doesNotMatch(peerTxt, /Volcano Edge Cache|Bilibili Edge Cache|Wangsu Edge CDN/);
+  assert.deepEqual(errors, []);
+});
+
+

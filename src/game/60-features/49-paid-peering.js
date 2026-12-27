@@ -27,7 +27,7 @@ function txReach(n){const r=S.tx.pp.r;if(r===2)return true;if(r===1)return txNet
 const txPpAsked=n=>!!n&&!n.fed&&n.pol!=='paid'&&!txCust(n.id)&&!(S.tx.ovr[n.id]&&S.tx.ovr[n.id].k==='peer');
 // An exchange of yours the network could join: myIxCands()'s rule (in its city or region, never a Tier 1), room on the fabric.
 const txIxDoor=n=>Object.keys(S.myIx).find(x=>{const m=S.myIx[x],c=ixCity(x);
-  return n.type!=='t1'&&!m.members.includes(n.id)&&m.members.length<myFab(x).max&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg));})||null;
+  return myIxDpiLive(x)&&!m.members.includes(n.id)&&m.members.length<myIxMaxMem(x)&&myIxReach(n,c);})||null;
 // The terms it would get: one never asked to pay gets cost shared where you charge; "join my exchange" without one it
 // could join is cost shared.
 function txPniT(n){const t=S.tx.pp.pni;if((t==='paid'||t==='ix')&&!txPpAsked(n))return 'share';return t==='ix'&&!txIxDoor(n)?'share':t;}
@@ -61,7 +61,7 @@ function txAutoNo(n,k,d){const id=n.id;txMood(id,'auto');txMSet(id,e=>{e.na=d+TX
   const D=S.pdesk;if(D&&D.w===Math.floor(d/7))D.n=(D.n||0)+1;}
 // A notice over price ('fee') or the policy ('push'): a month, then a dispute (48-peering-disputes.js).
 function txPpNotice(n,w,d){if(!txGrudgeStart(n.id,w,d+TX_NOTICE))return;
-  toast(tr('peering_disputes.notice',{net:esc(n.name),date:dateStr(d+TX_NOTICE),want:txWant(n,w)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id:n.id}}]);}
+  toast(tr('peering_disputes.notice',{net:esc(netName(n)),date:dateStr(d+TX_NOTICE),want:txWant(n,w)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id:n.id}}]);}
 /* What a network does about its PNIs ps at your price lv: due those not paid at it yet; take the ones of them it pays
    for, the busiest first (then the biggest: one it stopped using carries nothing), as long as all it pays for
    together are worth their bill; rest the others, which it stops
@@ -76,7 +76,7 @@ const txPpPay=(ps,lv)=>{for(const p of ps){p.fee=lv;p.sh=1;delete p.q;}};
    or a big one that would pay for none gives notice. Then a big network pushed off the public exchanges with nowhere
    to go gives notice. Says whether the month was spent. */
 function txPpMonth(n,L,d){const id=n.id;if(txDark(id)||txNotice(id))return false;
-  const ps=S.pni.filter(p=>p.net===id&&pniOn(p)),paid=S.tx.pp.pni==='paid'&&txPpAsked(n),lv=txPnif(S.tx.pp.pf),v={net:esc(n.name)};let did=false;
+  const ps=S.pni.filter(p=>p.net===id&&pniOn(p)),paid=S.tx.pp.pni==='paid'&&txPpAsked(n),lv=txPnif(S.tx.pp.pf),v={net:esc(netName(n))};let did=false;
   const back=ps.filter(p=>'q' in p&&!(paid&&!(p.fee>=lv)));
   if(back.length){for(const p of back)delete p.q;toast(tr('paid_peering.back',v),'good');}
   const T=paid?txPpTake(n,L,ps,lv):null;
@@ -94,7 +94,7 @@ function txPpBack(n,L,e,d){const id=n.id;let ok;
     // one on order counts too
     ok=!T||!T.fight;if(ok&&T)txPpPay(T.take,lv);}
   else ok=!txPushed(n)||txFreeOf(id);
-  if(!ok)return;txGrudgeEnd(id);toast(tr('paid_peering.withdrawn',{net:esc(n.name)}),'good');}
+  if(!ok)return;txGrudgeEnd(id);toast(tr('paid_peering.withdrawn',{net:esc(netName(n))}),'good');}
 // The networks the monthly driver does not visit (txCands(): content networks, open ones) on their own day of the
 // month, when they have a PNI with you and you charge or one of theirs is stopped.
 const txCandOf=n=>!!(n.up&&n.up.length)||n.pol==='restrictive'||n.pol==='selective'&&n.share>=TX_BIG;
@@ -102,7 +102,7 @@ const txSlotOf=id=>(TX_SLOT-txH(id,'slot')%TX_SLOT)%TX_SLOT;
 // From txDay(): old declines drop, a PNI whose notice ran out says so, and the other networks' months.
 function txPpDay(d){if(!txOn())return;
   if(S.tx.dl.length)S.tx.dl=S.tx.dl.filter(e=>e.d>d-TX_DL_D&&NET[e.net]);
-  for(const p of S.pni)if(p.q===d&&NET[p.net])toast(tr('paid_peering.stopped',{net:esc(NET[p.net].name)}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id:p.net}}]);
+  for(const p of S.pni)if(p.q===d&&NET[p.net])toast(tr('paid_peering.stopped',{net:esc(netName(p.net))}),'bad',[{l:tr('common.network_6974'),act:'netFocus',args:{id:p.net}}]);
   if(S.tx.pp.pni!=='paid'&&!S.pni.some(p=>'q' in p))return;const seen=new Set();
   for(const p of S.pni){const n=NET[p.net];if(!n||n.fed||seen.has(n.id)||txCandOf(n)||merged(n.id))continue;seen.add(n.id);
     if(txSlotOf(n.id)!==d%TX_SLOT)continue;const L=txLedger(n);if(!L)continue;if(txNotice(n.id))txWithdraw(n,L,d);else txPpMonth(n,L,d);}}
@@ -156,7 +156,7 @@ function txPolGo(ch,ok,ta){const v=txPolPrev(ch);if((v.end||v.conf)&&!ok){openMo
   if(ok)closeModal();txPolSet(ch);if(v.back)toast(trn('peering_desk.n_sessions_come_back',v.back),'good');after();if(ok&&ta)taModal();else taRefresh();}
 
 /* ---------- each setting's preview ---------- */
-const txNames=ids=>{const nm=ids.map(id=>esc(NET[id].name));return nm.length<=4?pdeskList(nm):nm.slice(0,3).join(', ')+' '+trn('paid_peering.and_n_more',nm.length-3);};
+const txNames=ids=>{const nm=ids.map(id=>esc(netName(id)));return nm.length<=4?pdeskList(nm):nm.slice(0,3).join(', ')+' '+trn('paid_peering.and_n_more',nm.length-3);};
 /* Only on my exchange: the networks it leaves without a free path that an exchange of yours could take (sent), how many
    of them would join at its price, and the big ones that would give notice instead; without an exchange of yours, a
    line saying so. */
@@ -208,7 +208,7 @@ const TX_POL_IN={ppol:['bar','r'],pni:['pf'],mf:['ms']};
 const txSeg=(k,vals,lab,ta,act='txPol')=>`<div class="seg">${vals.map(v=>btn(lab(v),act,ta?{k,v,ta:1}:{k,v},txPolCur(k)===v?'sm':'ghost sm')).join('')}</div>`;
 // Where you could found an exchange: your POP with the most eyeballs that may have one.
 const txFoundAt=()=>Object.keys(S.pops).filter(c=>!foundIxWhy(c)).sort((a,b)=>CITY[b].P-CITY[a].P||(a<b?-1:1))[0]||null;
-const txFoundB=ta=>{const c=txFoundAt();return c?btn(tr('paid_peering.found_one',{city:esc(CITY[c].name)}),ta?'taGo':'focusCity',{city:c},'ghost sm'):'';};
+const txFoundB=ta=>{const c=txFoundAt();return c?btn(tr('paid_peering.found_one',{city:esc(cityName(c))}),ta?'taGo':'focusCity',{city:c},'ghost sm'):'';};
 function txPolRows(ta){return Object.keys(TX_POL).filter(k=>TX_POL[k].row).sort((a,b)=>TX_POL[a].o-TX_POL[b].o).map(k=>{const r=TX_POL[k].row(ta);if(!r)return '';
   const ph=isPhone(),open=!ph||!!(UI.fold&&UI.fold['pp_'+k]);
   const t=tr(TX_POL[k].t);return `<div class="pprow">${ph?foldB(`<b>${t}</b> · ${r.s}`,'ppFold',{k},open,'ghost sm pph'):`<div class="nm">${t}</div>`}${open?r.h:''}</div>`;}).join('');}
@@ -238,11 +238,11 @@ function txLetNeed(n){const id=n.id,e=S.tx.m[id],t=S.tx.pp.pni;
 // Let it in: the exception, its PNIs back in use and free of your fee, a notice over price or the policy withdrawn.
 function txLetGo(n){const id=n.id,e=S.tx.m[id];S.tx.ovr[id]={k:'peer',d:S.day};for(const p of S.pni)if(p.net===id){delete p.q;delete p.fee;}
   S.tx.dl=S.tx.dl.filter(x=>x.net!==id);if(e&&e.ga>S.day&&(e.gw==='fee'||e.gw==='push'))txGrudgeEnd(id);
-  toast(tr('peering_disputes.let_in_done',{net:esc(n.name)}),'good');}
+  toast(tr('peering_disputes.let_in_done',{net:esc(netName(n))}),'good');}
 
 /* ---------- what the panels show ---------- */
 // A PNI's row: the fee its network pays you, or the day it stops or stopped using it.
-function txPniFeeL(n,p){if(!txOn()||!p)return '';const v={net:esc(n.name)};
+function txPniFeeL(n,p){if(!txOn()||!p)return '';const v={net:esc(netName(n))};
   if('q' in p)return `<div class="meta"><b>${p.q<=S.day?tr('paid_peering.unused_since',{...v,date:dateStr(p.q)}):tr('paid_peering.stops_on',{...v,date:dateStr(p.q)})}</b></div>`;
   return p.fee?`<div class="meta">${tr('paid_peering.paid_line',{...v,price:tr('common.price_mo',{price:fmt$(p.fee)})})}</div>`:'';}
 /* In a network's panel, under how it sees you: its PNIs' fee or stop, and its options under your terms: what Only on my

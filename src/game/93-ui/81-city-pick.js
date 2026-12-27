@@ -10,12 +10,12 @@ const cpBox=act=>document.querySelector(`[data-cpick="${act}"]`);
 function spCitySel(act,cs,lead,near){CP[act]={cs,lead,near:near||[]};const el=cpIn(act);return cpHtml(act,!!el,el?el.value:'');}
 function cpHtml(act,open,q=''){const {lead}=CP[act];
   if(!open)return `<div class="cpick" data-cpick="${act}"><button class="cpopen" data-act="cpOpen" data-args="${esc(JSON.stringify({act}))}"><span aria-hidden="true">🔍</span> ${esc(lead)}</button></div>`;
-  return `<div class="cpick on" data-cpick="${act}"><div class="cphead"><b>${esc(lead.replace(/…$/,''))}</b>${UI.cpGot?`<span class="meta">✓ ${esc(tr('own_sys.city_added',{city:CITY[UI.cpGot].name}))}</span>`:''}</div>
+  return `<div class="cpick on" data-cpick="${act}"><div class="cphead"><b>${esc(lead.replace(/…$/,''))}</b>${UI.cpGot?`<span class="meta">✓ ${esc(tr('own_sys.city_added',{city:cityName(UI.cpGot)}))}</span>`:''}</div>
     <div class="cpbar"><input class="t" id="findIn" data-cp="${act}" type="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(tr('find.city_country_or_exchange'))}" aria-label="${esc(lead)}" aria-controls="findList" value="${esc(q)}">${btn(tr('common.done_8dd3'),'cpClose',{},'ghost sm')}</div>
     ${cpFromRow(act)}<div id="findList" class="findlist cplist" role="list">${cpRows(act,q)}</div></div>`;}
 // Which landing the distances count from: the nearest of them all, or one the player names.
 function cpFromRow(act){const {near}=CP[act];if(near.length<2)return '';const f=near.includes(UI.cpFrom)?UI.cpFrom:'';
-  return `<div class="cpfrom"><span class="meta">${tr('own_sys.distance_from')}</span>${segB(tr('own_sys.nearest_landing'),'cpFrom',{c:''},!f)}${near.map(c=>segB(esc(CITY[c].name),'cpFrom',{c},f===c)).join('')}</div>`;}
+  return `<div class="cpfrom"><span class="meta">${tr('own_sys.distance_from')}</span>${segB(tr('own_sys.nearest_landing'),'cpFrom',{c:''},!f)}${near.map(c=>segB(esc(cityName(c)),'cpFrom',{c},f===c)).join('')}</div>`;}
 // Typos between q and the closest start of t: a wrong, missing, extra or swapped letter each.
 function typoDist(q,t,max){t=t.slice(0,q.length+max);let b=null,a=Array.from({length:t.length+1},(_,j)=>j);
   for(let i=1;i<=q.length;i++){const r=[i];for(let j=1;j<=t.length;j++){const c=q[i-1]===t[j-1]?0:1;r[j]=Math.min(a[j]+1,r[j-1]+1,a[j-1]+c);if(b&&j>1&&q[i-1]===t[j-2]&&q[i-2]===t[j-1])r[j]=Math.min(r[j],b[j-2]+1);}b=a;a=r;}
@@ -25,13 +25,14 @@ function cityTypo(e,q){q=findWords(q).join(' ');const max=q.length<4?0:q.length<
   const W=e.typo||(e.typo=[e.name,e.ctry,e.xtra].map(s=>{const w=findWords(s);return w.map((_,i)=>w.slice(i).join(' '));}));
   for(let i=0;i<W.length;i++){const d=Math.min(...W[i].map(t=>typoDist(q,t,max)));if(d<=max)return 6+i+d/10;}return -1;}
 // Why a city typed by name is not on offer, when that is plain; '' otherwise.
-const cpWhyNot=(c,near,act)=>near.includes(c)?tr('own_sys.city_is_already_a_landing',{city:CITY[c].name}):!cityOn(c)?'':cnCity(c)?tr('own_cable.nobody_gives_a_foreign_network_a'):!landing(c)?tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name}):!spLand(c)?sysFar(c):act==='spStub'&&!spCoast(c)?tr('own_sys.no_spot_at_sea_for_a',{city:CITY[c].name}):'';
+const cpWhyNot=(c,near,act)=>near.includes(c)?tr('own_sys.city_is_already_a_landing',{city:cityName(c)}):!cityOn(c)?'':cnCity(c)?tr('own_cable.nobody_gives_a_foreign_network_a'):!landing(c)?tr('own_cable.city_has_no_cable_landing_station',{city:cityName(c)}):!spLand(c)?sysFar(c):act==='spStub'&&!spCoast(c)?tr('own_sys.no_spot_at_sea_for_a',{city:cityName(c)}):'';
 // What matches, as {why, rows: [city, km, the landing it is measured from]}: best match first, then the closest (with
 // nothing to measure from, your POPs and then the biggest cities). Typos only count when no name matches as typed.
 function cpFind(act,q){q=fold(q);const {cs,near}=CP[act],ok=new Set(cs),from=near.includes(UI.cpFrom)?[UI.cpFrom]:near,H=new Map();let named=!q,why='';
-  if(q){const ix=findIndex();for(const e of ix){if(!ok.has(e.id))continue;const s=e.name===q?-1:cityScore(e,q);if(s<0&&e.name!==q)continue;
+  if(q){const ix=findIndex();for(const e of ix){if(!ok.has(e.id))continue;const ex=e.name===q||(e.zh&&e.zh===q)||e.id===q||e.aliases.includes(q),s=ex?-1:cityScore(e,q);if(s<0&&!ex)continue;
       H.set(e.id,s===3&&!(' '+e.ctry).includes(' '+q)?3.5:s);if(s<3)named=true;}
-    if(!named&&q.length>2)why=ix.filter(e=>!ok.has(e.id)&&e.name.startsWith(q)).sort((a,b)=>(CITY[b.id].P||0)-(CITY[a.id].P||0)).map(e=>cpWhyNot(e.id,near,act)).find(Boolean)||'';
+    const whyHit=e=>(q.length>2&&e.name.startsWith(q))||(e.zh&&q.length>=2&&e.zh.startsWith(q))||(LANG==='zh'&&q.length>=2&&(e.id===q||e.aliases.includes(q)));
+    if(!named)why=ix.filter(e=>!ok.has(e.id)&&whyHit(e)).sort((a,b)=>(CITY[b.id].P||0)-(CITY[a.id].P||0)).map(e=>cpWhyNot(e.id,near,act)).find(Boolean)||'';
     if(!named&&!why)for(const e of ix)if(ok.has(e.id)&&!H.has(e.id)){const s=cityTypo(e,q);if(s>=0)H.set(e.id,s);}
   }else for(const c of cs)H.set(c,0);
   const mine=c=>S.pops[c]?0:1;
@@ -39,7 +40,7 @@ function cpFind(act,q){q=fold(q);const {cs,near}=CP[act],ok=new Set(cs),from=nea
     .sort((a,b)=>a[3]-b[3]||a[1]-b[1]||mine(a[0])-mine(b[0])||(CITY[b[0]].P||0)-(CITY[a[0]].P||0))};}
 function cpRows(act,q){const {why,rows}=cpFind(act,q),n=UI.cpMore?rows.length:CP_N,p=t=>`<p class="meta cpnote">${t}</p>`;
   if(!rows.length)return p(why?esc(why):tr('find.no_city_matches_q',{q:esc(q.trim())}));
-  return (why?p(esc(why)):'')+rows.slice(0,n).map(([c,km,x],i)=>findRow({k:'city',id:c,act:'cpPick',args:{act,v:c}},i===UI.findAt,x?tr('own_sys.km_from_city',{km:km.toLocaleString(),city:CITY[x].name}):'')).join('')
+  return (why?p(esc(why)):'')+rows.slice(0,n).map(([c,km,x],i)=>findRow({k:'city',id:c,act:'cpPick',args:{act,v:c}},i===UI.findAt,x?tr('own_sys.km_from_city',{km:km.toLocaleString(),city:cityName(x)}):'')).join('')
     +(rows.length>n?`<button class="row findrow findmore" role="listitem" data-act="cpMore" data-args="{}"><span class="grow meta">${tr('dashboard.n_more',{n:rows.length-n})}</span></button>`:'');}
 /* A panel is patched by position (morph()): a landing more before an open picker would swap out the box being typed in.
    Pad or trim the rows before it first, so it stays the same box: its text, the caret, a half-typed Japanese word and

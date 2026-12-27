@@ -9,7 +9,7 @@ Object.assign(ACT,{
    const h=rsHost(a,b),k=rsKm(a,b),id=uid(),ready=S.day+leadDays(SPX_DAYS);
    S.links.push({id,a,b,kind:'spec',host:h,sys:rsSys(h,k.km),blocks,term,ch:[],km:k.km,sub:!!k.sc,cable:k.sc?k.sc.cid:null,own:false,mo:rsBlockMo(a,b,term)*blocks,trench:rsTrench(a,b,h),cut:0,day:S.day,ready,end:ready+365*term});
    if(UI.pending)closeModal();UI.sel={type:'link',id};UI.dfSrc='lease';
-   toast(tr('spectrum.ordered',{host:esc(WAVECO[h]),a:CITY[a].name,b:CITY[b].name,n:leadDays(SPX_DAYS)}),'goal');sfx('build');after();},
+   toast(tr('spectrum.ordered',{host:esc(WAVECO[h]),a:cityName(a),b:cityName(b),n:leadDays(SPX_DAYS)}),'goal');sfx('build');after();},
 });
 // Optics on rented spectrum: the host's rules instead of a line system of your own.
 {const f=ACT.addCh;ACT.addCh=a=>{const l=a&&S.links.find(x=>x.id===a.id);if(!l||l.kind!=='spec')return f(a);const o=a.o,O=OPT[o];if(!O)return;

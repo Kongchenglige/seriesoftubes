@@ -4,7 +4,7 @@
    on the pin is down it follows routing, as a protected wave would, and it comes back by itself. */
 const PATH_ALT=3,PATH_FAR=1000;
 const pathKind=b=>{const T=BIZ_T[b.type];if(pzOn()||!T||capPend(b)||!b.city2)return '';return T.fiber?(b.link?'fiber':''):T.l2&&!b.sites?'circuit':'';};
-const pathCity=c=>CITY[c].name,pathStr=p=>p.map(pathCity).join(' → ');
+const pathCity=c=>cityName(c),pathStr=p=>p.map(pathCity).join(' → ');
 const samePair=(l,a,b)=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a);
 const fibLab=l=>tr('customer_paths.fiber_label',{name:l.cname?esc(l.cname):capName(l),km:Math.round(l.km).toLocaleString()});
 // Why this fiber cannot take this customer, in the same terms as the market that sold it: waves only where the broker

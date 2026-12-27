@@ -82,7 +82,7 @@ function pgFlows(list,cap,hi){const out=[],L=pgArr(list),seen=new Set();let n=0;
     const sky=f.k==='c'||f.k==='b',h=(sky?Math.max(200,Math.min(2000,pgNum(f.alt,550))):550)/6371*PG_XF,raw=new Float32Array((PG_ARC+1)*3),so=Math.sin(om);
     for(let i=0;i<=PG_ARC;i++){const s=i/PG_ARC,p=Math.sin((1-s)*om)/so,q=Math.sin(s*om)/so,r=1+h*(sky?Math.min(1,s/0.15,(1-s)/0.15):Math.sin(Math.PI*s));
       raw[i*3]=(p*a[0]+q*b[0])*r;raw[i*3+1]=(p*a[1]+q*b[1])*r;raw[i*3+2]=(p*a[2]+q*b[2])*r;}
-    const nm=me?ids.slice(0,2).map(c=>typeof c==='string'&&Object.prototype.hasOwnProperty.call(CITY,c)?CITY[c].name:''):null;
+    const nm=me?ids.slice(0,2).map(c=>typeof c==='string'&&Object.prototype.hasOwnProperty.call(CITY,c)?cityName(c):''):null;
     out.push({id:f.id,sky,w:Math.min(7,1.2+1.5*Math.log10(1+g))+(me?2:0),raw,pos:new Float32Array(raw.length),pk:Math.min(4,1+Math.floor(Math.log10(1+g))),nm});};
   if(hi)take(L.find(f=>f&&f.id===hi));for(const f of L){if(out.length>=cap)break;take(f);}return out;}
 const pgLoadCol=u=>u>=0.9?'#FF4D5E':u>=0.6?'#FFAA1F':'#22C47A';
@@ -171,7 +171,7 @@ function pgDraw(ctx,W,H){
   // The city picked in the Dishes tab: a pulsing ring and its name.
   if(PG.focus&&isCity(PG.focus)){const v=new Float32Array(3);pgUnit(CITY[PG.focus].lon,CITY[PG.focus].lat,v,0);const b=pgRot(v,new Float32Array(3),1);
     if(b[0]>0.05){const [x,y]=P(b,0),r=10+Math.sin(t*4)*2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.lineWidth=2.5;ctx.strokeStyle=st.hi;ctx.stroke();
-      ctx.font='800 12px Nunito,sans-serif';ctx.textBaseline='middle';const nm=CITY[PG.focus].name,w=ctx.measureText(nm).width+10,lx=Math.max(2,Math.min(W-w-2,x-w/2)),ly=y-r-14;
+      ctx.font='800 12px Nunito,sans-serif';ctx.textBaseline='middle';const nm=cityName(PG.focus),w=ctx.measureText(nm).width+10,lx=Math.max(2,Math.min(W-w-2,x-w/2)),ly=y-r-14;
       ctx.fillStyle=night?'rgba(11,16,48,.9)':'rgba(255,255,255,.95)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(lx,ly-10,w,20,8);else ctx.rect(lx,ly-10,w,20);ctx.fill();ctx.strokeStyle=st.hi;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=night?'#FFFFFF':st.ink;ctx.fillText(nm,lx+5,ly);}}
   PG.geo={cx,cy,R};
   if(!PG.noSats)sats(true);

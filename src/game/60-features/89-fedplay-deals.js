@@ -223,15 +223,15 @@ function fedExits(E){const f=S.fed;if(!f||!f.deals.length)return;const lk=S.ev.l
 // The same exits as plain descriptions: {k ('t' transit, 'p' private), id, city, cap (Gbps), lab, net (the player), set (reached)}.
 function fedDealExits(){const out=[],f=S.fed;if(!f)return out;
   for(const d of f.deals){if(!d.on)continue;const n=fedNetOf(d.key);if(!n||n.fst==='dark')continue;const T=d.terms,id=n.id,one=new Set([id]),k='fed:'+d.id;
-    if(d.deal==='peering'&&T.via==='pni'){for(const c of T.at)if(popUp(c))out.push({k:'p',pni:1,id:k+':'+c,city:c,cap:FEDP_PNI_G,lab:labOf(N_('common.pni_with_net'),'net',n.name),net:id,set:one});}
-    else if(d.deal==='pni'){if(popUp(T.at))out.push({k:'p',pni:1,id:k,city:T.at,cap:T.mbps/1000,lab:labOf(N_('common.pni_with_net'),'net',n.name),net:id,set:one});}
-    else if(d.deal==='transit'){for(const c of T.at)if(popUp(c))out.push(d.role==='buy'?{k:'t',id:k+':'+c,city:c,cap:Math.max(1,T.mbps/1000*2),lab:labOf(N_('common.net_transit'),'net',n.name),net:id,set:null,clean:!!d.clean}
-      :{k:'p',id:k+':'+c,city:c,cap:Math.max(1,T.mbps/1000*2),lab:labOf(N_('fedplay.ex_customer'),'net',n.name),net:id,set:one});}
+    if(d.deal==='peering'&&T.via==='pni'){for(const c of T.at)if(popUp(c))out.push({k:'p',pni:1,id:k+':'+c,city:c,cap:FEDP_PNI_G,lab:labOf(N_('common.pni_with_net'),'net',netName(n)),net:id,set:one});}
+    else if(d.deal==='pni'){if(popUp(T.at))out.push({k:'p',pni:1,id:k,city:T.at,cap:T.mbps/1000,lab:labOf(N_('common.pni_with_net'),'net',netName(n)),net:id,set:one});}
+    else if(d.deal==='transit'){for(const c of T.at)if(popUp(c))out.push(d.role==='buy'?{k:'t',id:k+':'+c,city:c,cap:Math.max(1,T.mbps/1000*2),lab:labOf(N_('common.net_transit'),'net',netName(n)),net:id,set:null,clean:!!d.clean}
+      :{k:'p',id:k+':'+c,city:c,cap:Math.max(1,T.mbps/1000*2),lab:labOf(N_('fedplay.ex_customer'),'net',netName(n)),net:id,set:one});}
     /* A port on a player's exchange (a co-founder's comes with its share) reaches the founder, the open players there
        and, from the founder's newest announce (ix2), the computer-run networks on it. Sold: that player only. */
     else if((d.deal==='port'||d.deal==='cofound')&&popUp(T.at)){let set=one;if(d.role==='buy'){set=new Set([id]);for(const m of NETS)if(m.fed&&m.fst!=='dark'&&m.fpol==='open'&&(m.fix||[]).includes(T.at))set.add(m.id);
         const xm=n.fxm&&n.fxm[T.at];if(xm)for(const x of xm.n)if(NET[x]&&!NET[x].fed)set.add(x);}
-      out.push({k:'p',id:k,city:T.at,cap:d.deal==='cofound'?FEDP_PNI_G:T.mbps/1000,lab:labOf(d.role==='buy'?N_('fedplay.ex_port'):N_('fedplay.ex_member'),'net',n.name),net:id,set});}
+      out.push({k:'p',id:k,city:T.at,cap:d.deal==='cofound'?FEDP_PNI_G:T.mbps/1000,lab:labOf(d.role==='buy'?N_('fedplay.ex_port'):N_('fedplay.ex_member'),'net',netName(n)),net:id,set});}
     else if((d.deal==='edge'||d.deal==='onramp')&&popUp(T.at))hsfExit(d,n,out,k,one);}
   return out;}
 // Peering sessions at an exchange (ixSessions): players you peer with there.
@@ -286,7 +286,7 @@ function fedConsSign(s,c,key){if(c.st!=='open'||c.sg.includes(key)||c.sg.length>
 function fedConsCheck(s,c){if(c.st!=='open'||c.sg.length<c.m)return;c.st='funded';if(!c.me)return;
   const km=seatKm(c.a,c.b),id=uid();c.sh=Math.max(c.sh,fedConsShare(c.a,c.b,c.pr));
   s.links.push({id,a:c.a,b:c.b,kind:'df',own:true,sub:true,seat:true,seaDesign:'standard',sys:'roadm',ch:[],km,cable:null,cname:c.name,mo:seatMo(km,c.pr),trench:'seat:'+id,cut:0,day:s.day,ready:s.day+seatDays(km),spares:false,pairs:c.pr,paid:c.sh});
-  s.cash-=c.sh;toast(tr('fedplay.cons_funded',{name:esc(c.name),n:c.sg.length,a:CITY[c.a].name,b:CITY[c.b].name}),'goal');}
+  s.cash-=c.sh;toast(tr('fedplay.cons_funded',{name:esc(c.name),n:c.sg.length,a:cityName(c.a),b:cityName(c.b)}),'goal');}
 const fedConsShare=(a,b,pairs)=>Math.round(seatCost(seatKm(a,b),pairs)*0.8);
 async function fedConsNew(a,b,pairs,members){const s=S,f=s&&s.fed;if(!f||!f.on||!fedHasPriv(f))return 'off';
   if(!own(CITY,a)||!own(CITY,b)||a===b||!s.pops[a]||!s.pops[b])return 'city';pairs=clamp(pairs|0,1,16);members=clamp(members|0,2,16);
@@ -306,8 +306,8 @@ function fedPlayDay(){const f=S.fed;if(!f)return false;let ch=fedWaveLinks(S);hs
     const mine=S.links.filter(l=>!l.fsw&&(l.a===T.a&&l.b===T.b||l.a===T.b&&l.b===T.a)),cut=d.on&&mine.length>0&&mine.every(linkDown);
     if(cut&&!has&&popUp(T.a)&&popUp(T.b)){let tier=LT.findIndex(x=>x.g*1000>=T.mbps);if(tier<0)tier=LT.length-1;
       S.links.push({id:uid(),a:T.a,b:T.b,kind:'wave',border:false,premium:false,tier,km:linkKm(T.a,T.b),sub:false,cable:null,mo:0,mult:1,trench:'fsw:'+d.id,cut:0,day:S.day,fsw:d.id});
-      fedP().help++;ch=true;toast(tr('fedplay.swap_on',{net:esc(d.name),a:CITY[T.a].name,b:CITY[T.b].name}),'good');}
-    else if(has&&!cut){S.links=S.links.filter(l=>l!==has);ch=true;toast(tr('fedplay.swap_off',{net:esc(d.name),a:CITY[T.a].name,b:CITY[T.b].name}),'good');}}
+      fedP().help++;ch=true;toast(tr('fedplay.swap_on',{net:esc(d.name),a:cityName(T.a),b:cityName(T.b)}),'good');}
+    else if(has&&!cut){S.links=S.links.filter(l=>l!==has);ch=true;toast(tr('fedplay.swap_off',{net:esc(d.name),a:cityName(T.a),b:cityName(T.b)}),'good');}}
   if(ch)soloMet(S);// a wave that went can leave one link alone
   return ch;}
 
@@ -331,4 +331,4 @@ function fedLeakCheck(s,now){const P=fedP(s),f=s.fed,D=fedDiv(now,FED_DAY);if(P.
   if(!hop)return true;
   if(P.rpki){toast(tr('fedplay.leak_held',{net:esc(ln.name)}),'good');return true;}
   const dst=['nfx','ggl','fbk','amz','msf'][hstr(lk+D)%5];s.ev.leak={net:dst,until:s.day+3};
-  addInc({type:'leak',ref:dst,until:s.day+3,msg:tr('fedplay.leak_hit',{net:ln.name,dst:NET[dst].name}),cost:0});toast(tr('fedplay.leak_hit',{net:esc(ln.name),dst:esc(NET[dst].name)}),'bad');return true;}
+  addInc({type:'leak',ref:dst,until:s.day+3,msg:tr('fedplay.leak_hit',{net:ln.name,dst:netName(dst)}),cost:0});toast(tr('fedplay.leak_hit',{net:esc(ln.name),dst:esc(netName(dst))}),'bad');return true;}

@@ -7,7 +7,7 @@ const ddosLive=()=>S?ddosAll().filter(a=>S.pops[a.city]):[];
 const DDO={h:[N_('ddos_dash.o_held'),'open'],s:[N_('ddos_dash.o_sac'),'selective'],l:[N_('ddos_dash.o_lost'),'restrictive']};
 const ddoTag=e=>`<span class="tag ${DDO[e.o][1]}">${tr(DDO[e.o][0])}</span>`;
 // Who it hit, as a name and what and where.
-const ddLogNm=e=>e.t&&BIZ_T[e.t]?esc(e.n||BIZ_T[e.t].l):tr('ddos_dash.subscribers'),ddLogWhat=e=>(e.t&&BIZ_T[e.t]?BIZ_T[e.t].l+' · ':'')+CITY[e.c].name;
+const ddLogNm=e=>e.t&&BIZ_T[e.t]?esc(e.n||BIZ_T[e.t].l):tr('ddos_dash.subscribers'),ddLogWhat=e=>(e.t&&BIZ_T[e.t]?BIZ_T[e.t].l+' · ':'')+cityName(e.c);
 // What the target got, and what it cost everyone else when that was anything.
 const ddLogRes=e=>e.o==='s'?tr('ddos_dash.target_dark'):tr('ddos_dash.target_got',{p:pct(e.w)})+(e.x>=0.01?' · '+tr('ddos_dash.others_lost',{p:pct(e.x)}):'');
 const ddLogHow=e=>[e.bh===2?tr('ddos_dash.tag_auto'):e.bh?'RTBH':'',e.sc?tr('ddos_dash.tag_scrub'):'',e.hk?tr('ddos_dash.tag_hack'):''].filter(Boolean).map(x=>`<span class="tag st">${x}</span>`).join(' ');

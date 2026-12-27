@@ -29,14 +29,14 @@ const hsCardOpen=k=>k==='hsoff'?!leftFolded(k):leftFolded(k);
 // The one thing to do next, for a new Hyperscaler and whenever something is full.
 function hsNext(){const H=S.hs,cc=CITY[S.home].cc,doors=Object.keys(S.pops).filter(hsDoor),nx=(t,b,bad)=>`<div class="hsc-nx${bad?' bad':''}"><b>👉 ${t}</b></div>${b?hsBtns(b):''}`;
   if(!H.cc[cc]&&!hsWhy(cc))return nx(tr('hyper.next_launch',{country:esc(ccName(cc))}),btn(tr('hyper.launch_in_cost',{country:esc(ccName(cc)),cost:fmt$(hsLic(cc))}),'hsLaunch',{cc},'pink sm',S.cash<hsLic(cc)));
-  if(!doors.length)return nx(tr('hyper.next_door',{city:esc(CITY[S.home].name)}),btn(tr('common.open'),'popGo',{city:S.home},'pink sm'));
+  if(!doors.length)return nx(tr('hyper.next_door',{city:esc(cityName(S.home))}),btn(tr('common.open'),'popGo',{city:S.home},'pink sm'));
   // A front door whose ports out are full: users cannot get in however big the regions are.
-  const R0=R.hs,dfull=hsDoorsFull();if(dfull.length)return nx(tr('hyper_ui.next_door_full',{city:esc(CITY[dfull[0]].name)}),btn(tr('common.open'),'popGo',{city:dfull[0]},'pink sm'),true);
-  if(R0&&R0.short>0.5){const c=hsRgs().find(r=>R0.rg[r]&&R0.rg[r].load>=R0.rg[r].g-0.5)||S.home;return nx(tr('hyper.next_full',{g:fmtG(R0.short),city:esc(CITY[c].name)}),btn(tr('common.open'),'popGo',{city:c},'sm'),true);}
+  const R0=R.hs,dfull=hsDoorsFull();if(dfull.length)return nx(tr('hyper_ui.next_door_full',{city:esc(cityName(dfull[0]))}),btn(tr('common.open'),'popGo',{city:dfull[0]},'pink sm'),true);
+  if(R0&&R0.short>0.5){const c=hsRgs().find(r=>R0.rg[r]&&R0.rg[r].load>=R0.rg[r].g-0.5)||S.home;return nx(tr('hyper.next_full',{g:fmtG(R0.short),city:esc(cityName(c))}),btn(tr('common.open'),'popGo',{city:c},'sm'),true);}
   // Nothing on fire: what runs out first, if the fix should start soon (38-hyper-forecast.js).
   {const p=hpNextHtml();if(p)return p;}
   // Users gathering far from every region (38-hyper-pull.js): build where they are.
-  {const p=hsPull()[0],D=R0?Object.values(R0.cc).reduce((a,x)=>a+x.parts.reduce((b,q)=>b+(q[3]?q[1]:0),0),0):0;if(p&&p.g>=D*HS_PULL.next)return nx(tr('hyper_pull.next',{g:fmtG(p.g),city:esc(CITY[p.c].name),why:hsPullWhy(p)}),btn(tr('common.open'),'popGo',{city:p.c},'sm'));}
+  {const p=hsPull()[0],D=R0?Object.values(R0.cc).reduce((a,x)=>a+x.parts.reduce((b,q)=>b+(q[3]?q[1]:0),0),0):0;if(p&&p.g>=D*HS_PULL.next)return nx(tr('hyper_pull.next',{g:fmtG(p.g),city:esc(cityName(p.c)),why:hsPullWhy(p)}),btn(tr('common.open'),'popGo',{city:p.c},'sm'));}
   if(!doors.some(c=>ixIdsIn(c).some(x=>S.ixp[x]!==undefined)||S.pni.some(p=>p.city===c)))return nx(tr('hyper.next_peer'));
   if(!hsTen().length)return nx(tr('hyper.next_tenant'),btn(tr('common.deals'),'leftTab',{t:'deals'},'sm'));
   // A second region: a Server Barn, or (from its level) a leased cage while the money for one comes in.
@@ -49,9 +49,9 @@ const HS_OFF_SOON=5;
 // Front doors users come in through whose transit and exchange ports are full (under 95% of what they ask gets out).
 const hsDoorsFull=()=>{const o=R.hs;if(!o)return [];return [...new Set(Object.values(o.cc).filter(x=>x.v&&x.D>1).map(x=>x.v))].filter(v=>sfOf(R,v)<0.95).sort();};
 function hsCoreAlerts(){const H=S.hs,R0=R.hs,out=[];if(!R0)return out;
-  for(const v of hsDoorsFull())out.push({lv:1,h:`🚪 ${tr('hyper_ui.door_full',{city:esc(CITY[v].name),p:pct(sfOf(R,v))})} ${btn(tr('common.open'),'popGo',{city:v},'ghost sm')}`});const bad=Object.keys(H.cc).filter(k=>hsQ(R,k)<CX_GOOD).sort();
+  for(const v of hsDoorsFull())out.push({lv:1,h:`🚪 ${tr('hyper_ui.door_full',{city:esc(cityName(v)),p:pct(sfOf(R,v))})} ${btn(tr('common.open'),'popGo',{city:v},'ghost sm')}`});const bad=Object.keys(H.cc).filter(k=>hsQ(R,k)<CX_GOOD).sort();
   if(bad.length)out.push({lv:2,h:tr('hyper.poor_in_list',{list:bad.slice(0,4).map(k=>esc(ccName(k))).join(', ')})});
-  for(const v of Object.keys(R0.door).sort()){const x=R0.door[v];if(x.g-x.got>0.5)out.push({lv:1,h:`${tr('hyper.backbone_full',{city:esc(CITY[v].name),g:fmtG(x.g-x.got)})} ${btn(tr('common.open'),'popGo',{city:v},'ghost sm')}`});}
+  for(const v of Object.keys(R0.door).sort()){const x=R0.door[v];if(x.g-x.got>0.5)out.push({lv:1,h:`${tr('hyper.backbone_full',{city:esc(cityName(v)),g:fmtG(x.g-x.got)})} ${btn(tr('common.open'),'popGo',{city:v},'ghost sm')}`});}
   // Offers that end within HS_OFF_SOON days: tenants (Deals tab), AI runs and the resale desk (on this card).
   const soon=S.offers.filter(o=>o.type==='cloud'&&o.exp-S.day<=HS_OFF_SOON).length,mine=(H.jo||[]).concat(H.rs?H.rs.o:[]).filter(o=>o.exp-S.day<=HS_OFF_SOON).length;
   if(soon)out.push({lv:2,h:`⏳ ${trn('hyper_ui.tenant_offers_ending',soon,{d:HS_OFF_SOON})} ${btn(tr('common.deals'),'leftTab',{t:'deals'},'ghost sm')}`});
@@ -77,8 +77,8 @@ function hsMoreHtml(){const H=S.hs,open=hsCardOpen('hsmore');let rev=0;for(const
 // Offers waiting on this card (AI runs, the resale desk), open until folded.
 // The demand gauge (38-hyper-pull.js), folded on the card: the sites users pull hardest towards, and why.
 function hsPullHtml(){const L=hsPull().slice(0,HS_PULL.top);if(!L.length)return '';const open=hsCardOpen('hspull'),top=L[0].g;
-  return `<div class="hsc-pull">${foldB(tr('hyper_pull.title',{city:esc(CITY[L[0].c].name)}),'leftFold',{k:'hspull'},open,'ghost sm hsc-fold')}${open?`<p class="meta">${tr('hyper_pull.lead')}</p>`+L.map(x=>
-    hsKv(btn(esc(CITY[x.c].name),'popGo',{city:x.c},'ghost sm'),fmtG(x.g))+hsBar(x.g/top)+`<p class="meta">${hsPullWhy(x)}${S.pops[x.c]?'':' · '+tr('hyper.fits_after_pop')}</p>`).join(''):''}</div>`;}
+  return `<div class="hsc-pull">${foldB(tr('hyper_pull.title',{city:esc(cityName(L[0].c))}),'leftFold',{k:'hspull'},open,'ghost sm hsc-fold')}${open?`<p class="meta">${tr('hyper_pull.lead')}</p>`+L.map(x=>
+    hsKv(btn(esc(cityName(x.c)),'popGo',{city:x.c},'ghost sm'),fmtG(x.g))+hsBar(x.g/top)+`<p class="meta">${hsPullWhy(x)}${S.pops[x.c]?'':' · '+tr('hyper.fits_after_pop')}</p>`).join(''):''}</div>`;}
 // On a city that could take a region: how hard users pull towards it.
 const hsPullLine=c=>{const p=hsPullAt(c);return p?`<p class="note">🧲 ${tr('hyper_pull.line',{g:fmtG(p.g),why:hsPullWhy(p)})}</p>`:'';};
 // Late in the game (HS_LATE): why a region costs more than it did.
@@ -105,7 +105,7 @@ function hsCcBody(c){const cc=CITY[c].cc,H=S.hs,x=H.cc[cc],w=hsWhy(cc);let h='';
     h+=hsKv(tr('hyper.users'),tr('city_panel.a_of_b',{a:fmtG(x.d),b:fmtG(P)}))+hsBar(x.d/(P||1))
      +hsKv(tr('hyper.quality'),pct(q),`color:${q<CX_GOOD?'var(--bad)':'var(--eye)'}`)+hsBar(q,q<CX_GOOD)
      +hsKv(tr('common.revenue'),tr('common.price_mo',{price:fmt$(hsRev(R,cc))}));
-    if(o&&o.v)h+=`<p class="meta">${tr('hyper.enter_at',{door:o.vs&&o.vs.length>1?o.vs.map(([d,f])=>`${esc(CITY[d].name)} ${pct(f)}`).join(', '):esc(CITY[o.v].name)})}${o.home?' · '+tr('hyper.home_region',{city:esc(CITY[o.home].name)}):''}${o.st>0?' · '+tr('hyper.edge_serves',{g:fmtG(o.st)}):''}</p>`;
+    if(o&&o.v)h+=`<p class="meta">${tr('hyper.enter_at',{door:o.vs&&o.vs.length>1?o.vs.map(([d,f])=>`${esc(cityName(d))} ${pct(f)}`).join(', '):esc(cityName(o.v))})}${o.home?' · '+tr('hyper.home_region',{city:esc(cityName(o.home))}):''}${o.st>0?' · '+tr('hyper.edge_serves',{g:fmtG(o.st)}):''}</p>`;
     if(o&&!o.v)h+=`<p class="why">${tr('hyper.no_door_yet')}</p>`;
     // Without a front door nothing is short of room yet: the door is what is missing.
     if(o&&o.v&&o.short>0.5)h+=`<p class="why">${tr('hyper.regions_full_here',{g:fmtG(o.short)})}</p>`;
@@ -121,7 +121,7 @@ const hsCcSection=c=>hsSec('cc',hsCcSpec(c));
 // A city that can never hold one says so, at a glance, with or without a POP; a fitting one without a POP says what
 // comes first.
 function hsRgNever(c){const w=hsNeverWhy(c),n=hsNearSite(c);
-  return {t:tr('hyper.region'),sum:tr('hyper_ui.sum_never'),flags:[],open:false,body:()=>`<p class="why">${w==='cn'?tr('hyper.never_cn'):tr('hyper.never_small',{city:esc(CITY[c].name)})}</p>${w==='cn'?hsCnHtml():''}${n?`<p class="meta">${tr('hyper.never_near',{city:esc(CITY[n].name)})}</p>`:''}`};}
+  return {t:tr('hyper.region'),sum:tr('hyper_ui.sum_never'),flags:[],open:false,body:()=>`<p class="why">${w==='cn'?tr('hyper.never_cn'):tr('hyper.never_small',{city:esc(cityName(c))})}</p>${w==='cn'?hsCnHtml():''}${n?`<p class="meta">${tr('hyper.never_near',{city:esc(cityName(n))})}</p>`:''}`};}
 const hsRgNoPop=c=>hsSite(c)?{t:tr('hyper.region'),sum:tr('hyper_ui.sum_fits_pop'),flags:[],open:false,body:()=>`<p class="lead">${tr('hyper.region_lead')}</p>${hsPullLine(c)}<p class="meta">${tr('hyper.fits_after_pop')}</p>`}:hsRgNever(c);
 function hsRgSpec(c){const H=S.hs,d=H.rg[c];if(!d&&!hsSite(c))return hsRgNever(c);const fl=[];let sum;
   if(d){const T=HS_T[d.t],G=hsRgG(c),x=R.hs&&R.hs.rg[c],load=x?x.load:0;
@@ -160,7 +160,7 @@ const hsDoorSection=c=>hsSec('door',hsDoorSpec(c));
 // Who holds a region's compute slots (#491): one per tenant whose home region it is (b.rg, wherever it is based or served
 // from today), the rest for training runs. Other customers take none.
 const hsSlotRg=b=>b&&b.type==='cloud'&&S.hs&&b.rg&&S.hs.rg[b.rg]?b.rg:null;
-const hsSlotTxt=b=>{const r=hsSlotRg(b);return r?tr('hyper_slots.uses_in',{city:esc(CITY[r].name)}):'';};
+const hsSlotTxt=b=>{const r=hsSlotRg(b);return r?tr('hyper_slots.uses_in',{city:esc(cityName(r))}):'';};
 function hsSlotSplit(c){const t=hsTen().filter(b=>b.rg===c).length,r=hsTrainSlotsAt(c);return t||r?`<p class="meta">${tr('hyper_slots.split',{t,r})}</p>`:'';}
 // A tenant's products, each with what it still wants.
 const hsWants=(r,b)=>b.p.filter(id=>CLOUD_PRODUCTS[id]&&hsNeedQ(r,b,id)<0.95).map(id=>tr(CLOUD_NEED[CLOUD_PRODUCTS[id].need]));
@@ -174,12 +174,12 @@ function hsTenSpec(c){const bs=hsTen().filter(b=>b.city===c),sad=bs.filter(b=>b.
 // A region's own guests: tenants whose servers run here, wherever they are based.
 function hsRunSpec(c){if(!S.hs.rg[c])return null;const bs=hsTen().filter(b=>{const T=R.hs&&R.hs.ten[b.id];return (T&&T.r===c||b.rg===c)&&b.city!==c;});if(!bs.length)return null;
   return {t:tr('hyper.running_here'),sum:tr('hyper_ui.sum_tenants',{n:bs.length,mo:fmt$(bs.reduce((a,b)=>a+bizMo(b),0))}),flags:[],
-    body:()=>bs.map(b=>`<div class="row"><div class="grow"><div class="nm">${esc(b.name)}</div><div class="meta">${tr('hyper.based_in',{city:esc(CITY[b.city].name)})} · ${esc(cloudList(b.p))} · ${tr('hyper.bundle_score',{p:pct(hsTenQ(R,b))})}</div>${hsSlotTxt(b)?`<div class="meta">${hsSlotTxt(b)}</div>`:''}</div>${btn(UI.confirm===b.id?tr('common.really_drop'):tr('common.drop'),'dropBiz',{id:b.id},'ghost sm')}</div>`).join('')};}
+    body:()=>bs.map(b=>`<div class="row"><div class="grow"><div class="nm">${esc(b.name)}</div><div class="meta">${tr('hyper.based_in',{city:esc(cityName(b.city))})} · ${esc(cloudList(b.p))} · ${tr('hyper.bundle_score',{p:pct(hsTenQ(R,b))})}</div>${hsSlotTxt(b)?`<div class="meta">${hsSlotTxt(b)}</div>`:''}</div>${btn(UI.confirm===b.id?tr('common.really_drop'):tr('common.drop'),'dropBiz',{id:b.id},'ghost sm')}</div>`).join('')};}
 function hsTenBody(c,bs){if(!bs.length)return `<p class="empty">${tr('hyper.no_tenants_here')}</p>`;let h='';
   // Unhappy tenants first, so the one about to leave is never under the fold.
   for(const b of bs.filter(b=>b.mood<30).concat(bs.filter(b=>!(b.mood<30)))){const q=hsTenQ(R,b),T=R.hs&&R.hs.ten[b.id],K=CLOUD_TENANTS[b.ck],ws=[...new Set(hsWants(R,b))];
     h+=`<div class="row"><div class="grow"><div class="nm">${esc(b.name)}</div><div class="meta">${K?esc(tr(K.n)):''} · ${esc(cloudList(b.p))} · ${tr('common.price_mo',{price:fmt$(bizMo(b))})}</div>
-      <div class="meta">${T&&T.r?tr('hyper.served_from',{city:esc(CITY[T.r].name)}):tr('hyper.no_region')} · ${tr('hyper.bundle_score',{p:pct(q)})}</div>${hsSlotTxt(b)?`<div class="meta">${hsSlotTxt(b)}</div>`:''}${ws.length?`<div class="why">${tr('hyper.tenant_wants',{list:esc(ws.join(', '))})}</div>`:''}
+      <div class="meta">${T&&T.r?tr('hyper.served_from',{city:esc(cityName(T.r))}):tr('hyper.no_region')} · ${tr('hyper.bundle_score',{p:pct(q)})}</div>${hsSlotTxt(b)?`<div class="meta">${hsSlotTxt(b)}</div>`:''}${ws.length?`<div class="why">${tr('hyper.tenant_wants',{list:esc(ws.join(', '))})}</div>`:''}
       ${hsBar(b.mood/100,b.mood<30)}<div class="meta">${tr('common.happiness_p',{p:Math.round(b.mood)})}</div></div>${btn(UI.confirm===b.id?tr('common.really_drop'):tr('common.drop'),'dropBiz',{id:b.id},'ghost sm')}</div>`;}
   return h;}
 const hsTenSection=c=>hsSec('ten',hsTenSpec(c));
@@ -198,5 +198,5 @@ function hsOfferNote(o){if(o.type!=='cloud'||!Array.isArray(o.p))return '';const
   return `<div class="meta">☁️ ${K?esc(tr(K.n))+': ':''}${esc(cloudList(o.p))}</div>${hsSlotFree()?'':`<div class="why">${tr('hyper.no_slots')}</div>`}${ws.length?`<div class="why">${tr('hyper.tenant_wants',{list:esc(ws.join(', '))})}</div>`:''}`;}
 // Why a tenant is unhappy (the customers list, bizWhy).
 function hsTenWhy(b){const out=[],T=R.hs&&R.hs.ten[b.id];if(!T||!T.r)return [tr('hyper.no_region')];if(!T.v)return [tr('hyper.no_door_yet')];
-  if(T.f<0.999)out.push(tr('hyper.region_full_for_tenant',{city:CITY[T.r].name}));if(T.hw>1e-9&&T.got<T.hw-0.5)out.push(tr('hyper.haul_short',{g:fmtG(T.hw-T.got)}));
+  if(T.f<0.999)out.push(tr('hyper.region_full_for_tenant',{city:cityName(T.r)}));if(T.hw>1e-9&&T.got<T.hw-0.5)out.push(tr('hyper.haul_short',{g:fmtG(T.hw-T.got)}));
   const ws=[...new Set(hsWants(R,b))];if(ws.length)out.push(tr('hyper.tenant_wants',{list:ws.join(', ')}));return out;}

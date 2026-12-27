@@ -27,7 +27,7 @@ hoisted across files, and top-level statements run in path order. Find code by n
 | --- | --- |
 | `00-core/` | `tr()`/`trn()`/`N_()` and the dictionary; version, release notes and the analytics counter |
 | `10-catalog/` | Prices and gear: POP and port costs, routers (`RG`), supply chain, port slots, dark fiber systems and optics (`OPT`), reach and subsea upgrades |
-| `20-world/` | Map projection, landmasses, coastline, city coordinates (`CITY_LL`), `CITIES`, `CABLES`, land route lengths (`LAND_KM`, generated) |
+| `20-world/` | Map projection, landmasses, coastline, city coordinates (`CITY_LL`), Chinese names (`CITY_ZH`), `CITIES`, `CABLES`, land route lengths (`LAND_KM`, generated) |
 | `30-networks/` | Other ASes (`NETS`), rival exchanges (`XIX`), the long tail, traffic shares (`NSH`) |
 | `40-progress/` | Customer types (`BIZ_T`), `LEVELS` and their requirements, `GOALS`; the per-save ruleset (`S.rules`, `rule()`, `PRESETS`, `chaosMul()`, `leadDays()`) |
 | `50-state.js` | The globals `S`, `R`, `UI`; `emptyR()` |
@@ -151,6 +151,15 @@ land on a grid of the coastline, not the straight line. Straits and lakes the co
 the answers into `src/game/20-world/68-land-routes.js`, which `70-rules/12-land-routes.js` reads (also `stitched()`,
 the multi-carrier price floor). Run the script after adding or moving a city or changing a corridor; gameplay rule W10 checks the table is
 current. Links keep the `km` they were built with.
+
+Cross-border mainland waves use catalogue cable pairs and the city pairs in `CN_BORDER_LAND`.
+For public IP, `cnIpRoutes()` supplies separate distances and paths for mainland endpoints. Mainland pairs
+use domestic links only. A cross-border route combines a domestic path to a live gateway with an outward
+path that crosses once. The gateway can be a `CN_IGW` POP or the mainland end of a live legacy subsea wave
+on an uncatalogued pair. Both directions use the same gateway ordering. Auto-TE and public traceroute share
+these searches. A detour to a gateway and back counts twice for latency, once for link and router capacity.
+Physical traces, Layer 2 circuits, private hauls and foreign transit keep the original graph.
+`compute()` prepares per-exit packet loss and per-edge border and premium flags for `routeCore()`.
 
 The daily mood check asks "a path without subsea" for each customer that wants one: during that loop the land-connected
 islands are worked out once (`TERR`, `terrIslands()`), and two cities have a land path when they share one.

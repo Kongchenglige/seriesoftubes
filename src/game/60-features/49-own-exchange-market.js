@@ -45,8 +45,8 @@ function myIxIncome(){let v=0;for(const x in S.myIx)v+=myIxBills(x).t;return v;}
 
 /* ---------- members by ledger ---------- */
 // Who could join x: myIxCands()'s rule (in the city or its region, never a Tier 1), not merged away.
-const txIxCan=(n,x)=>{const c=ixCity(x);return n.type!=='t1'&&!n.fed&&!merged(n.id)&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg));};
-const myIxRoom=x=>S.myIx[x].members.length<myFab(x).max;
+const txIxCan=(n,x)=>!n.fed&&!merged(n.id)&&myIxReach(n,ixCity(x));
+const myIxRoom=x=>myIxDpiLive(x)&&S.myIx[x].members.length<myIxMaxMem(x);
 // It joins when the worth beats the bill by more than it needs to come (thrIn()), and leaves when the bill beats the
 // worth by more than it needs to go (thrOut()); never at a loss, never while it gains, so nobody joins and leaves at once.
 const txIxIn=(o,id)=>o.g>Math.max(0,thrIn(id)),txIxGo=(o,id)=>-o.g>Math.max(0,thrOut(id));
@@ -75,10 +75,10 @@ function txIxBest(n,L){if(!txOn()||!R)return null;let b=null,free=null;
 function txLedgerIx(n,L){if(!S.myIx||!Object.keys(S.myIx).length)return L;const o=txIxBest(n,L);L.ix=o;L.g.ix=o?o.g:null;return L;}
 /* For the policy card's preview: the networks that would join x at member level mf, most eager first, as many as its
    fabric has room for. */
-function ixWouldJoin(x,mf=S.tx.pp.mf){if(!txOn()||!S.myIx[x]||!R)return [];const P=S.tx.pp,was=P.mf;P.mf=mf;myIxBust();
+function ixWouldJoin(x,mf=S.tx.pp.mf){if(!txOn()||!S.myIx[x]||!R||!myIxDpiLive(x))return [];const P=S.tx.pp,was=P.mf;P.mf=mf;myIxBust();
   try{const M=S.myIx[x],o=[];for(const n of NETS){const id=n.id;if(M.members.includes(id)||!txIxCan(n,x))continue;
       const L=txLedger(n),g=L&&txIxGain(n,x,L);if(g&&txIxIn(g,id))o.push([id,g.g]);}
-    return o.sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)).slice(0,Math.max(0,myFab(x).max-M.members.length)).map(a=>a[0]);}
+    return o.sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)).slice(0,Math.max(0,myIxMaxMem(x)-M.members.length)).map(a=>a[0]);}
   finally{P.mf=was;myIxBust();}}
 // The members of x that find it too dear at level mf and style ms: they leave at their next decision once their stay is over.
 function ixWouldLeave(x,mf=S.tx.pp.mf,ms=S.tx.pp.ms){if(!txOn()||!S.myIx[x]||!R)return [];const P=S.tx.pp,w=[P.mf,P.ms];P.mf=mf;P.ms=ms;myIxBust();
@@ -111,12 +111,12 @@ function myIxMonth(n,d){const id=n.id;if(merged(id))return;const X=Object.keys(S
   // network the monthly driver visits (txCands(), txCandOf()) joins only through txChoose(): one decider.
   if(txCandOf(n)||txAskOf(id)||S.offers.some(o=>o.net===id)||X.some(x=>S.myIx[x].j&&S.myIx[x].j[id]===d))return;const o=txIxBest(n,L);if(o&&txIxIn(o,id))myIxJoin(n,o.x,d);}
 function myIxJoin(n,x,d){const M=S.myIx[x],id=n.id;txIxLoss(x,id,d);M.members.push(id);(M.j||(M.j={}))[id]=d;if(M.lv)delete M.lv[id];myIxBust();
-  ntc('peer',tr('own_ix_market.joined',{net:esc(n.name),ix:esc(M.name),price:fmt$(myIxBills(x).v[id]||0)}),'good',[{l:tr('common.show_me'),act:'focusCity',args:{city:ixCity(x)}}]);}
+  ntc('peer',tr('own_ix_market.joined',{net:esc(netName(n)),ix:esc(M.name),price:fmt$(myIxBills(x).v[id]||0)}),'good',[{l:tr('common.show_me'),act:'focusCity',args:{city:ixCity(x)}}]);}
 /* A member leaves, saying why: nothing it does not meet elsewhere, the DE-KICKS bill (at the list price it would have
    stayed), or too dear. Its leaving day is kept a year (a quick return is no loss for the public exchange). */
 function myIxLeave(n,x,o,d){const M=S.myIx[x],id=n.id,P=S.tx.pp;M.members=M.members.filter(y=>y!==id);if(M.j){delete M.j[id];if(!M.members.length)delete M.j;}(M.lv||(M.lv={}))[id]=d;myIxBust();
   const list=Math.round(TX_IXL[P.mf]*txIxPort(ixCity(x),txIxG(n,x))[2]),why=!(o.V>0)?'none':P.ms==='dk'&&!txIxGo({g:(o.V-list)/o.pb},id)?'dk':'dear',
-    v={net:esc(n.name),ix:esc(M.name),price:fmt$(o.bill)};
+    v={net:esc(netName(n)),ix:esc(M.name),price:fmt$(o.bill)};
   toast(why==='none'?tr('own_ix_market.left_none',v):why==='dk'?tr('own_ix_market.left_dk',v):tr('own_ix_market.left_dear',v),'warn',[{l:tr('common.show_me'),act:'focusCity',args:{city:ixCity(x)}}]);}
 
 /* ---------- DE-KICKS style: harmonisation and add-ons by hash; back to the list drops them ---------- */
@@ -141,7 +141,7 @@ function txIxLoss(x,id,d){const M=S.myIx[x];if(M.lv&&d-M.lv[id]<TX_WAR_HOLD)retu
 function txIxwDay(d){const W=S.tx.ixw;for(const k in W){const e=W[k];if(d-e.d<TX_WAR_HOLD)continue;const was=e.p;e.n=0;
   if(was>0){e.p=Math.round(Math.max(0,was-TX_WAR_STEP)*100)/100;e.d=d;myIxBust();}if(!(e.p>0))delete W[k];if(was>0)txIxwSay(k,e.p,was);}}
 // In the log, with the way to the city. DE-KICKS calls its cut a loyalty discount.
-function txIxwSay(x,p,was){const c=ixCity(x),v={ix:esc(ixName(x)),city:esc(CITY[c].name),p:Math.round(p*100)},go=[{l:tr('common.show_me'),act:'focusCity',args:{city:c}}];
+function txIxwSay(x,p,was){const c=ixCity(x),v={ix:esc(ixName(x)),city:esc(cityName(c)),p:Math.round(p*100)},go=[{l:tr('common.show_me'),act:'focusCity',args:{city:c}}];
   if(p>was)toast(isDk(x)?tr('own_ix_market.cut_dk',v):was>0?tr('own_ix_market.cut_deeper',v):tr('own_ix_market.cut_new',v),'warn',go);
   else toast(p>0?tr('own_ix_market.cut_eased',v):tr('own_ix_market.cut_ended',v),'good',go);}
 // A public exchange's running cut against yours, one line (its panel and Transit Authority).

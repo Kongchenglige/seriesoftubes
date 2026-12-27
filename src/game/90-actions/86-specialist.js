@@ -5,7 +5,7 @@ Object.assign(ACT,{
    for(const c of miss){S.pops[c]={day:S.day,bb:null,boost:0,down:0,routers:1,gen:false,rgen:0};popStdApply(c);}
    const id=uid(),days=seatDays(o.km);S.links.push({id,a:o.a,b:o.b,kind:'df',own:true,sub:true,seat:true,seaDesign:'standard',sys:'roadm',ch:[],km:o.km,cable:null,cname:o.name,mo:seatMo(o.km,n),trench:'seat:'+id,cut:0,day:S.day,ready:S.day+days,spares:false,pairs:n,paid:seatCost(o.km,n)});
    S.seatOff=null;S.stats.seats=(S.stats.seats||0)+1;UI.sel={type:'link',id};
-   toast(tr('specialist.you_own_n_fiber_pairs_on',{n,name:esc(o.name),a:CITY[o.a].name,b:CITY[o.b].name,d:days}),'goal');sfx('build');after();},
+   toast(tr('specialist.you_own_n_fiber_pairs_on',{n,name:esc(o.name),a:cityName(o.a),b:cityName(o.b),d:days}),'goal');sfx('build');after();},
  seatNo:()=>{S.seatOff=null;after();},
  charter:({k})=>{if(!own(CHARTERS,k)||S.chartSet||S.scn||S.mode!=='normal')return;charterSign(k);if(k==='hyper')UI.tutLater=false;if($('modal').className==='charter')closeModal();
    toast(tr('specialist.charter_signed_name',{name:tr(CHARTERS[k].n)}),'good');if(k==='hyper')hsGuideStart();if(UI.tutLater){UI.tutLater=false;tutorialStart();}after();fuInviteGo();},

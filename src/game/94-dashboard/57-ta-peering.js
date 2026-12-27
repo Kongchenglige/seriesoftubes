@@ -11,9 +11,9 @@ function taPfNets(){const m=new Map();
   return [...m.values()].sort((a,b)=>b.mo-a.mo||b.n-a.n||(a.net<b.net?-1:a.net>b.net?1:0));}
 function taPeering(){let h='';const pf=taPfNets();
   if(pf.length)h+=`<div class="panel2 ta-pf"><h3>💶 ${tr('paid_peering.ta_income')} <span class="meta">${tr('common.price_mo',{price:fmt$(txPfMo())})}</span></h3>`
-    +pf.slice(0,TA_PF).map(e=>{const n=NET[e.net];return `<div class="row ta-c"><div class="grow"><div class="nm">${esc(n.name)}</div><div class="meta">${trn('paid_peering.n_pnis',e.n)} · <b>${tr('common.price_mo',{price:fmt$(e.mo)})}</b>${e.q?` · ${trn('paid_peering.n_unused',e.q)}`:''}</div></div>${btn(tr('common.go_there'),'taGo',{city:e.c},'ghost sm')}</div>`;}).join('')
+    +pf.slice(0,TA_PF).map(e=>{const n=NET[e.net];return `<div class="row ta-c"><div class="grow"><div class="nm">${esc(netName(n))}</div><div class="meta">${trn('paid_peering.n_pnis',e.n)} · <b>${tr('common.price_mo',{price:fmt$(e.mo)})}</b>${e.q?` · ${trn('paid_peering.n_unused',e.q)}`:''}</div></div>${btn(tr('common.go_there'),'taGo',{city:e.c},'ghost sm')}</div>`;}).join('')
     +(pf.length>TA_PF?`<p class="meta">${trn('pm.n_more',pf.length-TA_PF)}</p>`:'')+'</div>';
   const D=txDeclined();
   if(D.length)h+=`<div class="panel2 ta-dl"><h3>🚫 ${tr('paid_peering.ta_declined')} <span class="meta">${D.length}</span></h3><p class="meta" style="margin-top:0">${tr('paid_peering.ta_declined_d')}</p>`
-    +D.map(e=>{const n=NET[e.net];return `<div class="row ta-c"><div class="grow"><div class="nm">${esc(n.name)}</div><div class="meta">${e.k==='pni'?tr('paid_peering.dl_pni'):tr('paid_peering.dl_peer')} · ${dateStr(e.d)}</div></div>${txLetCan(n)?btn(tr('peering_disputes.let_in'),'txLetIn',{net:n.id},'ghost sm'):''}</div>`;}).join('')+'</div>';
+    +D.map(e=>{const n=NET[e.net];return `<div class="row ta-c"><div class="grow"><div class="nm">${esc(netName(n))}</div><div class="meta">${e.k==='pni'?tr('paid_peering.dl_pni'):tr('paid_peering.dl_peer')} · ${dateStr(e.d)}</div></div>${txLetCan(n)?btn(tr('peering_disputes.let_in'),'txLetIn',{net:n.id},'ghost sm'):''}</div>`;}).join('')+'</div>';
   return h;}

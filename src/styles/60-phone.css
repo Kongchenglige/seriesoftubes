@@ -470,3 +470,16 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   .wrcon{height:clamp(84px,calc(100vh - 276px),220px)}
   #wrPill{bottom:12px;left:calc(50% + var(--rail) / 2)}
 }
+
+@media(max-width:760px),(max-height:500px){
+  html[lang^="zh"] #tabbar button{font-family:var(--body);letter-spacing:.02em;white-space:nowrap}
+  html[lang^="zh"] #tabbar .cnt,html[lang^="zh"] .ph .eyebrow,html[lang^="zh"] #hud .chip :is(.lbl,.sub){font-size:11px}
+  html[lang^="zh"] #hud .chip .lbl{white-space:nowrap;letter-spacing:.02em}
+  html[lang^="zh"] #hud #hDate{font-size:12px}
+  html[lang^="zh"] .ph.cph>.facts{flex-wrap:wrap}
+  html[lang^="zh"] .ph.cph>.facts .fact{white-space:normal;max-width:100%}
+}
+@media(max-width:400px){
+  html[lang^="zh"] #hud{gap:4px}
+  html[lang^="zh"] #hud .chip{padding-inline:4px}
+}

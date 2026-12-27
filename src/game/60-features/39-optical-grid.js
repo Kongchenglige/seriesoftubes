@@ -12,7 +12,7 @@ const rdmOf=c=>S&&S.roadm&&S.roadm[c]||null,osOn=c=>!!(rdmOf(c)||{}).s,osOnly=c=
   osCost=c=>Math.round(OS_COST*colo(c))+DF_SYS.roadm.cost,osMo=c=>Math.round(OS_MO*colo(c)),
   lpSysOk=y=>!!DF_SYS[y]&&y!=='lite'&&y!=='metro',lpGridOn=()=>optRw()&&glassLvl()>=DF_SYS.roadm.lvl;
 // A fiber that ends at an optical site: nothing is handed over there, so nothing on it is sold (37-fiber-market.js).
-const osEnd=l=>osOnly(l.a)||osOnly(l.b),osNoSale=l=>tr('optical_grid.no_sale_at_site',{city:CITY[osOnly(l.a)?l.a:l.b].name});
+const osEnd=l=>osOnly(l.a)||osOnly(l.b),osNoSale=l=>tr('optical_grid.no_sale_at_site',{city:cityName(osOnly(l.a)?l.a:l.b)});
 // The line system an express wave of width w rides on fiber l: the first pair whose system is a ROADM passing it.
 function lpRide(l,w){for(const y of l.sysP||[l.sys])if(lpSysOk(y)&&(DF_SYS[y].wmax||Infinity)>=w)return y;return null;}
 /* The express waves as links, and what each fiber carries of them, kept while S.lps, S.links and LPV are the same
@@ -113,17 +113,17 @@ function lpOffer(a,b,o,avoid,sold){if(!OPT[o]||!rdmNode(a)||!rdmNode(b)||a===b)r
 // Why an express wave cannot go on this path ('' when it can).
 function lpWhy(o,fs,cs,g,sold){const O=OPT[o],w=O.ghz,a=cs[0],b=cs[cs.length-1];if(!lpGridOn())return tr('optical_grid.needs_real_optics');
   if(!techOk('opt',o,O.lvl))return tr('action_helpers.unlocks_at_customer_level_n',{n:O.lvl});if(!g)return tr('optical_grid.too_far');
-  for(const f of fs)if(!lpRide(f,w))return tr('optical_grid.no_roadm_on',{a:CITY[f.a].name,b:CITY[f.b].name});
-  for(const f of fs)if(ghzFree(f)<w)return tr('optical_grid.no_spectrum_on',{a:CITY[f.a].name,b:CITY[f.b].name,w});
+  for(const f of fs)if(!lpRide(f,w))return tr('optical_grid.no_roadm_on',{a:cityName(f.a),b:cityName(f.b)});
+  for(const f of fs)if(ghzFree(f)<w)return tr('optical_grid.no_spectrum_on',{a:cityName(f.a),b:cityName(f.b),w});
   for(const f of fs){const m=mntWhy(f,null,w);if(m)return m;}
   // Subsea power: its Gbps must fit what is left on every span that counts it (no stranded wave: it runs whole or not).
-  for(const f of fs)if(pwrOn(f)&&pwrFree(f)<g)return tr('optical_grid.no_power_on',{a:CITY[f.a].name,b:CITY[f.b].name,g:fmtCap(g)});
-  for(let i=1;i<cs.length-1;i++){const c=cs[i];if(!rdmNode(c))return tr('optical_grid.no_roadm_in',{city:CITY[c].name});
-    const t=new Set((lpIx().thru.get(c)||new Map()).keys());t.add(fs[i-1].id);t.add(fs[i].id);if(t.size>rdmDeg(c))return tr('optical_grid.no_degree_in',{city:CITY[c].name,n:rdmDeg(c)});}
+  for(const f of fs)if(pwrOn(f)&&pwrFree(f)<g)return tr('optical_grid.no_power_on',{a:cityName(f.a),b:cityName(f.b),g:fmtCap(g)});
+  for(let i=1;i<cs.length-1;i++){const c=cs[i];if(!rdmNode(c))return tr('optical_grid.no_roadm_in',{city:cityName(c)});
+    const t=new Set((lpIx().thru.get(c)||new Map()).keys());t.add(fs[i-1].id);t.add(fs[i].id);if(t.size>rdmDeg(c))return tr('optical_grid.no_degree_in',{city:cityName(c),n:rdmDeg(c)});}
   // Sold or routed, it is handed over in a POP at each end: an optical site has no router and no customer.
-  for(const c of [a,b])if(!S.pops[c])return sold?tr('optical_grid.sold_end_needs_pop',{city:CITY[c].name}):tr('optical_grid.end_needs_pop',{city:CITY[c].name});
-  if(!sold){for(const c of [a,b])if(RG[S.pops[c].rgen||0].cls<O.rg)return tr('action_helpers.needs_routers_with_pn_ports_or',{pn:RG[mainRG(O.rg)].pn,city:CITY[c].name});
-    const need=k=>OPT[o].sys!=='roadm'?1:Math.max(1,Math.ceil(g/portG(S.pops[k].rgen||0)-1e-9));for(const c of [a,b])if(portsUsed(c)+need(c)>portsMax(c))return tr('optical_grid.no_ports_in',{city:CITY[c].name});}
+  for(const c of [a,b])if(!S.pops[c])return sold?tr('optical_grid.sold_end_needs_pop',{city:cityName(c)}):tr('optical_grid.end_needs_pop',{city:cityName(c)});
+  if(!sold){for(const c of [a,b])if(RG[S.pops[c].rgen||0].cls<O.rg)return tr('action_helpers.needs_routers_with_pn_ports_or',{pn:RG[mainRG(O.rg)].pn,city:cityName(c)});
+    const need=k=>OPT[o].sys!=='roadm'?1:Math.max(1,Math.ceil(g/portG(S.pops[k].rgen||0)-1e-9));for(const c of [a,b])if(portsUsed(c)+need(c)>portsMax(c))return tr('optical_grid.no_ports_in',{city:cityName(c)});}
   return '';}
 // Optics an express wave could use: unlocked, and of the vendors and widths this game sells.
 const lpOpts=()=>Object.keys(OPT).filter(o=>optOk(o)&&techOk('opt',o,OPT[o].lvl));
@@ -168,7 +168,7 @@ function lpDraw(ML,ks,sc,far){if(!lpOn())return;let M=LP_GI.get(ML);if(!M){M=new
 function lpDrawSites(ks){if(!S.roadm)return;for(const c in S.roadm){if(!S.roadm[c].s||S.pops[c])continue;const C=CITY[c];
   for(const k of ks){const q=toS(C.x,C.y,k);if(q[0]<-10||q[0]>CW+10||q[1]<-10||q[1]>CH+10)continue;ctx.beginPath();buPath(ctx,q,6);ctx.fillStyle=rdmFail(c)?'#FF4D5E':'#7B61FF';ctx.strokeStyle='#1E2640';ctx.lineWidth=1.5;ctx.fill();ctx.stroke();}}}
 // "Frankfurt → Munich → Vienna": the path, as the NOC and the panels name it.
-const lpPathName=k=>k.cs.map(c=>CITY[c].name).join(' → ');
+const lpPathName=k=>k.cs.map(c=>cityName(c)).join(' → ');
 // Joins (67-fiber-joins.js): an express wave over both spans rides the joined fiber as one span, and is split again
 // with it, each span in the order the wave walks them.
 function lpJoin(x,y,l){if(!lpOn())return;for(const w of S.lps){const i=w.path.indexOf(x.id),j=w.path.indexOf(y.id);if(i<0||j<0||Math.abs(i-j)!==1)continue;w.path.splice(Math.min(i,j),2,l.id);LPV++;}}

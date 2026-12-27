@@ -131,8 +131,8 @@ let GEO_TW=null;const geoTwCables=()=>GEO_TW||(GEO_TW=new Set(CABLE_PAIRS.filter
 const geoOwnTw=l=>l.own&&l.sub&&!(l.ready>S.day)&&(sysUnits(l)?geoTwUnits(l).length>0:geoCc(l.a)==='TW'||geoCc(l.b)==='TW');
 const geoStraitLinks=()=>S.links.filter(l=>(l.cable?geoTwCables().has(l.cable):geoOwnTw(l))&&!(l.cut>S.day));
 function geoShutdown(){const ps=geoShutPops();if(!ps.length)return;const c=pick(ps),[lo,hi]=GEO_SHUT_DAYS,n=lo+Math.floor(Math.random()*(hi-lo+1)),until=S.day+n,country=ccName(CITY[c].cc);
-  S.pops[c].down=Math.max(S.pops[c].down||0,until);addInc({type:'shutdown',ref:c,until,msg:tr('geopolitics.shutdown_inc',{city:CITY[c].name,country,n}),cost:0});hsSoloSoft(S.inc[S.inc.length-1]);
-  toast(tr('geopolitics.shutdown_toast',{city:esc(CITY[c].name),country:esc(country),n}),'bad');sfx('alert');evRoute();}
+  S.pops[c].down=Math.max(S.pops[c].down||0,until);addInc({type:'shutdown',ref:c,until,msg:tr('geopolitics.shutdown_inc',{city:cityName(c),country,n}),cost:0});hsSoloSoft(S.inc[S.inc.length-1]);
+  toast(tr('geopolitics.shutdown_toast',{city:esc(cityName(c)),country:esc(country),n}),'bad');sfx('alert');evRoute();}
 /* On a branched cable, or a system of yours with more than one segment, a sea cut takes only the segments in the water
    at hand (seaCut(), 30-events.js); anything else goes by its trench, as before. These are the cut keys, and the working
    links they take down. */
@@ -157,7 +157,7 @@ function geoHormuz(){const {us,hit}=geoCutUnits(geoHormuzLinks(),l=>geoSegsOr(l,
    mods: the challenges to judge by (the title screen's), else the running game's. Gives 'cn', 'gate' or ''. */
 function isleOf(c,mods){const on=mods?m=>mods.includes(m):modeOn;if(!on('autarky')||!CITY[c])return '';
   return CITY[c].cn?'cn':on('geopolitics')&&GEO_GATE[CITY[c].cc]?'gate':'';}
-function isleWhy(c){const k=isleOf(c),C=CITY[c];return k==='cn'?tr('autarky.isle_cn',{city:C.name}):k==='gate'?tr('autarky.isle_gate',{city:C.name,country:ccName(C.cc)}):'';}
+function isleWhy(c){const k=isleOf(c),C=CITY[c];return k==='cn'?tr('autarky.isle_cn',{city:cityName(c)}):k==='gate'?tr('autarky.isle_gate',{city:cityName(c),country:ccName(C.cc)}):'';}
 const isleWhyAB=(a,b)=>isleWhy(a)||isleWhy(b);
 // For the city panel. With Lifeline a POP there never reaches home.
 function isleNote(c){const w=isleWhy(c);return w?`<p class="why">${GAME_MOD_ICON.autarky} ${esc(w)}${modeOn('lifeline')?' '+tr('autarky.isle_lifeline'):''}</p>`:'';}

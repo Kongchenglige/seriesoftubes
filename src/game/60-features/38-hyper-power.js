@@ -21,7 +21,7 @@ const HS_GEN={sol:{n:N_('hyper_power.gen_sol'),mw:40,cost:2000000,days:120,lv:3,
  sub:{n:N_('hyper_power.gen_sub'),mw:150,cost:5000000,days:180,lv:5,max:1,f:1},
  smr:{n:N_('hyper_power.gen_smr'),mw:300,cost:20000000,days:360,lv:9,max:1,f:0.5}};
 // Price: a factor per continent, a few countries known for cheap or dear power, and a seeded nudge for the rest.
-const HS_PW_REG={AF:1,AM:0.8,AS:1.1,EU:1.3,OC:1.2,SA:0.9},HS_PW_CC={CA:0.7,DE:1.6,DK:1.5,FI:0.8,GB:1.4,IE:1.5,IS:0.5,JP:1.4,NO:0.6,SE:0.7,SG:1.5,US:0.85};
+const HS_PW_REG={AF:1,AM:0.8,AS:1.1,CN:1.1,EU:1.3,OC:1.2,SA:0.9},HS_PW_CC={CA:0.7,DE:1.6,DK:1.5,FI:0.8,GB:1.4,IE:1.5,IS:0.5,JP:1.4,NO:0.6,SE:0.7,SG:1.5,US:0.85};
 const HS_PEV={heat:{town:1.2,cool:1.1,price:1.3},crunch:{town:1,cool:1,price:2}};
 // Other loads in a metro, beyond the region's tier and its tenants: functions (c)=>MW. Phase 3 pushes its AI training
 // runs here, so they count in hsMwUsed/hsMwFree, the bill and the grid cut.
@@ -67,9 +67,9 @@ CX_COST.push(()=>{const H=S.hs;if(!H||!H.pw)return 0;let m=0;for(const c in H.rg
 CX_ORG.push(c=>S.hs&&hyper()?hsCut(c):1);
 /* The build gate (called by hsRegion in 86-hyper.js): t the tier the build or upgrade goes to. Says why not, with the
    utility queue on the toast. */
-function hsPwGate(c,t){const p=hsProt(c);if(p&&p.kind==='block'){toast(tr('hyper_power.site_blocked',{grp:tr(HS_GRP[p.g]),city:esc(CITY[c].name),date:dateStr(p.until)}),'bad',[{l:tr('common.open'),act:'popGo',args:{city:c}}]);sfx('err');return false;}
+function hsPwGate(c,t){const p=hsProt(c);if(p&&p.kind==='block'){toast(tr('hyper_power.site_blocked',{grp:tr(HS_GRP[p.g]),city:esc(cityName(c)),date:dateStr(p.until)}),'bad',[{l:tr('common.open'),act:'popGo',args:{city:c}}]);sfx('err');return false;}
   const d=S.hs.rg[c],need=HS_T[t].mw-(d?HS_T[d.up?d.up.t:d.t].mw:0),free=hsMwFree(c);if(need<=free+1e-9)return true;
-  const P=hsPw(c);toast(tr('hyper_power.no_power',{name:tr(HS_T[t].n),city:esc(CITY[c].name),need:Math.ceil(need),free:Math.max(0,Math.floor(free)),util:tr(hsUtil(c))}),'bad',
+  const P=hsPw(c);toast(tr('hyper_power.no_power',{name:tr(HS_T[t].n),city:esc(cityName(c)),need:Math.ceil(need),free:Math.max(0,Math.floor(free)),util:tr(hsUtil(c))}),'bad',
     P.q?[]:[{l:tr('hyper_power.ask_util',{mw:HS_Q_MW,cost:fmt$(HS_Q_FEE)}),act:'hsUtil',args:{city:c}}]);sfx('err');return false;}
 /* Protests. A build that takes your draw in c to HS_PROT_MW or more rolls one: the chance grows with your MW against
    the town's and falls with goodwill. on: 'rg' (the region build there) or 'smr' (the reactor, which always gets one). */
@@ -83,7 +83,7 @@ function hsProtRoll(c,on){const H=S.hs;if(!H||hsProt(c))return null;const P=hsPw
   const small=on!=='smr'&&lvl()<3,u=r/p,g=on==='smr'?3:hsGrpOf(c,S.day),kind=small?'delay':u<(on==='smr'?0.4:p>=0.4?0.15:0)?'block':on!=='smr'&&u<0.45?'cost':'delay',h=hstr(S.asn+'|'+c+'|'+S.day+'|len');
   const len=kind==='delay'?(small?20+h%21:20+h%41):kind==='cost'?120:150+h%151,x={until:S.day+len,kind,g,on};H.prot[c]=x;P.gw=Math.max(0,P.gw-5);
   if(kind==='delay')hsProtShift(c,on,len);
-  const v={grp:tr(HS_GRP[g]),city:esc(CITY[c].name),n:len};
+  const v={grp:tr(HS_GRP[g]),city:esc(cityName(c)),n:len};
   toast((kind==='block'?tr('hyper_power.prot_block',v):kind==='cost'?tr('hyper_power.prot_cost',v):tr('hyper_power.prot_delay',v))+`<br><i>${tr(HS_GRP_SAY[g])}</i>`,'bad',[{l:tr('hyper_power.answer'),act:'popGo',args:{city:c}}]);sfx('err');return x;}
 // Move what the protest holds up by n days (negative gives days back, never to before tomorrow).
 function hsProtShift(c,on,n){const H=S.hs,lo=S.day+1;if(on==='smr'){for(const x of hsPw(c).own)if(x.k==='smr'&&x.ready>S.day)x.ready=Math.max(lo,x.ready+n);return;}
@@ -92,13 +92,13 @@ function hsProtShift(c,on,n){const H=S.hs,lo=S.day+1;if(on==='smr'){for(const x 
 function hsProtHeld(c){const p=hsProt(c);if(!p)return false;if(p.on==='smr')return hsPw(c).own.some(x=>x.k==='smr'&&x.ready>S.day);const d=S.hs.rg[c];return !!d&&(!!d.up||d.ready>S.day&&d.t>0);}
 // Goodwill reached the mark: the protest is won; a delayed permit gives its remaining days back.
 function hsProtWin(c){const p=hsProt(c);if(!p||hsPw(c).gw<HS_GW_WIN)return false;if(p.kind==='delay')hsProtShift(c,p.on,-(p.until-S.day));
-  delete S.hs.prot[c];S.stats.hsProt=(S.stats.hsProt||0)+1;toast(tr('hyper_power.prot_won',{grp:tr(HS_GRP[p.g]),city:esc(CITY[c].name)}),'goal');sfx('coin');return true;}
+  delete S.hs.prot[c];S.stats.hsProt=(S.stats.hsProt||0)+1;toast(tr('hyper_power.prot_won',{grp:tr(HS_GRP[p.g]),city:esc(cityName(c))}),'goal');sfx('coin');return true;}
 /* A day: blocked sites wait, protests go home, the utility answers, own generation comes online, power events start
    and end. Everything seeded on the AS number and the day. */
 function hsPwDay(d){const H=S.hs;if(!H||!hyper())return;
   for(const c of Object.keys(H.prot)){const p=H.prot[c];if(p.until>d){if(p.kind==='block')hsProtShift(c,p.on,1);continue;}
-    delete H.prot[c];toast(tr('hyper_power.prot_over',{grp:tr(HS_GRP[p.g]),city:esc(CITY[c].name)}),'good');}
-  for(const c of Object.keys(H.pw)){const P=H.pw[c],q=P.q,U=tr(hsUtil(c)),city=esc(CITY[c].name);
+    delete H.prot[c];toast(tr('hyper_power.prot_over',{grp:tr(HS_GRP[p.g]),city:esc(cityName(c))}),'good');}
+  for(const c of Object.keys(H.pw)){const P=H.pw[c],q=P.q,U=tr(hsUtil(c)),city=esc(cityName(c));
     if(q&&q.ready<=d){const r=hstr(S.asn+'|'+d+'|'+c+'|qr')%100;
       if(!q.late&&r<20){q.late=1;q.ready=d+60+hstr(S.asn+'|'+c+'|late')%61;toast(tr('hyper_power.letter_late',{util:U,city,date:dateStr(q.ready)}),'bad',[],{a:'city',v:c});}
       else{const mw=r<45?Math.round(q.mw/2):q.mw;P.cap+=mw;P.q=null;toast(mw<q.mw?tr('hyper_power.letter_less',{util:U,city,mw,ask:q.mw}):tr('hyper_power.letter_full',{util:U,city,mw}),mw<q.mw?'bad':'goal',[],{a:'city',v:c});sfx('coin');}}
@@ -108,7 +108,7 @@ function hsPwDay(d){const H=S.hs;if(!H||!hyper())return;
     const k=r<5?'heat':'crunch',until=d+(k==='heat'?7+r*4:30+(r-5)*20);H.pev.push({k,reg:g,until});
     const cut=Object.keys(H.rg).filter(c=>CITY[c].reg===g&&hsCut(c)<1);
     const v={reg:WAVE_NAME[g],date:dateStr(until)};
-    toast((k==='heat'?tr('hyper_power.ev_heat',v):tr('hyper_power.ev_crunch',v))+(cut.length?`<br>${tr('hyper_power.ev_cut',{list:cut.map(c=>esc(CITY[c].name)).join(', ')})}`:''),'bad');}}
+    toast((k==='heat'?tr('hyper_power.ev_heat',v):tr('hyper_power.ev_crunch',v))+(cut.length?`<br>${tr('hyper_power.ev_cut',{list:cut.map(c=>esc(cityName(c))).join(', ')})}`:''),'bad');}}
 CX_DAY.push(hsPwDay);
 // A new Hyperscaler: power for the home metro, no protests, no events.
 CX_NEW.push(o=>{o.pw={};for(const c in o.rg)o.pw[c]=hsPwDef(c);o.prot={};o.pev=[];});

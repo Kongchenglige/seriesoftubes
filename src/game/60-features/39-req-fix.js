@@ -18,5 +18,5 @@ const reqFixCanSign=o=>bHas(o)&&!(BIZ_T[o.type].event&&S.day>=o.start);
 const REQ_FIX_L={cem:N_('gov.cem_shelf_in_city'),crypto:N_('gov.encryptor_in_city'),gen:N_('req_fix.generator_in_city'),routers:N_('req_fix.second_router_in_city'),metro:N_('req_fix.second_site_in_city')};
 // The button and one line saying what it buys. sm: the button size the list around it uses.
 function reqFixHtml(o){const q=reqFix(o);if(!q||!reqFixCanSign(o))return '';
-  return `<div class="meta">${tr('req_fix.buys_list',{list:q.items.map(x=>tr(REQ_FIX_L[x.k],{city:CITY[x.city].name})).join(', '),cost:fmt$(q.cost),mo:fmt$(q.mo)})}</div>
+  return `<div class="meta">${tr('req_fix.buys_list',{list:q.items.map(x=>tr(REQ_FIX_L[x.k],{city:cityName(x.city)})).join(', '),cost:fmt$(q.cost),mo:fmt$(q.mo)})}</div>
     <div class="btns">${btn(tr('req_fix.buy_and_sign',{cost:fmt$(q.cost)}),'acceptFix',{id:o.id,cost:q.cost},'pink sm',S.cash<q.cost)}</div>`;}

@@ -158,7 +158,7 @@ function opsMood(){const O=S.ops,x=O.wk&&O.wk.w===Math.floor(S.day/7)?O.wk:null,
     annie:N_('ops.mood_annie'),kevin:N_('ops.mood_kevin'),tracy:N_('ops.mood_tracy')}[k],{name:opsName()});}
 // "fra +1×100G", "fra|ams", "ams~3", "transit" (an order, for the budget line) or "ggl" (a network).
 // Peering is always at an exchange, and a city's first exchange has the city's id ("lon" is LYNX): name the exchange (#228).
-function opsWhere(w,k){if((k==='peer'||k==='fabric')&&isIx(w)&&ixName(w))return ixName(w);if(k==='pie'&&own(CRUSTS,w))return tr(CRUSTS[w].n);if(k==='lic'&&pieCcOk(w))return pieLicCountry(w);const [a,x]=w.split(' '),nm=a.split('|').map(p=>own(OPSK,p)?tr(OPSK[p].t):isCity(p)?CITY[p].name:isNet(p)?NET[p].name:ixName(p)).join('–');return x?nm+' '+(isNet(x)?NET[x].name:x):nm;}
+function opsWhere(w,k){if((k==='peer'||k==='fabric')&&isIx(w)&&ixName(w))return ixName(w);if(k==='pie'&&own(CRUSTS,w))return tr(CRUSTS[w].n);if(k==='lic'&&pieCcOk(w))return pieLicCountry(w);const [a,x]=w.split(' '),nm=a.split('|').map(p=>own(OPSK,p)?tr(OPSK[p].t):isCity(p)?cityName(p):isNet(p)?netName(p):ixName(p)).join('–');return x?nm+' '+(isNet(x)?netName(x):x):nm;}
 function opsLine(e){const I=INTERNS[e.i],name=I?tr(I.s):'',parts=e.r.map(([k,n,w])=>trn(OPS_SAY[k],n,{where:w.map(x=>opsWhere(x,k)).join(', ')}));
   return (parts.length?tr('ops.l_line',{name,list:parts.join(', ')}):tr('ops.l_quiet',{name}))+opsPaid(e);}
 const opsMo$=v=>(v>0?'+':'')+fmt$(v);
@@ -173,7 +173,7 @@ function opsMoNow(){let m=cachesMo()+scrubMo();
   for(const c in S.ixp)if(!S.myIx[c])m+=ixPortMo(c,S.ixp[c])*((S.ixn||{})[c]||1);
   for(const x of S.nni||[])m+=nniMo(x);
   return m;}
-const opsFFLine=e=>tr('ops.ff_line',{name:tr(INTERNS[e.i].s),what:tr(OPS_FF[e.f],{city:CITY[e.c].name})});
+const opsFFLine=e=>tr('ops.ff_line',{name:tr(INTERNS[e.i].s),what:tr(OPS_FF[e.f],{city:cityName(e.c)})});
 // Mute what a click would show (toasts, sounds, floaters, the full redraw) and keep the player's selection.
 function opsQuiet(fn){const a=after,t=toast,s=sfx,f=floater,cm=closeModal,sel=UI.sel,cf=UI.confirm,tab=UI.tab;after=()=>{};toast=()=>{};sfx=()=>{};floater=()=>{};closeModal=()=>{};
   try{return fn();}finally{after=a;toast=t;sfx=s;floater=f;closeModal=cm;UI.confirm=cf;UI.tab=tab;UI.sel=sel&&(sel.type!=='link'||S.links.some(l=>l.id===sel.id))&&(sel.type!=='city'||isCity(sel.id))?sel:null;}}
@@ -696,9 +696,10 @@ const OPS_RUN={
  // A flood is not traffic to build for; a full exchange still grows while networks wait at the door.
  *fabric(X){const N=opsP('fabric','x'),dd=ddosAll().length>0;
    for(const c of Object.keys(S.myIx)){const m=S.myIx[c],f=m.fab|0,nx=MYIX_FAB[f+1];if(!nx||nx.lvl>lvl())continue;
-     const F=myFab(c),use=dd?0:((R.useIx&&R.useIx[c])||0)*opsAhead(),full=m.members.length>=F.max&&myIxCands(c).length>0;
-     if(!(use>0&&F.g<N*use)&&!full)continue;
-     if(!X.can('fabric',nx.cost)||!X.pay('fabric',()=>{ACT.myIxUp({city:c});return (m.fab|0)===f+1;}))continue;
+     if(myIxCn(c)&&myIxDpiTier(c)<f)continue;
+     const cap=myIxCapG(c),use=dd?0:((R.useIx&&R.useIx[c])||0)*opsAhead(),full=m.members.length>=myIxMaxMem(c)&&myIxCands(c).length>0,cost=myFabCost(c,f+1);
+     if(!(use>0&&cap<N*use)&&!full)continue;
+     if(!X.can('fabric',cost)||!X.pay('fabric',()=>{ACT.myIxUp({city:c});return (m.fab|0)===f+1;}))continue;
      X.did('fabric',c);yield;}},
  // Weekly, like a person going through PeeringDB on a Monday: route servers, then every willing member (#192).
  ix(X){if(S.day%7&&!opsIs('annie'))return;for(const ix of utilityRouteServers()){S.rs[ix]=true;X.did('rs');}
@@ -752,7 +753,7 @@ const OPS_RUN={
      const load=qlHot?Math.max(rawLoad,Math.min(qNeed,qNeed-ec+cap)):rawLoad;
      hot.push({l,cap,load,u:qlHot?Math.max(load/cap,1.2):load/cap});}
    for(const {l,cap,load} of hot.sort((a,b)=>b.u-a.u)){
-     const ups=[];for(let t=l.tier+1;t<LT.length;t++)if(!subWaveWhy(t,l.km,l.sub)&&!soldOut(l.a,l.b,t,l.cable)&&waveOk(l.a,l.b,t))ups.push(t);
+     const ups=[];for(let t=l.tier+1;t<LT.length;t++)if(!subWaveWhy(t,l.km,l.sub)&&!soldOut(l.a,l.b,t,l.cable,l.cnProv)&&waveOk(l.a,l.b,t))ups.push(t);
      if(!ups.length)continue;
      const need=load>=cap*0.96?Math.max(load/at*1.5,cap*2.5):load/at*1.25;
      const price=t=>Math.round(waveMo(l.km,l.sub,t)*(l.mult||1)),fit=ups.find(t=>LT[t].g>=need)??ups.at(-1);
@@ -772,7 +773,7 @@ const OPS_RUN={
    for(const [k,ls] of byEdge){
      const a=ls[0].a,b=ls[0].b,maxW=!dfAllowed(a,b)?48:8;
      if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||!cnGateOk(a,b))continue;
-     if(ls.some(l=>{for(let t=l.tier+1;t<LT.length;t++)if(!subWaveWhy(t,l.km,l.sub)&&!soldOut(l.a,l.b,t,l.cable)&&waveOk(l.a,l.b,t))return true;return false;}))continue;
+     if(ls.some(l=>{for(let t=l.tier+1;t<LT.length;t++)if(!subWaveWhy(t,l.km,l.sub)&&!soldOut(l.a,l.b,t,l.cable,l.cnProv)&&waveOk(l.a,l.b,t))return true;return false;}))continue;
      let curCap=ls.reduce((s,l)=>s+capOf(l),0),curN=ls.length;
      const load=ls.reduce((s,l)=>s+((R.load&&R.load[l.id])||0),0)*opsAhead(),qNeed=qlNeed.get(k)||0;
      if(!(curCap>0))continue;

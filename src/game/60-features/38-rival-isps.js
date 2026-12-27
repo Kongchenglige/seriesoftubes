@@ -143,7 +143,7 @@ function rvPick(s){const bu=RV_KEYS.filter(k=>RV_ROSTER[k].bust),first=bu[Math.f
    (a satellite operator barely minds the distance). Home rivals stay on your continent while it has cities. */
 const rvByP=(a,b)=>(CITY[b].P||0)-(CITY[a].P||0)||(a<b?-1:1);
 function rvSeed(s,D){const reg=CITY[s.home].reg;for(const c of D.seed||[])if(OFFC.includes(c))return c;if(D.home==='home')return s.home;
-  const r=D.home==='near'?reg:D.home,L=OFFC.filter(c=>CITY[c].reg===r&&c!==s.home).sort(rvByP);return L[0]||s.home;}
+  const r=D.home==='near'?reg:D.home,L=OFFC.filter(c=>CITY[c].reg===r&&c!==s.home).sort(rvByP);return L[0]||OFFC.filter(c=>regCont(CITY[c].reg)===regCont(r)&&c!==s.home).sort(rvByP)[0]||s.home;}
 // The city it would go for next (its footprint and builds left out): big and near what it has, more so on a continent
 // where you are (it races you for it); one of yours counts for less (you were there first) unless it earns you a lot.
 // At the start only within RV_NEAR km of its seed.
@@ -270,7 +270,7 @@ function rvDay(d){if(!rvMode())return;if(!S.rv)S.rv=rvNew(S);const V=S.rv;
   // A rival's customers get fed up: one calls you, in a city where you both are.
   if(d>=V.fu){V.fu=d+45+Math.floor(rvU('fu|'+d)*40);const ws=[0,1,2].filter(w=>rvLive(w)&&rvD(w).fed&&rvMine(w).length);
     if(ws.length&&S.offers.length<8){const w=ws[Math.floor(rvU('fw|'+d)*ws.length)],cs=rvMine(w),c=cs[Math.floor(rvU('fc|'+d)*cs.length)],o=rvOffer(c,'fu|'+d,d+20);
-      if(o){o.rvW=w;o.rvK='fu';S.offers.push(o);toast(`${rvIcon(w)} ${rvHead(rvD(w).fu,'fh|'+d,{name:esc(o.name),city:CITY[c].name})}`,'good',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}]);}}}
+      if(o){o.rvW=w;o.rvK='fu';S.offers.push(o);toast(`${rvIcon(w)} ${rvHead(rvD(w).fu,'fh|'+d,{name:esc(o.name),city:cityName(c)})}`,'good',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}]);}}}
   // A takeover offer lapses: its customers scatter. Those you passed on call you now and then; a new rival moves in.
   if(V.bust&&V.bust.until<=d)rvBustEnd(false);
   rvOrphan(d);rvEnter(d);}
@@ -337,7 +337,7 @@ function rvBustEnd(bought,quiet){const V=S.rv,B=V.bust,x=V.r[B.w];V.bust=null;
 function rvOrphan(d){const V=S.rv,C=V.sc;if(!C||d<C.nx)return;if(!(C.n>0)||!V.r[C.w]||!V.r[C.w].out){V.sc=null;return;}C.nx=d+6+Math.floor(rvU('scn|'+d)*8);
   const x=V.r[C.w],pops=Object.keys(S.pops).filter(c=>popUp(c)&&bizCity(c)).sort(),both=pops.filter(c=>rvRoots(x).includes(c)),at=both.length?both:pops;if(!at.length||S.offers.length>=10)return;
   const c=at[Math.floor(rvU('scc|'+d)*at.length)],o=rvOffer(c,'sc|'+d,d+20);C.n--;if(!C.n)V.sc=null;if(!o)return;o.rvW=C.w;o.rvK='ex';S.offers.push(o);
-  toast(`${RV_ROSTER[x.k].i} ${rvHead(RV_ORPHAN,'sch|'+d,{name:esc(o.name),rival:esc(RV_ROSTER[x.k].n),city:CITY[c].name})}`,'good',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}]);}
+  toast(`${RV_ROSTER[x.k].i} ${rvHead(RV_ORPHAN,'sch|'+d,{name:esc(o.name),rival:esc(RV_ROSTER[x.k].n),city:cityName(c)})}`,'good',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}]);}
 // Where a bust rival was: its footprint is gone (x.cities empty), so its seed city stands in.
 const rvRoots=x=>[rvSeed(S,RV_ROSTER[x.k])];
 // A new rival enters in a bust one's slot, four to eight weeks after its customers were decided, from the part of the
@@ -347,7 +347,7 @@ function rvEnter(d){const V=S.rv,w=[0,1,2].find(w=>V.r[w].out&&!(V.bust&&V.bust.
   if(!V.ne){V.ne=d+28+Math.floor(rvU('ne|'+d)*28);return;}if(d<V.ne)return;V.ne=0;
   const k=left.sort((a,b)=>rvU('ent|'+a)-rvU('ent|'+b)||(a<b?-1:1))[0],old=RV_ROSTER[V.r[w].k],x=rvMake(S,k);V.ks.push(k);V.r[w]=x;
   for(const o of S.offers)if(o.rvW===w){delete o.rvW;delete o.rvK;}
-  const D=RV_ROSTER[k];toast(`${D.i} ${rvHead(RV_ENTER,'eh|'+k,{rival:esc(D.n),old:esc(old.n),city:CITY[x.cities[0]].name,n:x.n})}`,'warn',[{l:tr('rivals_ui.board'),act:'rvOpen',args:{}}]);}
+  const D=RV_ROSTER[k];toast(`${D.i} ${rvHead(RV_ENTER,'eh|'+k,{rival:esc(D.n),old:esc(old.n),city:cityName(x.cities[0]),n:x.n})}`,'warn',[{l:tr('rivals_ui.board'),act:'rvOpen',args:{}}]);}
 
 /* Stunts: one at a time, now and then once you have a few customers, by rivals that do them: a price war, a depeering
    threat, or an outage (its customers call you). */

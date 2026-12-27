@@ -39,7 +39,7 @@ const landmass=(A,B)=>{if(A.cc!==B.cc&&(SEALED.includes(A.cc)||SEALED.includes(B
 const overland=(A,B)=>landmass(A,B)&&landOk(A,B);
 const isSub=(a,b)=>!overland(CITY[a],CITY[b]);
 const popUp=c=>S.pops[c]&&!(S.pops[c].down>S.day);
-const regionsCount=()=>new Set(Object.keys(S.pops).map(c=>CITY[c].reg)).size;
+const regionsCount=()=>new Set(Object.keys(S.pops).map(c=>regCont(CITY[c].reg))).size;
 const ixCity=x=>String(x).split('~')[0];
 // The incumbent first, challengers after it, and your own rival (22-rival-ix.js) last.
 function ixIdsIn(c){const o=ixStatic(c);if(S&&S.myIx){if(S.myIx[c]&&!o.includes(c))o.unshift(c);if(S.myIx[c+RIVIX])o.push(c+RIVIX);}return o;}

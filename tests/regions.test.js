@@ -5,7 +5,7 @@ const { lit } = require('../scripts/lib/js-literal');
 
 function start(ev) { ev("ACT.start({});S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0"); }
 
-test('South America: no land route over the Darién Gap, the Andes cost double, IX.brrr is cheap', () => {
+test('South America: no land route over the Darién Gap, the Andes cost double, IX.br is cheap', () => {
   const { ev } = load();
   start(ev);
   assert.equal(ev("isSub('pan','bog')"), true, 'Panama to Bogotá is subsea');
@@ -128,7 +128,7 @@ test('several exchanges per city: overlapping members, cheaper challengers, sepa
   ev("selectCity('ams');ACT.tab({t:'peer'})");
   const t = ev("document.getElementById('panelBody').textContent");
   assert.match(t, /3 exchanges compete/);
-  assert.match(t, /NL-Nyx/);
+  assert.match(t, /NL-ix/);
   ev("save();load2=JSON.parse(slotRaw(UI.slot));sanitize(load2)");
   assert.equal(ev("load2.ixp['ams~2']"), 1, 'saves keep challenger ports');
   ev("ACT.cancelIx({city:'ams~2'});ACT.cancelIx({city:'ams~2'})");
@@ -172,18 +172,20 @@ test('router ports are finite: plugging in fills them, more routers or bigger mo
   assert.deepEqual(errors, []);
 });
 
-test('Sparkly Seabone is a Tier 1 now, but old saves keep the five they played for', () => {
+test('Sparkle is a Tier 1 now, but old saves keep the five they played for', () => {
   const { ev, errors } = load();
   ev("ACT.start({})");
   assert.equal(ev("NET.skl.type"), 't1');
   assert.ok(ev("NET.skl.pops.includes('nyc')&&NET.skl.pops.includes('sao')&&NET.skl.pops.includes('pmo')"));
-  assert.equal(ev("t1Need().length"), 10, 'new games need all ten, AT&Tease (#155), Doitsche and Tangerine (#194) and Gin & Transit included');
+  assert.equal(ev("t1Need().length"), 11, 'new games need all eleven, including PCCW Global');
+  ev("S.t1v=5");
+  assert.equal(ev("t1Need().length"), 10, 'saves from before PCCW Global keep ten');
   ev("S.t1v=4");
-  assert.equal(ev("t1Need().length"), 9, 'saves from before Gin & Transit keep nine');
+  assert.equal(ev("t1Need().length"), 9, 'saves from before GTT keep nine');
   ev("S.t1v=3");
-  assert.equal(ev("t1Need().length"), 7, 'saves from before Doitsche and Tangerine keep seven');
+  assert.equal(ev("t1Need().length"), 7, 'saves from before Deutsche Telekom and Orange keep seven');
   ev("S.t1v=2");
-  assert.equal(ev("t1Need().length"), 6, 'saves from before AT&Tease keep six');
+  assert.equal(ev("t1Need().length"), 6, 'saves from before AT&T keep six');
   ev("delete S.t1v");
   assert.equal(ev("t1Need().length"), 5, 'older saves keep five');
   assert.deepEqual(errors, []);
@@ -193,7 +195,7 @@ test('Australia: hard mode start in Sydney, dear transit and waves, cheap IX por
   const { ev, errors } = load();
   ev("showTitle();ACT.titleStep({s:'co'})");
   assert.ok(ev("!!document.querySelector('#homeSel optgroup:first-child option[value=syd]')"), 'Sydney is among the suggested homes');
-  ev("ACT.titleStep({s:'home'});UI.tco=null;ACT.pickStart({city:'syd'});ACT.start({});S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0");
+  ev("ACT.titleStep({s:'home'});UI.tco=null;UI.mods=[];ACT.pickStart({city:'syd'});ACT.start({});S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0");
   assert.equal(ev('S.home'), 'syd');
   assert.equal(ev("regionMult('syd')"), 3, 'transit into Australia costs more than Asia');
   assert.ok(ev("regionMult('syd')>regionMult('sin')&&regionMult('syd')<regionMult('icn')"));

@@ -22,7 +22,7 @@ const wrG=g=>!(g>1e-6)?'0':g>0&&g<0.995?(g*1000>=9.95?Math.round(g*1000):(g*1000
 const wrAmt=(x,unit)=>unit==='pps'?(x/1e6).toFixed(x>=1e7?0:2)+' Mpps':wrG(x);
 const wrMS=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const wrB=()=>UI.wrB||(UI.wrB={w:[],a:'drop',v:100,m:[]});
-const wrCityNm=c=>CITY[c]?CITY[c].name:c;
+const wrCityNm=c=>CITY[c]?cityName(c):c;
 // Whether the game's clock stands, and with it the fight: 'go' when a tap on play would start it again (the game is
 // paused), true when something else holds it (a window open, the NOC window's game paused or gone), else false.
 // noc: drawn in the NOC window, which knows only what the game sends (NOC.speed).
@@ -126,7 +126,7 @@ function wrTrafficPane(f){const P=wrPoints(f),pt=P.some(p=>p.id===UI.wrPt&&(p.k!
   // Where it comes in: the ports, how full, and who upstream sells filtering.
   const ex=P.filter(p=>p.k==='exit').sort((a,b)=>b.g-a.g);
   h+=`<div class="wrsec"><div class="wrlbl">${tr('wr.ports_in')}</div><div class="wrports">`+ex.map(p=>{const u2=p.cap>0?Math.min(1,(p.g+p.lg)/p.cap):0;
-    return `<button class="wrport" data-act="wrPoint" data-args="${esc(JSON.stringify({p:p.id}))}"><span class="mono">${esc(p.nm)}</span><span class="wrpn">${esc(p.x==='t'?(NET[p.n]||{}).name||p.n:p.x==='ix'?'IX':'PNI')}${p.fs?' <span class="tag st">Flowspec</span>':''}${p.t1?` <span class="tag st">${tr('wr.ticket')}</span>`:''}</span>`
+    return `<button class="wrport" data-act="wrPoint" data-args="${esc(JSON.stringify({p:p.id}))}"><span class="mono">${esc(p.nm)}</span><span class="wrpn">${esc(p.x==='t'?(NET[p.n]?netName(p.n):p.n):p.x==='ix'?'IX':'PNI')}${p.fs?' <span class="tag st">Flowspec</span>':''}${p.t1?` <span class="tag st">${tr('wr.ticket')}</span>`:''}</span>`
       +`<span class="bar ${barCls(u2)}"><i style="width:${(u2*100).toFixed(1)}%"></i></span><span class="num">${wrG(p.g)} / ${fmtG(p.cap)}${p.fac<0.97?` <b class="wrbad">${tr('wr.full')}</b>`:''}</span></button>`;}).join('')+`</div></div>`;
   return h;}
 // The fight so far, from f.h: what the target got (green), collateral (red, ×20 so 5% reaches the top), the flood (grey).

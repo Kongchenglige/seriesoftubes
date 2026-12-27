@@ -7,7 +7,7 @@ Object.assign(ACT,{
    if((q?q.cost:0)!==+cost){toast(tr('utilities.quote_changed'),'bad');sfx('err');after();return;}
    if(q&&q.why){toast(esc(q.why),'bad');sfx('err');return;}if(q&&S.cash<q.cost){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}
    S.popTiers.at[city]=k;const ok=!q||ptRun(city,q);
-   toast(esc(ok?tr('pop_tiers.city_is_kind',{city:CITY[city].name,kind:ptName(k)}):tr('pop_tiers.not_all',{city:CITY[city].name})),ok?'good':'bad');sfx(q?'build':'click');after();},
+   toast(esc(ok?tr('pop_tiers.city_is_kind',{city:cityName(city),kind:ptName(k)}):tr('pop_tiers.not_all',{city:cityName(city)})),ok?'good':'bad');sfx(q?'build':'click');after();},
  ptAll:({k,cost,city})=>{if(!ptOn()||!POP_TIERS.includes(k))return;const A=ptAll(k);if(!A.todo.length)return;
    if(A.cost!==+cost){utilitiesModal(city,tr('utilities.quote_changed'));return;}
    if(S.cash<A.cost){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}

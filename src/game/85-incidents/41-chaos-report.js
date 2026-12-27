@@ -19,33 +19,33 @@ const mkDrillCost=()=>Math.round(Math.min(250000,Math.max(5000,(R.revMo||0)*0.05
 const mkDrillOn=()=>!!S&&!!S.monkey&&!S.lost&&!!rule('clock')&&!pzOn()&&!S.scn&&!hyper();
 const mkDrillKinds=c=>MK_KINDS.map(x=>x[0]).filter(k=>mkAims(k,c).length);
 // Why no drill can start in this city now, or nothing.
-function mkDrillWhy(c){const M=S.monkey;return mkOn()?tr('chaos_monkey.drill_not_visit'):M.dr?tr('chaos_monkey.drill_busy',{city:CITY[M.dr.c].name}):!popUp(c)?tr('chaos_monkey.drill_down',{city:CITY[c].name}):'';}
+function mkDrillWhy(c){const M=S.monkey;return mkOn()?tr('chaos_monkey.drill_not_visit'):M.dr?tr('chaos_monkey.drill_busy',{city:cityName(M.dr.c)}):!popUp(c)?tr('chaos_monkey.drill_down',{city:cityName(c)}):'';}
 // A day of the drill: one trick, on whatever is weakest in the city; the report the day after the last.
 function* mkDrillRun(d){const M=S.monkey,G=M.dr,c=G.c;if(!mkDrillOn()||!S.pops[c])G.q=[];// nothing left to test: straight to the report
   else if(!popUp(c))return;// something else took the POP down: carry on when it is back
   while(G.q.length){const k=G.q.shift(),h=mkPick(k,20,c);if(h){yield* mkHitRun(h,0,G);return;}}
   const L=G.log,hurt=L.filter(x=>x.f).length;M.last={d,lv:mkRank(),n:L.length,hurt,pay:0,c,log:L};delete M.dr;if(!hurt&&L.length)qxDrill(c,d);// level 20 (99-quality-trials.js)
-  toast(tr('chaos_monkey.drill_done',{city:CITY[c].name,ok:L.length-hurt,n:L.length}),hurt?'':'goal',[{l:tr('chaos_monkey.see_report'),act:'mkReport',args:{}}]);sfx(hurt?'alert':'coin');
+  toast(tr('chaos_monkey.drill_done',{city:cityName(c),ok:L.length-hurt,n:L.length}),hurt?'':'goal',[{l:tr('chaos_monkey.see_report'),act:'mkReport',args:{}}]);sfx(hurt?'alert':'coin');
   if(typeof mkEnd==='function')mkEnd(!hurt,true);}
 // The report: the visit or drill under way, or the last one.
 function mkReportModal(){const M=S&&S.monkey;if(!M)return;const live=mkOn(),G=live?{log:M.log||[],n:M.n,hurt:M.hurt,lv:mkRank()}:M.last;if(!G)return;
-  const row=x=>`<div class="row"><div class="grow"><div class="nm">${x.f?'💥':'✅'} ${incTitle(x.k)}</div><div class="meta">${esc(CITY[x.a].name)}${x.b?' ⇄ '+esc(CITY[x.b].name):''} · ${dateStr(x.d)}</div>${x.f?`<div class="meta">${x.c?`<b>${tr('chaos_monkey.lost',{city:esc(CITY[x.c].name),p:x.p+'%'})}</b> `:''}${tr(MK_FIX[x.h])}</div>`:''}</div>${S.pops[x.a]?btn(tr('common.show_me'),'mkGo',{city:x.a},'ghost sm'):''}</div>`;
+  const row=x=>`<div class="row"><div class="grow"><div class="nm">${x.f?'💥':'✅'} ${incTitle(x.k)}</div><div class="meta">${esc(cityName(x.a))}${x.b?' ⇄ '+esc(cityName(x.b)):''} · ${dateStr(x.d)}</div>${x.f?`<div class="meta">${x.c?`<b>${tr('chaos_monkey.lost',{city:esc(cityName(x.c)),p:x.p+'%'})}</b> `:''}${tr(MK_FIX[x.h])}</div>`:''}</div>${S.pops[x.a]?btn(tr('common.show_me'),'mkGo',{city:x.a},'ghost sm'):''}</div>`;
   // What hurt comes first, the latest on top.
   const L=G.log.slice().reverse(),bad=L.filter(x=>x.f),ok=L.filter(x=>!x.f);
-  openModal(`<div style="display:flex;align-items:center"><h2 style="font-size:26px">🐒 ${G.c?tr('chaos_monkey.drill_report',{city:esc(CITY[G.c].name)}):tr('chaos_monkey.report')}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div>
+  openModal(`<div style="display:flex;align-items:center"><h2 style="font-size:26px">🐒 ${G.c?tr('chaos_monkey.drill_report',{city:esc(cityName(G.c))}):tr('chaos_monkey.report')}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div>
     <p class="lead">${tr('chaos_monkey.report_lead',{ok:G.n-G.hurt,n:G.n})}</p>
     ${G.c?'':`<div class="kv"><span>${tr('chaos_monkey.rank')}</span><b>${tr(MK_LV[G.lv].n)}</b></div><div class="kv"><span>${live?tr('chaos_monkey.bonus_so_far'):tr('chaos_monkey.bonus')}</span><b>${fmt$(live?mkPay(M):G.pay)}</b></div>`}
     ${bad.length?`<h3 style="font-size:15px;margin:10px 0 4px">${tr('chaos_monkey.what_hurt')}</h3>${bad.map(row).join('')}`:''}
     ${ok.length?`<h3 style="font-size:15px;margin:10px 0 4px">${tr('chaos_monkey.what_held')}</h3>${ok.map(row).join('')}`:''}`);}
 // The NOC card without a visit: the drill under way, or the last report for a month.
 function mkQuietCard(){const M=S&&S.monkey;if(!M)return '';const box=(nm,meta,b='')=>`<div class="inc" style="background:#FFF1D6;border:1px solid #FFC56B"><div class="nm">🐒 ${nm}</div><div class="meta">${meta}</div>${b?`<div class="btns">${b}</div>`:''}</div>`;
-  if(M.dr)return box(tr('chaos_monkey.drill_title'),tr('chaos_monkey.drill_status',{city:esc(CITY[M.dr.c].name),i:M.dr.n-M.dr.q.length,n:M.dr.n}));
-  const l=M.last;return l&&S.day-l.d<30?box(l.c?tr('chaos_monkey.drill_report',{city:esc(CITY[l.c].name)}):tr('chaos_monkey.report'),tr('chaos_monkey.report_lead',{ok:l.n-l.hurt,n:l.n}),btn(tr('chaos_monkey.see_report'),'mkReport',{},'sm')):'';}
+  if(M.dr)return box(tr('chaos_monkey.drill_title'),tr('chaos_monkey.drill_status',{city:esc(cityName(M.dr.c)),i:M.dr.n-M.dr.q.length,n:M.dr.n}));
+  const l=M.last;return l&&S.day-l.d<30?box(l.c?tr('chaos_monkey.drill_report',{city:esc(cityName(l.c))}):tr('chaos_monkey.report'),tr('chaos_monkey.report_lead',{ok:l.n-l.hurt,n:l.n}),btn(tr('chaos_monkey.see_report'),'mkReport',{},'sm')):'';}
 // The Infra tab's line, under the redundancy kit it puts to the test.
 function mkDrillLine(c){if(!mkDrillOn()||!S.pops[c])return '';const why=mkDrillWhy(c);
   return `<section class="kitl"><div class="row"><div class="grow"><div class="nm">🐒 ${tr('chaos_monkey.drill_title')}</div><div class="meta">${why||tr('chaos_monkey.drill_line')}</div></div>${why?'':btn(tr('chaos_monkey.drill_plan'),'mkDrillAsk',{city:c},'sm')}</div></section>`;}
 function mkDrillModal(c){if(!mkDrillOn()||!S.pops[c])return;const why=mkDrillWhy(c),ks=mkDrillKinds(c),cost=mkDrillCost();
-  openModal(`<div style="display:flex;align-items:center"><h2 style="font-size:26px">🐒 ${tr('chaos_monkey.drill_in',{city:esc(CITY[c].name)})}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div>
+  openModal(`<div style="display:flex;align-items:center"><h2 style="font-size:26px">🐒 ${tr('chaos_monkey.drill_in',{city:esc(cityName(c))})}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div>
     <p class="lead">${tr('chaos_monkey.drill_lead')}</p>
     ${ks.map(k=>`<div class="kv"><span>${incTitle(k)}</span><b>${tr('chaos_monkey.one_day')}</b></div>`).join('')}
     <p class="note">${why||tr('chaos_monkey.drill_note')}</p>

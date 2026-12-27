@@ -7,7 +7,7 @@ Object.assign(ACT,{
  // Sell to a carrier at the resale desk: a spare pair (an IRU, paid up front) or a wave on your own line system.
  hsrTake:({id}={})=>{const H=hyper()&&S.hs,o=H&&H.rs&&H.rs.o.find(x=>x.id===id);if(!o)return;const why=hsrWhy(o);if(why){toast(why,'bad');sfx('err');return;}
    const b=hsrSell(o),l=S.links.find(x=>x.id===o.l);
-   const v={name:esc(b.name),a:CITY[l.a].name,b:CITY[l.b].name,g:fmtCap(o.g),up:fmt$(o.up),price:fmt$(o.mo)};
+   const v={name:esc(b.name),a:cityName(l.a),b:cityName(l.b),g:fmtCap(o.g),up:fmt$(o.up),price:fmt$(o.mo)};
    toast(o.k==='iru'?tr('hyper_resale.sold_pair',v):tr('hyper_resale.sold_wave',v),'good');sfx('coin');after();},
  hsrNo:({id}={})=>{const H=hyper()&&S.hs;if(!H||!H.rs||!H.rs.o.some(x=>x.id===id))return;H.rs.o=H.rs.o.filter(x=>x.id!==id);toast(tr('hyper_resale.declined',{desk:HSR_DESK}),'');after();},
 });

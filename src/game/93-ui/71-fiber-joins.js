@@ -1,7 +1,7 @@
 // Real optics: a fiber's joins (20-world/67-fiber-joins.js). On a joined fiber its spans and the unjoin button; on any
 // of your land fibers, the others that meet it at a POP, each with the join it would make. Nothing without the option.
 function jnSection(l){if(!optRw()||l.kind!=='df'||!l.own||l.sub||l.cable||l.seat||l.cs||l.ready>S.day)return '';
-  const N=c=>CITY[c].name,cs=jnCands(l);let h='';
+  const N=c=>cityName(c),cs=jnCands(l);let h='';
   if(trPart(l))h+=`<p class="note">${tr('joins.holds_n_of_trench',{n:trCap(l),max:PAIRS_RW})}</p>`;
   if(l.spans){const hs=jnHops(l,l.a),q=jnSplit(l),bz=S.biz.filter(b=>b.link===l.id),ask=bz.length>0&&UI.confirm===`uj:${l.id}:${bz.length}`,site=osOnly(q.mid),nop=!rdmNode(q.mid);
     h+=`<p class="lead">${tr('joins.joined_lead',{cities:hs.slice(1).map(x=>N(x[1])).join(', ')})}</p>`+hs.map(([s,f,t])=>`<div class="kv"><span>${tr('joins.span_a_b',{a:N(f),b:N(t)})}</span><b>${tr('joins.km_ms',{km:s.km.toLocaleString(),ms:linkLat(s).toFixed(1)})}</b></div>`).join('')+
@@ -16,4 +16,4 @@ function jnSection(l){if(!optRw()||l.kind!=='df'||!l.own||l.sub||l.cable||l.seat
 function jnPairRow(l,x,b){const mx=jnWhy(l,x,true)===''?jnPairMax(l,x):0;if(mx<1)return '';
   const k=l.id+':'+x.id,o=UI.jnP&&UI.jnP.k===k?UI.jnP.n:4,n=Math.max(1,Math.min(mx,o|0)),c=jnPairCost(l,x),ns=[...new Set([1,2,4,8,12,mx,n])].filter(v=>v<=mx).sort((p,q)=>p-q);
   return `<div class="jnp"><div class="note" style="margin:0 0 6px">${trn('joins.or_some_pairs',mx)}</div><div class="seg">${ns.map(v=>btn(String(v),'jnPairs',{id:l.id,to:x.id,n:v},v===n?'pink sm':'ghost sm',false,trn('joins.n_pairs',v))).join('')}</div>`+
-    `<div class="btns">${btn(trn('joins.join_n_pairs',n,{city:CITY[b].name,price:fmt$(c)}),'joinPairs',{id:l.id,to:x.id,n},'sm',S.cash<c)}</div></div>`;}
+    `<div class="btns">${btn(trn('joins.join_n_pairs',n,{city:cityName(b),price:fmt$(c)}),'joinPairs',{id:l.id,to:x.id,n},'sm',S.cash<c)}</div></div>`;}

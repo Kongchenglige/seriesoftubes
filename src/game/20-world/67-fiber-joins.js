@@ -35,7 +35,7 @@ function jnWhy(x,y,part){const ok=l=>l&&l.kind==='df'&&l.own&&!l.sub&&!l.cable&&
   const b=jnMid(x,y);if(!b||jnOther(x,b)===jnOther(y,b)||noTalk(jnOther(x,b),jnOther(y,b)))return null;
   // Two fibers in one trench would only double back through it.
   {const u=linkUnits(y);if(linkUnits(x).some(k=>u.includes(k)))return null;}
-  for(const l of [x,y]){const v={a:CITY[l.a].name,b:CITY[l.b].name};
+  for(const l of [x,y]){const v={a:cityName(l.a),b:cityName(l.b)};
     if(l.ready>S.day||l.cut>S.day||l.eqDown>S.day||(l.chFail&&l.chFail.until>S.day))return tr('joins.why_down',v);
     if(pDown(l)>=0||l.mnt)return tr('joins.why_maint',v);}
   // One line system end to end: one with a span limit (Metro Gnome, no huts) must reach the joined spans too.
@@ -43,7 +43,7 @@ function jnWhy(x,y,part){const ok=l=>l&&l.kind==='df'&&l.own&&!l.sub&&!l.cable&&
   if(jnLeaves(x).length+jnLeaves(y).length>JN_MAX)return tr('joins.why_too_many',{n:JN_MAX});
   if(part)return '';
   // Express waves (39-optical-grid.js) ride on only if they run from one span straight onto the other, on a ROADM.
-  for(const k of [...lpsOn(x),...lpsOn(y)]){const i=k.fs.indexOf(x),j=k.fs.indexOf(y);if(i<0||j<0||Math.abs(i-j)!==1||!lpSysOk(jnWeak(x,y)))return tr('optical_grid.join_express',{city:CITY[b].name});}
+  for(const k of [...lpsOn(x),...lpsOn(y)]){const i=k.fs.indexOf(x),j=k.fs.indexOf(y);if(i<0||j<0||Math.abs(i-j)!==1||!lpSysOk(jnWeak(x,y)))return tr('optical_grid.join_express',{city:cityName(b)});}
   return '';}
 // The customers on either fiber: they rent it up to the POP in the middle, so a join ends their contracts.
 const jnBiz=(x,y)=>S.biz.filter(b=>b.link&&(b.link===x.id||b.link===y.id));
@@ -66,16 +66,16 @@ function jnMake(x,y){const b=jnMid(x,y),a=jnOther(x,b),c=jnOther(y,b),w=jnWeak(x
 function jnSplit(l){const [s0,s1]=l.spans,mid=jnOther(s0,l.a),dark=osOnly(mid),used={},xs=lpsOn(l);let cost=0,why='',xw=0;for(const k of xs)xw+=OPT[k.x.o].ghz;
   const ls=[s0,s1].map(s=>{const q=Object.assign({},s,{ch:dark?[]:(l.ch||[]).slice()});
     {const ys=sysYs(q).slice(),Y=sysYs(l);for(let i=ys.length;i<Math.min(Y.length,trCap(q));i++)if(sysSpanOk(Y[i],spanKm(q)))ys.push(Y[i]);if(ys.length>pN(q)){q.sysP=ys;q.pairs=ys.length;}}while(q.ch.length&&(ghzUsed(q)+xw>ghzMax(q)||q.ch.some(o=>optGhz(o,q)>sysWmax(q))))q.ch.pop();
-    let r=0;for(const y of sysYs(q))if(lpSysOk(y))r+=DF_SYS[y].ghz;if(!why&&(xw>r||xs.some(k=>!lpRide(q,OPT[k.x.o].ghz))))why=tr('joins.why_express_room',{a:CITY[q.a].name,b:CITY[q.b].name});return q;});
+    let r=0;for(const y of sysYs(q))if(lpSysOk(y))r+=DF_SYS[y].ghz;if(!why&&(xw>r||xs.some(k=>!lpRide(q,OPT[k.x.o].ghz))))why=tr('joins.why_express_room',{a:cityName(q.a),b:cityName(q.b)});return q;});
   // The join POP's ROADM passes them from one span to the other: two more degrees in use there, if it has them.
-  if(!why&&xs.length){const t=new Set((lpIx().thru.get(mid)||new Map()).keys());t.add(s0.id);t.add(s1.id);if(t.size>rdmDeg(mid))why=tr('optical_grid.no_degree_in',{city:CITY[mid].name,n:rdmDeg(mid)});}
+  if(!why&&xs.length){const t=new Set((lpIx().thru.get(mid)||new Map()).keys());t.add(s0.id);t.add(s1.id);if(t.size>rdmDeg(mid))why=tr('optical_grid.no_degree_in',{city:cityName(mid),n:rdmDeg(mid)});}
   // Apart, one that already passes the city in the middle would run through it twice.
-  if(!why&&xs.some(k=>k.cs.includes(mid)))why=tr('optical_grid.join_express',{city:CITY[mid].name});
+  if(!why&&xs.some(k=>k.cs.includes(mid)))why=tr('optical_grid.join_express',{city:cityName(mid)});
   const need={};for(const q of ls)for(const o of q.ch)need[o]=(need[o]|0)+1;for(const o of l.ch||[])need[o]=(need[o]|0)-1;
   for(const o in need){const d=need[o];if(d<=0){if(d)used[o]=d;continue;}const sp=Math.min(d,spareN(o));if(sp)used[o]=sp;cost+=(d-sp)*optCost(o);}
   return {ls,cost,used,mid,why};}
 // The sentence a cut adds when it lands on one span of a joined fiber: which span.
-function jnCutNote(ref){if(!optRw()||!S)return '';for(const l of S.links)if(l.spans)for(const [s,f,t] of jnHops(l,l.a))if(ref===(s.trench||s.id))return ' '+tr('joins.cut_on_span',{a:CITY[f].name,b:CITY[t].name});return '';}
+function jnCutNote(ref){if(!optRw()||!S)return '';for(const l of S.links)if(l.spans)for(const [s,f,t] of jnHops(l,l.a))if(ref===(s.trench||s.id))return ' '+tr('joins.cut_on_span',{a:cityName(f),b:cityName(t)});return '';}
 // A cut on a joined fiber lands on one of its spans, the longer more often.
 function jnCutUnit(l){const hs=jnLeaves(l);let r=Math.random()*l.km;for(const s of hs)if((r-=s.km)<0)return cutUnit(s);return cutUnit(hs[hs.length-1]);}
 // The map draws a joined fiber along its spans, through the POPs where it was joined.

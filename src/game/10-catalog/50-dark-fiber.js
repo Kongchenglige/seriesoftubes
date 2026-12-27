@@ -84,7 +84,20 @@ const ampCount=km=>Math.max(0,Math.floor(km/AMP_EVERY));
 const fmtCap=g=>g>=999950?(+(g/1e6).toFixed(g>=9.995e6?0:1))+'P':g>=1000?(+(g/1000).toFixed(1))+'T':g+'G';
 const WAVECO=['Zay-No Fiber','Loomin’ Technologies','Clown Castle Fiber','Bolt Technology','youNetworks','EXAggerated Infrastructure'];
 const MONTHS=[tr('common.jan'),tr('common.feb'),tr('common.mar'),tr('common.apr'),tr('common.may'),tr('common.jun'),tr('common.jul'),tr('common.aug'),tr('common.sep'),tr('common.oct'),tr('common.nov'),tr('common.dec')];
-const REG={AM:tr('common.americas'),SA:tr('common.south_america'),EU:tr('common.europe'),AF:tr('common.africa'),AS:tr('common.asia'),OC:tr('common.oceania')};
+const REG={AM:tr('common.americas'),SA:tr('common.south_america'),EU:tr('common.europe'),AF:tr('common.africa'),CN:tr('common.china'),AS:tr('common.asia'),OC:tr('common.oceania')};
+// China sits in its own UI city group while remaining part of Asia for 6-continent goals and overland rules.
+const regCont=r=>r==='CN'?'AS':r;
+// Four selectable Mainland China leased-wavelength carriers with distinct market pricing.
+const CN_WAVE_PROVS={
+ cm:{id:'cm',net:'cmb',n:N_('china.wave_cm'),m:0.92},
+ cu:{id:'cu',net:'cun',n:N_('china.wave_cu'),m:1.08},
+ ct:{id:'ct',net:'ctc',n:N_('china.wave_ct'),m:1.28},
+ citic:{id:'citic',net:'cnt',n:N_('china.wave_citic'),m:1.48},
+};
+const CN_WAVE_ORDER=['cm','cu','ct','citic'];
+const cnWavePair=(a,b)=>!!(a&&b&&CITY[a]&&CITY[b]&&(CITY[a].cn||CITY[b].cn));
+const cnWaveProvId=p=>Object.prototype.hasOwnProperty.call(CN_WAVE_PROVS,p)?p:'ct';
+const cnWaveProvName=p=>Object.prototype.hasOwnProperty.call(CN_WAVE_PROVS,p)?tr(CN_WAVE_PROVS[p].n):'';
 // A leased wave a month: a base plus its km, by size, and dearer on subsea (WAVE_SUBX).
 const WAVE_SUBX=1.8,waveKm=km=>300+km*1.2,waveMo=(km,sub,tier)=>Math.round(waveKm(km)*LT[tier].m*(sub?WAVE_SUBX:1));
 const FABS=[

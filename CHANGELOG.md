@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The project follows
 ## [Unreleased]
 
 - Series of Tubes now speaks Simplified Chinese.
+- Mainland IP traffic stays on domestic links between mainland POPs. Cross-border traffic uses gateway capacity, including on Auto-TE detours, and traceroute shows the full trip. Only gateway crossings offer the low-loss upgrade.
+- In Simplified Chinese, carrier and cloud names appear in Chinese. Search by Chinese name, English name or ASN.
+- Play in Simplified Chinese, including offline. Find cities by name, Chinese characters, pinyin or initials, and look up carriers by ASN.
+- Start as a licensed mainland Chinese ISP, connect through seven gateway cities, and choose among carrier-specific premium routes. Private circuits and foreign transit can cross directly. New landing stations, land corridors and compute hubs open up more routes.
+- Major carriers, exchanges and cable systems now use their real names. Mainland and international cloud networks have separate ASNs.
+- New Normal, Realistic and Extreme games use Real economics. Existing games keep their chosen rules. Wave prices and puzzle budgets have been recalibrated.
 
 ## [5.21.0] — 2026-12-26
 

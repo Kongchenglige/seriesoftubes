@@ -468,12 +468,12 @@ const tenant = (c, k = 'startup') => `(()=>{const o=hsOffer('${k}','${c}',10);S.
 test('a rival bids on a tenant offer: you sign at your price when you fit better, at theirs otherwise, and lose it if you wait', (t) => {
   const { ev, errors } = net(t);
   assert.equal(ev("S.home"), 'fra');
-  // Near your region, with a front door: you fit better than Goggle Cloud.
+  // Near your region, with a front door: you fit better than Google Cloud.
   ev("S.offers.push(Object.assign(hsOffer('startup','fra',10),{id:'o1',rate:200}));S.hs.rv.of.o1={w:2,bid:170,d:S.day+5}");
   const f1 = J(ev, "hsRvFit(S.offers[0],S.hs.rv.of.o1)");
   assert.ok(f1.win && f1.you >= 0.79, JSON.stringify(f1));
   const note = ev("bRisk(S.offers[0])");
-  assert.match(note, /Goggle Cloud also bid: \$1.7k\/mo, decides by/);
+  assert.match(note, /Google Cloud also bid: \$1.7k\/mo, decides by/);
   assert.match(note, /You fit them better/);
   ev("ACT.accept({id:'o1'})");
   assert.equal(ev("S.biz.find(b=>b.id==='o1').rate"), 200, 'your own price');
@@ -482,14 +482,14 @@ test('a rival bids on a tenant offer: you sign at your price when you fit better
   // In New York: no region nearby, no front door. AliBubble fits better; signing matches its price.
   ev("S.offers.push(Object.assign(hsOffer('startup','nyc',10),{id:'o2',rate:200}));S.hs.rv.of.o2={w:3,bid:150,d:S.day+5}");
   assert.equal(ev("hsRvFit(S.offers[0],S.hs.rv.of.o2).win"), false);
-  assert.match(ev("bRisk(S.offers[0])"), /AliBubble Cloud fits them better \(you lack a region nearby, a front door in their city\)/);
+  assert.match(ev("bRisk(S.offers[0])"), /Alibaba Cloud fits them better \(you lack a region nearby, a front door in their city\)/);
   ev("ACT.accept({id:'o2'})");
   assert.equal(ev("S.biz.find(b=>b.id==='o2').rate"), 150, 'matched');
   // Wait past the rival's day and the rival signs them.
   ev("S.offers.push(Object.assign(hsOffer('startup','fra',10),{id:'o3'}));S.hs.rv.of.o3={w:0,bid:100,d:S.day};S.log=[];hsRvDay(S.day)");
   assert.equal(ev("S.offers.some(o=>o.id==='o3')"), false);
   assert.equal(ev("S.hs.rv.lt"), 1);
-  assert.match(ev('JSON.stringify(S.log||[])'), /Amazin' Web Services/);
+  assert.match(ev('JSON.stringify(S.log||[])'), /Amazon AWS/);
   assert.deepEqual(errors, []);
 });
 
@@ -515,11 +515,11 @@ test('saves: rival state repaired, junk dropped, an old save gets the defaults; 
     ev(`window.innerWidth=${w};renderAll()`);
     const card = ev('hsCard()');
     assert.match(card, /Market:/);
-    assert.match(card, /Microsnoft Azzure price war in Europe: −20%/);
+    assert.match(card, /Microsoft Azure price war in Europe: −20%/);
     assert.match(card, /Stop matching/);
     assert.match(card, /1 offer contested · lost 2 to rivals/);
     ev("selectCity('fra');UI.tab='cust';renderAll()");
-    assert.match(doc.getElementById('panelBody').textContent, /Goggle Cloud also bid/);
+    assert.match(doc.getElementById('panelBody').textContent, /Google Cloud also bid/);
     for (const b of doc.querySelectorAll('#panelBody .btns')) assert.ok(b.querySelectorAll('button').length <= 2, 'rows of two at most');
   }
   // Outside the charter none of it exists.
