@@ -17,8 +17,8 @@ const TX_MUL=10,ECO_ARPU=2,ECO_WAVE=0.6,
   // raise and the access network's share are smaller: at ten times the full regional price transit alone would cost more
   // than homes there pay.
   ECO_CN=2.4,ECO_EASE=0.5,ecoEase=c=>CITY[c].cn?ECO_CN:regionMult(c)**ECO_EASE,
-  // Mainland quotes use a separate wholesale base. At 100G the three incumbents charge $125–183/Gbps.
-  txMul=c=>realEco()?TX_MUL*(c&&CITY[c].cn?2:1)/(c?ecoEase(c):1):1,
+  // Mainland quotes use a separate wholesale base. At 100G the three incumbents charge ~$117–169/Gbps (4–5.6x EU/US).
+  txMul=c=>realEco()?TX_MUL*(c&&CITY[c].cn?1.4:1)/(c?ecoEase(c):1):1,
   txVol=g=>{if(!realEco())return 1;const x=Math.max(g,1)/100;return x<=1?Math.min(1.5,x**-0.15):Math.max(0.75,x**-0.08);};
 // The access network's share in a city. Australia pays it to the wholesale network, or its levy on your own fibre (AU_LEVY).
 const ACCESS_CUT=0.65,accessCut=c=>realEco()&&!CITY[c].kr?ACCESS_CUT/(CITY[c].au?1:ecoEase(c)):0;
@@ -95,7 +95,8 @@ const DDOS_VEC={
  racknet:{n:tr('common.racknet'),fs:false,gaming:true},
  teamspooked:{n:tr('common.teamspooked'),fs:false,gaming:true},
 };
-const MYIX_COST=80000, MYIX_MO=3000, MYIX_FEE=1500, START_CASH=200000;
+const MYIX_COST=80000, MYIX_MO=3000, MYIX_FEE=1500, START_CASH=200000, START_CASH_CN=280000;
+const CN_BIZ_MUL=1.8, CN_L2_MUL=1.6, CN_BB_CAP=38000;
 // Mainland China IX license, higher capital/opex, and mandatory DPI security inspection equipment.
 const CN_IX_LIC=500000, CN_IX_LIC_NATIVE=350000, CN_IX_DAYS=45, CN_IX_DAYS_NATIVE=30, CN_IX_LIC_LVL=4;
 const CN_MYIX_COST=250000, CN_RIVIX_COST=350000, CN_MYIX_MUL=1.5, CN_DPI_DROP=0.35;

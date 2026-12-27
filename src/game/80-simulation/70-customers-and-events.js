@@ -84,11 +84,12 @@ function spawnMega(t,T,nm,mine){
 function spawnSpecial(t){if(hyper())return;const T=BIZ_T[t],mine=Object.keys(S.pops).filter(bizCity),lv=lvl();
   const nm=(city)=>{const all=city?T.names.filter(n=>nogOk(n,city)):T.names,list=all.filter(n=>!S.usedNames.includes(n));const n=list.length?pick(list):pick(all);useName(n);return n;};
   if(T.mega){spawnMega(t,T,nm,mine);return;}
-  if(T.event){const oc=offcNow(),city=Math.random()<0.85&&mine.length?pick(mine):pick(oc);const bw=pick(T.opts.slice(0,Math.min(T.opts.length,lv+2)));const dur=3+Math.floor(Math.random()*5),start=S.day+12+Math.floor(Math.random()*14);
+  if(T.event){const oc=offcNow(),co=cnOpenNow(),ext=cnOk()&&(cnCity(S.home)&&co.length&&mine.every(cnCity)?co:oc.concat(co))||oc,city=Math.random()<0.85&&mine.length?pick(mine):pick(ext);const bw=pick(T.opts.slice(0,Math.min(T.opts.length,lv+2)));const dur=3+Math.floor(Math.random()*5),start=S.day+12+Math.floor(Math.random()*14);
     S.offers.push({id:uid(),city,city2:null,name:tr('customers_and_events.name_in_city',{name:nm(city),city:cityName(city)}),type:t,bw,rate:0,reqs:[],start,dur,fee:Math.round(bw*dur*70),exp:start-2});return;}
-  if(T.sdwan){const oc=offcNow(),hub=pick(mine),n=3+Math.floor(Math.random()*4),pool=(Math.random()<0.85?mine:oc).filter(c=>c!==hub),sites=[hub];
+  if(T.sdwan){const oc=offcNow(),co=cnOpenNow(),ext=cnOk()?(cnCity(S.home)&&co.length&&mine.every(cnCity)?co:oc.concat(co)):oc,hub=pick(mine),n=3+Math.floor(Math.random()*4),pool=(Math.random()<0.85?mine:ext).filter(c=>c!==hub),sites=[hub];
     while(sites.length<n&&pool.length)sites.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);if(sites.length<3)return;
-    S.offers.push({id:uid(),city:hub,city2:null,sites,name:nm(),type:t,bw:pick(T.opts),rate:(T.siteRate||700)*sites.length,reqs:[],exp:S.day+40});return;}
+    const cnMul=sites.some(cnCity)?CN_L2_MUL:1;
+    S.offers.push({id:uid(),city:hub,city2:null,sites,name:nm(),type:t,bw:pick(T.opts),rate:Math.round((T.siteRate||700)*sites.length*cnMul),reqs:[],exp:S.day+40});return;}
   const ready=S.links.filter(l=>l.kind==='df'&&l.ready<=S.day&&!osEnd(l));
   if(t==='wwave'){const u=fiberUse(),ls=ready.filter(l=>freeCh(l,u)>=1&&brFree(l)>=1&&!S.offers.some(o=>o.link===l.id)&&rvDemOk(l));if(!ls.length)return;S.offers.push(fiberOffer(t,pick(ls),nm));return;}
   if(t==='dfpair'){const u=fiberUse(),ls=ready.filter(l=>pairFree(l,u)&&brFree(l)>=BR_PAIR&&!S.offers.some(o=>o.link===l.id)&&rvDemOk(l));if(!ls.length)return;S.offers.push(fiberOffer(t,pick(ls),nm));}

@@ -191,9 +191,9 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
     const base=pick(BIZ_N.filter(n=>!S.usedNames.includes(n)).concat(BIZ_N)).replace(/ (Inc\.|Co\.|Ltd)$/,'');const name=tr('day_tick.name_via_fab',{name:base,fab:FAB[prov].name});useName(base);
     const rate=T.l2?Math.round((150+kmBetween(city,city2)*0.08)*T.km):T.rate;
     S.offers.push({id:uid(),city,city2,prov,name,type:t,bw,rate,reqs:['nni'],exp:S.day+40});return;}
-  const oc=offcNow(),co=cnOpenNow();
-  let city=(Math.random()<0.65&&mine.length)?pick(mine):pick(cnOk()?oc.concat(co):oc),city2=null;
-  if(T.l2){city=pick(mine);const pool=(Math.random()<(T.lv>=3?0.8:0.6)?mine:oc).filter(c=>c!==city);city2=pick(pool.length?pool:oc.filter(c=>c!==city));}
+  const oc=offcNow(),co=cnOpenNow(),cnDom=cnOk()&&cnCity(S.home)&&co.length&&(mine.every(cnCity)||lv<=3);
+  let city=(Math.random()<0.65&&mine.length)?pick(mine):pick(cnDom&&Math.random()<0.8?co:cnOk()?oc.concat(co):oc),city2=null;
+  if(T.l2){city=pick(mine);const ext=cnOk()?(cnCity(city)&&co.length&&(cnDom||Math.random()<0.65)?co:oc.concat(co)):oc;const pool=(Math.random()<(T.lv>=3?0.8:0.6)?mine:ext).filter(c=>c!==city);city2=pick(pool.length?pool:ext.filter(c=>c!==city));}
   let bw=T.lv>=2?pick(T.opts):pick(T.opts.slice(0,mine.length>=4?4:3));
   const list=(T.names||BIZ_N).filter(n=>!S.usedNames.includes(n));
   let name=list.length?pick(list):(T.names?pick(T.names):'Startup #'+Math.floor(Math.random()*999));
@@ -204,6 +204,8 @@ function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells clou
   if(T.strict){const h=S.ql.h.filter(c=>mine.includes(c));if(h.length<2)return;city=pick(h);city2=pick(h.filter(c=>c!==city));if(!isFinite(qlFloor(city,city2)))return;}
   let rate=T.l2?Math.round((150+kmBetween(city,city2)*0.08)*T.km*(T.lat?latPay():1)):T.rate;
   if(CITY[city].au&&!T.l2&&!T.fiber&&!T.event){rate=Math.round(rate*AU_ARPU);bw=Math.min(bw,pick(T.opts.slice(0,2)));}
+  else if(CITY[city].cn&&!T.l2&&!T.fiber&&!T.event)rate=Math.round(rate*CN_BIZ_MUL);
+  else if(T.l2&&(CITY[city].cn||(city2&&CITY[city2].cn)))rate=Math.round(rate*CN_L2_MUL);
   if(T.div&&!reqCan('diverse',{city,city2}))return;
   const reqs=T.div?['diverse']:T.lat?['lat']:T.must?[T.must]:[];if((t==='hyper'||t==='ai'||t==='gpu')&&Math.random()<0.4)reqs.push('metro');const pool=Object.keys(REQS).filter(k=>!reqs.includes(k)&&!REQS[k].only&&(!REQS[k].l2||T.l2)&&(!REQS[k].ip||!T.l2)&&reqCan(k,{city,city2}));
   if(Math.random()<(T.lv>=3?0.65:0.3))reqs.push(pick(pool));

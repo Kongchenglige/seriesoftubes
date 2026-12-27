@@ -1084,4 +1084,49 @@ test('Compact Map mode (normal & sandbox), English IX naming in zh, Mainland wav
   assert.equal(ev("cnRate('gzh','hkg',false,false)"), 3.6);
   assert.deepEqual(errors, []);
 });
+
+test('Mainland China Realistic mode playability: start cash, bbCost cap, calibrated transit vs ARPU, GZ/CD IXs, and domestic B2B/L2 offers', () => {
+  const { ev, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  ev("newGame('CNISP','pek');S.mode='normal';S.rules=makeRules('oncall',{mods:['optics','geopolitics','rivals','economics'],level:'realistic'});compute();");
+  // Native Mainland start cash & broadband launch cap
+  assert.equal(ev("S.cash"), 280000, 'Mainland native start gets START_CASH_CN');
+  assert.equal(ev("bbCost('pek')"), 38000, 'Beijing broadband launch capped at CN_BB_CAP');
+  assert.equal(ev("bbCost('sha')"), 38000, 'Shanghai broadband launch capped at CN_BB_CAP');
+  // Calibrated Real Economics margin: net broadband revenue exceeds domestic Mobile/Unicom transit, and domestic beats intl arms
+  const econ = JSON.parse(ev(`JSON.stringify({
+    bbNet: +(EYE_RATE*arpuOf('pek')*(1-accessCut('pek'))).toFixed(1),
+    cmb: +(NET.cmb.price*txMul('pek')).toFixed(1),
+    cun: +(NET.cun.price*txMul('pek')).toFixed(1),
+    ctc: +(NET.ctc.price*txMul('pek')).toFixed(1),
+    cmi: +(NET.cmi.price*txMul('pek')).toFixed(1),
+    cug: +(NET.cug.price*txMul('pek')).toFixed(1),
+    ctg: +(NET.ctg.price*txMul('pek')).toFixed(1)
+  })`));
+  assert.ok(econ.bbNet > econ.cmb && econ.bbNet > econ.cun, `bbNet (${econ.bbNet}) > cmb (${econ.cmb}) and cun (${econ.cun})`);
+  assert.ok(econ.cmb < econ.cmi && econ.cun < econ.cug && econ.ctc < econ.ctg, `domestic carriers cheaper than intl arms: ${JSON.stringify(econ)}`);
+  // Regional IXs in Guangzhou & Chengdu while Wuhan stays greenfield
+  assert.equal(ev("CITY.gzh.ix"), 'GZ-BIX Guangzhou');
+  assert.equal(ev("CITY.ctu.ix"), 'CD-BIX Chengdu');
+  assert.equal(ev("CITY.wuh.ix"), '');
+  assert.ok(ev("ixMembers('gzh').includes('dyc') && ixMembers('gzh').includes('tcs') && ixMembers('ctu').includes('dyc') && ixMembers('ctu').includes('abc')"));
+  // Lowered domestic cache thresholds
+  assert.ok(ev("NET.dyc.cache.min===10 && NET.tcs.cache.min===10 && NET.kua.cache.min===6 && NET.bil.cache.min===6"));
+  // Domestic Mainland offer pool & B2B/L2 multipliers
+  ev("ACT.buildPop({city:'sha'});ACT.buyTransit({city:'pek',net:'cmb',tier:1});ACT.launchBB({city:'pek'});");
+  const offerStats = JSON.parse(ev(`(()=>{
+    let l2=0, l2Cn=0, hostMin=1e9, l2Min=1e9;
+    for(let i=0;i<150;i++){S.offers=[];spawnOffer();for(const o of S.offers){
+      if(o.type==='l2vpn'&&o.city2){l2++;if(cnCity(o.city)&&cnCity(o.city2)){l2Cn++;l2Min=Math.min(l2Min,o.rate);}}
+      if(o.type==='host'&&cnCity(o.city))hostMin=Math.min(hostMin,o.rate);
+    }}
+    return JSON.stringify({l2,l2Cn,hostMin,l2Min});
+  })()`));
+  assert.ok(offerStats.l2 >= 10 && offerStats.l2Cn / offerStats.l2 >= 0.85, `Mainland L2 offers stay domestic: ${JSON.stringify(offerStats)}`);
+  assert.ok(offerStats.hostMin >= 162, `Mainland host rate includes CN_BIZ_MUL (${offerStats.hostMin})`);
+  assert.ok(offerStats.l2Min >= 240, `Mainland L2VPN rate includes CN_L2_MUL (${offerStats.l2Min})`);
+  // Realistic Beijing start reaches positive monthly cashflow within 60 days even without manual selective peering
+  ev("newGame('CNISP','pek');S.mode='normal';S.rules=makeRules('oncall',{mods:['optics','geopolitics','rivals','economics'],level:'realistic'});ACT.buyTransit({city:'pek',net:'cmb',tier:1});ACT.buyIx({city:'pek',tier:1});ACT.rs({city:'pek'});ACT.launchBB({city:'pek'});for(let d=0;d<60;d++){S.nextFail=1e9;S.nextEvent=1e9;dayTick();}");
+  assert.ok(ev("R.revMo - R.costMo") > 2000, 'Beijing Realistic casual start turns solidly profitable by day 60');
+  assert.deepEqual(errors, []);
+});
 })();
