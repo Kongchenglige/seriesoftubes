@@ -47,6 +47,7 @@ function* dayPreRun(){
   for(const k in S.peers){const [id,c]=k.split('@'),sn=snub(id,c);if(!sn)continue;delete S.peers[k];S.stats.depeered=(S.stats.depeered||0)+1;
     {const v={net:esc(netName(id)),ix:esc(ixName(c)),city:esc(cityName(ixCity(c))),why:esc(sn.why)};catDo('peer',()=>toastT1(ixNamesCity(c)?tr('day_tick.net_de_peered_you_at_ix',v):tr('day_tick.net_de_peered_you_at_ix_caef',v),'bad'));}}
   if(S.cnLic&&S.cnLic.state==='pending'&&d>=S.cnLic.ready){S.cnLic.state='ok';ntc('goal',tr('day_tick.license_granted_your_joint_venture'),'goal');sfx('coin');}
+  if(S.cnIxLic&&S.cnIxLic.state==='pending'&&d>=S.cnIxLic.ready){S.cnIxLic.state='ok';ntc('goal',tr('china.ix_lic_granted'),'goal');sfx('coin');}
   // cable ships: home again, sent to waiting cuts (50-cable-ships.js)
   catDo('inc',shipDay);
   // rented spectrum: the host's windows, cuts and neighbours (37-spectrum-rent.js)
@@ -108,7 +109,7 @@ function* dayPost(d){
   catDo('staff',()=>salesDay(d));yield* catRun('staff',slRenRun(d));
   yield DAY_REST;
   // own IX members join (a Wholesale game's join and leave by their ledger instead: 49-own-exchange-market.js)
-  if(!txOn())for(const c in S.myIx){const m=S.myIx[c];if(d>=m.next&&m.members.length<myFab(c).max){
+  if(!txOn())for(const c in S.myIx){const m=S.myIx[c];if(d>=m.next&&myIxDpiLive(c)&&m.members.length<myIxMaxMem(c)){
     const cands=myIxCands(c);
     if(cands.length){const n=ixRiv(c)?rivIxPick(c,cands):(cands.sort((a,b)=>(a.pol==='open'?0:1)-(b.pol==='open'?0:1)||b.share-a.share),Math.random()<.6?cands[0]:pick(cands));m.members.push(n.id);ntc('peer',tr('day_tick.net_joined_ix_another_member_paying',{net:esc(netName(n)),ix:esc(m.name),fee:fmt$(MYIX_FEE)}),'good');sfx('coin');}
     // Players with a port on it draw networks in sooner (89-fedplay-ix.js).

@@ -3,6 +3,11 @@
 // rule edges out, and the search stops early once `stop` is settled. D is the distance to each city (Infinity: no
 // path) and P the edge it was reached by. The heap lives in two typed arrays, and equal distances always settle in the
 // same order, so routes do not flip between runs.
+// Stub / no-transit cities (e.g. Pyongyang, KP): traffic starting or ending here flows normally,
+// but third-party traffic may never transit through them.
+const NO_TRANSIT=new Uint8Array(CITIES.length);
+for(let i=0;i<CITIES.length;i++)if(CITIES[i].cc==='KP')NO_TRANSIT[i]=1;
+const isNoTransit=c=>!!(CITY[c]&&NO_TRANSIT[CIDX[c]]);
 function dijkstra(adj,src,wf,skip,stop){const n=adj.length,D=new Float64Array(n).fill(Infinity),P=new Array(n),done=new Uint8Array(n);
   let cap=64,hd=new Float64Array(cap),hu=new Int32Array(cap),m=0;
   const put=(d,u)=>{if(m===cap){cap*=2;const a=new Float64Array(cap),b=new Int32Array(cap);a.set(hd);b.set(hu);hd=a;hu=b;}
@@ -10,7 +15,7 @@ function dijkstra(adj,src,wf,skip,stop){const n=adj.length,D=new Float64Array(n)
   D[src]=0;put(0,src);
   while(m){const d=hd[0],u=hu[0];m--;
     if(m){hd[0]=hd[m];hu[0]=hu[m];let i=0;for(;;){const l=2*i+1,r=l+1;let k=i;if(l<m&&hd[l]<hd[k])k=l;if(r<m&&hd[r]<hd[k])k=r;if(k===i)break;const td=hd[k],tu=hu[k];hd[k]=hd[i];hu[k]=hu[i];hd[i]=td;hu[i]=tu;i=k;}}
-    if(done[u]||d>D[u])continue;done[u]=1;if(u===stop)break;
+    if(done[u]||d>D[u])continue;done[u]=1;if(u===stop)break;if(u!==src&&NO_TRANSIT[u])continue;
     for(const [v,e] of adj[u]||[]){if(skip&&skip(v,e))continue;const nd=d+wf(e);if(nd<D[v]){D[v]=nd;P[v]=e;put(nd,v);}}}
   return {D,P};}
 /* dijkstra() for one path thrown away at once (Auto-TE's detours, thousands in a big network's routing): the same search,
@@ -25,7 +30,7 @@ function dijkstraTo(adj,src,wf,skip,stop){const n=adj.length;
   D[src]=0;ST[src]=g;put(0,src);
   while(m){const d=hd[0],u=hu[0];m--;
     if(m){hd[0]=hd[m];hu[0]=hu[m];let i=0;for(;;){const l=2*i+1,r=l+1;let k=i;if(l<m&&hd[l]<hd[k])k=l;if(r<m&&hd[r]<hd[k])k=r;if(k===i)break;const td=hd[k],tu=hu[k];hd[k]=hd[i];hu[k]=hu[i];hd[i]=td;hu[i]=tu;i=k;}}
-    if(DN[u]===g||d>(ST[u]===g?D[u]:Infinity))continue;DN[u]=g;if(u===stop)break;
+    if(DN[u]===g||d>(ST[u]===g?D[u]:Infinity))continue;DN[u]=g;if(u===stop)break;if(u!==src&&NO_TRANSIT[u])continue;
     for(const [v,e] of adj[u]||[]){if(skip&&skip(v,e))continue;const nd=d+wf(e);if(nd<(ST[v]===g?D[v]:Infinity)){D[v]=nd;ST[v]=g;P[v]=e;put(nd,v);}}}
   return ST[stop]===g?D[stop]:Infinity;}
 // The edges of a dijkstra() path back from city index B to A, and the cities on it (B first), as indices.

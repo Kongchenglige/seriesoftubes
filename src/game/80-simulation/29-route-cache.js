@@ -14,15 +14,17 @@ function rcGraphKey(pops,remote,EA){let k=pops.join(',')+'|'+remote.join(',');fo
 // Shortest paths from every POP, from the cache or worked out (and kept when key is not null). P arrays hold today's edges.
 function rcGraph(key,pops,adj,EA,NC,wW){const SPD={},SPP={},SDi=[],SPi=[],G=key!==null&&RC.gk===key?RC.g:null;
   if(G){for(const s of pops){const i=CIDX[s],PI=G.PI[i],P=new Array(NC);for(let x=0;x<NC;x++){const k=PI[x];if(k>=0)P[x]=EA[k];}SDi[i]=SPD[s]=G.D[i];SPi[i]=SPP[s]=P;}
-    return {SPD,SPP,SDi,SPi,ALONE:G.ALONE,COMP:G.COMP,NCOMP:G.NCOMP};}
+    return {SPD,SPP,SDi,SPi,ALONE:G.ALONE,COMP:G.COMP,NCOMP:G.NCOMP,HAS_STUB:G.HAS_STUB};}
   // ALONE[i]: no other city lies within 1e-6 of POP i (so only its own exits can be at distance 0 from it).
   const ALONE=new Uint8Array(NC),PIs=[];
   for(const s of pops){const i=CIDX[s],r=dijkstra(adj,i,wW);SDi[i]=SPD[s]=r.D;SPi[i]=SPP[s]=r.P;ALONE[i]=1;for(let x=0;x<NC;x++)if(x!==i&&r.D[x]<1e-6)ALONE[i]=0;
     if(key!==null){const PI=PIs[i]=new Int32Array(NC).fill(-1);for(let x=0;x<NC;x++)if(r.P[x])PI[x]=r.P[x].i;}}
-  // COMP[i]: the island city i is on (-1: no POP reaches it). Links run both ways, so reaching is mutual.
-  const COMP=new Int32Array(NC).fill(-1);let NCOMP=0;for(const s of pops){const i=CIDX[s];if(COMP[i]>=0)continue;const D=SDi[i],k=NCOMP++;for(let x=0;x<NC;x++)if(D[x]<Infinity)COMP[x]=k;}
-  if(key!==null){RC.gk=key;RC.g={D:SDi.slice(),PI:PIs,ALONE,COMP,NCOMP};RC.xk=null;RC.x=null;}
-  return {SPD,SPP,SDi,SPi,ALONE,COMP,NCOMP};}
+  // COMP[i]: the island city i is on (-1: no POP reaches it). Seed transit-capable POPs first so a stub node never merges two islands.
+  const COMP=new Int32Array(NC).fill(-1);let NCOMP=0,HAS_STUB=false;
+  for(const s of pops){const i=CIDX[s];if(NO_TRANSIT[i]){HAS_STUB=true;continue;}if(COMP[i]>=0)continue;const D=SDi[i],k=NCOMP++;for(let x=0;x<NC;x++)if(!NO_TRANSIT[x]&&D[x]<Infinity)COMP[x]=k;}
+  for(const s of pops){const i=CIDX[s];if(COMP[i]>=0)continue;const D=SDi[i],k=NCOMP++;COMP[i]=k;for(let x=0;x<NC;x++)if(COMP[x]<0&&D[x]<Infinity)COMP[x]=k;}
+  if(key!==null){RC.gk=key;RC.g={D:SDi.slice(),PI:PIs,ALONE,COMP,NCOMP,HAS_STUB};RC.xk=null;RC.x=null;}
+  return {SPD,SPP,SDi,SPi,ALONE,COMP,NCOMP,HAS_STUB};}
 /* The exits key. What an exit reaches: a transit port every network its flags allow (the flags are in the key), a PNI its
    network's cone (fixed at load), a cache its network, an exchange (or the courtesy route) its sessions with their cones,
    each marked when it is reached only through a cone (^). */

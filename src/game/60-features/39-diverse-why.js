@@ -22,13 +22,13 @@ function divDownTxt(l){const n=d=>Math.max(1,d-S.day),w=borderShut(l),name=esc(d
 function divWhyOf(a,b){const rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c),adj=new Map(),down=[],dn=new Set();
   // Every link between live cities, in list order; a down one is skipped unless it is the one counted as back (x), so a
   // link that comes back sits where divGraph() would list it and the search breaks ties the same way.
-  for(const l of S.links){if(!ok(l.a)||!ok(l.b))continue;if(linkDown(l)){down.push(l);dn.add(l);}
+  for(const l of S.links){if(!ok(l.a)||!ok(l.b)||l.noL2)continue;if(linkDown(l)){down.push(l);dn.add(l);}
     for(const [u,v] of [[l.a,l.b],[l.b,l.a]]){let L=adj.get(u);if(!L)adj.set(u,L=[]);L.push([v,l]);}}
   // Breadth first in list order, as disjointOn() walks; x: one down link counted as up.
-  const walk=(skip,x)=>{const prev=new Map([[a,null]]),q=[a];for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;
+  const walk=(skip,x)=>{const prev=new Map([[a,null]]),q=[a];for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;if(u!==a&&isNoTransit(u))continue;
       for(const [v,l] of adj.get(u)||[])if(!prev.has(v)&&(l===x||!dn.has(l))&&!(skip&&srlgsOf(l).some(r=>skip.has(r)))){prev.set(v,l);q.push(v);}}
     if(!prev.has(b))return null;const p=[];for(let v=b;v!==a;){const l=prev.get(v);p.push(l);v=l.a===v?l.b:l.a;}return p;};
-  const two=x=>disjointRoutes(a,b,S.links.filter(l=>ok(l.a)&&ok(l.b)&&(l===x||!dn.has(l))));
+  const two=x=>disjointRoutes(a,b,S.links.filter(l=>!l.noL2&&ok(l.a)&&ok(l.b)&&(l===x||!dn.has(l))));
   const p1=walk(null),spof=[],seen=new Set();
   // Each risk of the first path that no path avoids; on a branched cable that is the shared segment, not the cable.
   if(p1)for(const l of p1)for(const r of srlgsOf(l)){if(seen.has(r))continue;seen.add(r);if(!walk(new Set([r]))){const t=esc(divUnitName(l,r));if(!spof.includes(t))spof.push(t);}}

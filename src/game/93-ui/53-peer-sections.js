@@ -8,17 +8,19 @@ const ixBare=h=>h.replace(/^<section><h3>.*?<\/h3>/,'').replace(/<\/section>$/,'
 function peerIx(c){const all=ixIdsIn(c),out=modeOn('outcast'),ids=out?all.filter(x=>S.myIx[x]):all,v=pnVet(),multi=ids.length>1;
   if(!ids.length||!ixName(ids[0]))return {sum:out&&all.length?tr('peer_sections.outcast_off_limits'):tr('common.none'),tot:0,body:()=>ixBare(ixBlock(c,false))};
   const X=ids.map(x=>{const on=S.ixp[x]!==undefined,mine=!!S.myIx[x],u=on?R.useIx[x]||0:0,cap=on?ixCap(x):0,set=on?ixSessions(x):null,ms=ixMembers(x),down=!!(on&&S.ev.ixdown&&S.ev.ixdown[x]>S.day),
+    dpiNeed=on&&mine&&myIxCn(x)&&myIxDpiTier(x)<(S.myIx[x].fab|0),dpiOff=on&&mine&&myIxCn(x)&&myIxDpiTier(x)<0,
     ask=on&&!mine?ms.filter(id=>!set.has(id)&&peerOk(id,'ix',x).ok).length:0,hot=on&&cap>0&&u/cap>=0.9;
-    return {x,on,mine,u,cap,set,ms,down,ask:ask>1?ask:0,hot,flag:hot||down||ask>1,match:!netFiltered()||ms.some(id=>netKeep(NET[id],!!set&&set.has(id)))};});
+    return {x,on,mine,u,cap,set,ms,down,dpiNeed,dpiOff,ask:ask>1?ask:0,hot,flag:hot||down||dpiNeed||ask>1,match:!netFiltered()||ms.some(id=>netKeep(NET[id],!!set&&set.has(id)))};});
   const J=X.filter(i=>i.on),hot=J.filter(i=>i.hot).length,ask=J.reduce((a,i)=>a+i.ask,0),flags=[];
   if(J.some(i=>i.down))flags.push(['restrictive',tr('common.outage')]);
+  if(J.some(i=>i.dpiNeed))flags.push(['restrictive',tr('china.dpi_flag')]);
   if(hot)flags.push(['restrictive',tr('peer_sections.n_running_hot',{n:hot})]);
   if(ask)flags.push(['worth',trn('peer_sections.n_peer_to_ask',ask)]);
   const tag=x=>multi?` <span class="tag st">${ixRole(x)}</span>`:'';
   const row=i=>{const x=i.x,o=pnOpen('x:'+x)||(netFiltered()&&i.on),nm=`<div class="nm">${esc(ixName(x))}${tag(x)}`;
     if(!i.on)return `<div class="row crow"><div class="grow">${nm}</div><div class="meta">${trn('peer_sections.n_member',i.ms.length)}</div></div>${foldB(tr('fedplay.ix_get_port'),'panelFold',{k:'x:'+x},o,o?'ghost sm':'sm')}</div>${o?`<div class="xbody">${ixBare(ixBlock(x,true))}</div>`:''}`;
     const n=(S.ixn||{})[x]||1;
-    return `<div class="row crow"><div class="grow">${nm} <small>${i.mine?esc(myFab(x).n):(n>1?n+'×':'')+PORT[S.ixp[x]].n}</small>${i.down?` <span class="tag restrictive">${tr('common.outage')}</span>`:''}</div>${o?'':pnUse(i.u,i.cap)+`<div class="meta">${trn('connections.n_peering_session',i.set.size)}</div>${i.ask?`<div class="btns">${btn(tr('link_panels.request_all_n_willing_peers',{n:i.ask}),'peerAll',{city:x},'pink sm')}</div>`:''}`}</div>${pnChg('x:'+x,o,ixName(x))}</div>${o?`<div class="xbody">${ixBare(ixBlock(x,true))}</div>`:''}`;};
+    return `<div class="row crow"><div class="grow">${nm} <small>${i.mine?esc(myFab(x).n):(n>1?n+'×':'')+PORT[S.ixp[x]].n}</small>${i.down?` <span class="tag restrictive">${tr('common.outage')}</span>`:''}${i.dpiOff?` <span class="tag restrictive">${tr('china.dpi_offline_tag')}</span>`:i.dpiNeed?` <span class="tag paid">${tr('china.dpi_capped_tag')}</span>`:''}</div>${o?'':pnUse(i.u,i.cap)+`<div class="meta">${trn('connections.n_peering_session',i.set.size)}</div>${i.ask?`<div class="btns">${btn(tr('link_panels.request_all_n_willing_peers',{n:i.ask}),'peerAll',{city:x},'pink sm')}</div>`:''}`}</div>${pnChg('x:'+x,o,ixName(x))}</div>${o?`<div class="xbody">${ixBare(ixBlock(x,true))}</div>`:''}`;};
   return {sum:tr('peer_sections.a_of_b_joined',{a:J.length,b:X.length})+(J.length?' · '+fmtG(J.reduce((a,i)=>a+i.u,0)):''),flags,tot:X.length,hit:X.filter(i=>i.match&&(!UI.netOnly||i.on)).length,
     lead:multi?`<p class="lead">${tr('link_panels.n_exchanges_compete_in_city_members',{n:ids.length,city:esc(cityName(c))})}</p>`:'',
     body:m=>{const riv=netFiltered()?'':rivIxOffer(c);if(!v)return (multi?ids.map(x=>ixBlock(x,true)).join(''):ixBare(ixBlock(c,false)))+riv;

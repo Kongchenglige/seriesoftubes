@@ -11,7 +11,7 @@ function trPaths(src,mode,bh,ip=false){
   for(const c of cities)adj[CIDX[c]]=[];
   const add=e=>{adj[e.ai].push([e.bi,e]);adj[e.bi].push([e.ai,e]);};
   // Use compute's city pairs and IGP metrics. Show a physical link that fills first on the chosen pair.
-  for(const l of lpHops()){if(linkDown(l)||!adj[CIDX[l.a]]||!adj[CIDX[l.b]])continue;
+  for(const l of lpHops()){if(linkDown(l)||(ip&&l.l2Only)||!adj[CIDX[l.a]]||!adj[CIDX[l.b]])continue;
     const k=edgeKey(l);(by[k]||(by[k]=[])).push(l);}
   for(const k in by){
     const links=by[k],q=links.some(l=>l.met!==undefined)?pairLead(links,k):null,

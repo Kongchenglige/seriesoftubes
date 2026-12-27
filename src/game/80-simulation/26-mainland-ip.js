@@ -4,7 +4,7 @@ function cnIpAnchors(pops,EA){
   const IGWS=[],down=new Set();
   for(const c of pops){const i=CIDX[c];if(!(nodeCap(c)>0))down.add(i);else if(isCnIgw(c))IGWS.push(i);}
   // A live, uncatalogued legacy wave grandfathers its landing. A temporary cable ban does not.
-  for(const e of EA)if(CN_MAINLAND[e.ai]!==CN_MAINLAND[e.bi]&&e.cap>0&&e.links.some(l=>l.kind==='wave')&&
+  for(const e of EA)if(CN_MAINLAND[e.ai]!==CN_MAINLAND[e.bi]&&(e.ipcap!==undefined?e.ipcap:e.cap)>0&&e.links.some(l=>l.kind==='wave'&&!l.l2Only)&&
       isSub(e.a,e.b)&&!cablesFor(e.a,e.b).length){
     const i=CN_MAINLAND[e.ai]?e.ai:e.bi;if(!down.has(i)&&!IGWS.includes(i))IGWS.push(i);}
   return {IGWS,down};
@@ -15,7 +15,7 @@ function cnIpAnchors(pops,EA){
 function cnIpSearch(adj,IGWS,wf,skip,dish=-1){
   const dom=[],out=[];
   const weight=dish<0?wf:e=>e.bh&&e.ai===dish?PIE_BH_W:wf(e);
-  const closed=(v,e)=>!(e.cap>0)||(e.w===Infinity&&!(e.bh&&e.ai===dish))||skip(v,e);
+  const closed=(v,e)=>!((e.ipcap!==undefined?e.ipcap:e.cap)>0)||(e.w===Infinity&&!(e.bh&&e.ai===dish))||skip(v,e);
   const domestic=m=>dom[m]||(dom[m]=dijkstra(adj,m,weight,(v,e)=>!CN_MAINLAND[v]||closed(v,e)));
   const outward=g=>out[g]||(out[g]=dijkstra(adj,g,weight,(v,e)=>
     (CN_MAINLAND[v]&&!CN_MAINLAND[e.ai===v?e.bi:e.ai])||closed(v,e)));
@@ -66,6 +66,6 @@ function cnIpRoutes(pops,remote,adj,EA,SDi,R2,E,PX){
     }
   }
   // rcGraphKey already includes every edge's endpoints and weight, but not liveness or legacy eligibility.
-  const key='|igw:'+IGWS.join(',')+'|down:'+Array.from(down).join(',')+'|dark:'+EA.filter(e=>!(e.cap>0)).map(e=>e.i).join(',');
+  const key='|igw:'+IGWS.join(',')+'|down:'+Array.from(down).join(',')+'|dark:'+EA.filter(e=>!((e.ipcap!==undefined?e.ipcap:e.cap)>0)).map(e=>e.i).join(',');
   return {IPD,IPP,IGWS,key};
 }

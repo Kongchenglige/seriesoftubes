@@ -39,12 +39,24 @@ const pniLagTop=p=>PNI_LAG_MAX*(p&&p.site2?2:1);
 function pniLagMax(c,rt){const p=S.pops[c];return Math.min(pniLagTop(p),PNI_LAG_RT*(rt||(p&&p.routers)||1));}
 function lagCap(g,n){n=n||1;return g*n*(n>1?0.95:1);}
 function lagName(tier,n){return (n||1)>1?`${n}×${PORT[tier].n} LAG`:tr('common.port_port',{port:PORT[tier].n});}
+// Mainland China IX license & DPI helpers.
+const cnIxOk=(s=S)=>!!(s&&s.cnIxLic&&s.cnIxLic.state==='ok');
+const cnIxCost=(s=S)=>s&&s.cnLic&&s.cnLic.native?CN_IX_LIC_NATIVE:CN_IX_LIC;
+const cnIxDays=(s=S)=>s&&s.cnLic&&s.cnLic.native?CN_IX_DAYS_NATIVE:CN_IX_DAYS;
+const myIxCn=x=>cnCity(ixCity(x));
+const myIxDpiTier=x=>{const m=S&&S.myIx&&S.myIx[x];if(!m||!myIxCn(x))return null;return Number.isInteger(m.dpi)?m.dpi:-1;};
+const myIxDpiLive=x=>{const d=myIxDpiTier(x);return d===null||d>=0;};
+const myFabCost=(x,f)=>Math.round(MYIX_FAB[f].cost*(myIxCn(x)?CN_MYIX_MUL:1));
+const myFabMo=(x,f=null)=>{const F=f===null?myFab(x):MYIX_FAB[f];return Math.round(F.mo*(myIxCn(x)?CN_MYIX_MUL:1));};
+const myIxCapG=x=>{const F=myFab(x);if(!myIxCn(x))return F.g;const d=myIxDpiTier(x);return d<0?0:Math.min(F.g,CN_DPI_TIERS[d].g);};
+const myIxMaxMem=x=>{const F=myFab(x);if(!myIxCn(x))return F.max;const d=myIxDpiTier(x);if(d<0)return 0;const T=ixRiv(x)?MYIX_FAB_RIV:MYIX_FAB;return T[Math.min((S.myIx[x]&&S.myIx[x].fab)|0,d)].max;};
 // A new member needs a POP on this side of the mainland border, even for regional peering.
+// Mainland China self-run exchanges only admit domestic Mainland networks (n.cn).
 // Existing members in saves keep their sessions.
-const myIxReach=(n,c)=>n.type!=='t1'&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg&&cnCity(p)===cnCity(c)));
+const myIxReach=(n,c)=>n.type!=='t1'&&(!cnCity(c)||!!n.cn)&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg&&cnCity(p)===cnCity(c)));
 // A rival exchange (22-rival-ix.js) gets the big content networks only once RIVIX_BIG_AT others have joined.
 function myIxCands(x){const m=S.myIx[x],c=ixCity(x),big=ixRiv(x)&&!!m&&m.members.length<RIVIX_BIG_AT;return m?NETS.filter(n=>!m.members.includes(n.id)&&!(big&&n.share>=RIVIX_BIG)&&myIxReach(n,c)):[];}
-function ixCap(c){return ixLagF(c)*(S.myIx[c]?myFab(c).g*(myIxLive(c)?1:0):liveCap(PORT[S.ixp[c]].g,ixCity(c),(S.ixSite||{})[c],(S.ixn||{})[c])*(isRemote(c)?REMOTE_CAP:1));}
+function ixCap(c){return ixLagF(c)*(S.myIx[c]?myIxCapG(c)*(myIxLive(c)?1:0):liveCap(PORT[S.ixp[c]].g,ixCity(c),(S.ixSite||{})[c],(S.ixn||{})[c])*(isRemote(c)?REMOTE_CAP:1));}
 /* Wholesale: who the policy turns away at exchange x (none: at a public one, for the paths that do not ask about one).
    A transit customer buys, so it does not peer; Closed refuses every network that buys transit from someone, Selective
    those of them under the bar, both on your own exchanges too; Only on my exchange refuses the networks in

@@ -48,13 +48,14 @@ const LAND_CORR={
   wagah:'IN PK', // over the border at Wagah–Attari (closed in Geopolitics games: GEO_FROZEN)
   yalu:'CN KP', // Dandong–Sinuiju
 };
-// China's 17 border stations, grouped by the metro at each end of a carrier's hand-off.
+// China's terrestrial border stations, grouped by the metro at each end of a carrier's hand-off.
+// These allow physical cross-border transport (including cheap L2/IPLC waves); Mainland public IP still exits only via the 7 licensed IGWs.
 // Unlike LAND_CORR, this is a city-pair test, so the bulk land graph must apply it after its country cache.
 const CN_BORDER_LAND=[
-  ['szx','hkg'],['gzh','hkg'],['szx','mfm'],['gzh','mfm'],
-  ['hrb','vvo'],['hrb','ikt'],['hrb','ovb'],['hrb','mos'],['pek','mos'],['pek','uln'],['het','uln'],
-  ['urc','alm'],['urc','fru'],['urc','dyu'],['urc','tas'],['urc','isb'],
-  ['lxa','ktm'],['nng','han'],['kmg','vte'],['kmg','mal'],['kmg','rgn'],['she','fnj'],
+  ['szx','hkg'],['gzh','hkg'],['nng','hkg'],['szx','mfm'],['gzh','mfm'],
+  ['hrb','vvo'],['hrb','khv'],['cgq','vvo'],['she','vvo'],['hrb','ikt'],['hrb','ovb'],['hrb','mos'],['pek','mos'],['pek','ikt'],['pek','uln'],['het','uln'],['het','ikt'],
+  ['urc','alm'],['urc','nqz'],['urc','fru'],['urc','dyu'],['urc','tas'],['urc','ovb'],['urc','kja'],['urc','isb'],
+  ['lxa','ktm'],['nng','han'],['nng','sgn'],['nng','vte'],['nng','bkk'],['gzh','han'],['szx','han'],['kmg','han'],['kmg','vte'],['kmg','bkk'],['kmg','mal'],['kmg','rgn'],['she','fnj'],
 ];
 const CN_BORDER_KEYS=new Set(CN_BORDER_LAND.map(([a,b])=>pairK(CIDX[a],CIDX[b])));
 const cnBorderLandOk=(A,B)=>CN_BORDER_KEYS.has(pairK(CIDX[A.id],CIDX[B.id]));

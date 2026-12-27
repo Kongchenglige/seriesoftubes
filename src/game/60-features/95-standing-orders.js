@@ -352,9 +352,10 @@ const OPS_RUN={
  // A flood is not traffic to build for; a full exchange still grows while networks wait at the door.
  *fabric(X){const N=opsP('fabric','x'),dd=ddosAll().length>0;
    for(const c of Object.keys(S.myIx)){const m=S.myIx[c],f=m.fab|0,nx=MYIX_FAB[f+1];if(!nx||nx.lvl>lvl())continue;
-     const F=myFab(c),use=dd?0:((R.useIx&&R.useIx[c])||0)*opsAhead(),full=m.members.length>=F.max&&myIxCands(c).length>0;
-     if(!(use>0&&F.g<N*use)&&!full)continue;
-     if(!X.can('fabric',nx.cost)||!X.pay('fabric',()=>{ACT.myIxUp({city:c});return (m.fab|0)===f+1;}))continue;
+     if(myIxCn(c)&&myIxDpiTier(c)<f)continue;
+     const cap=myIxCapG(c),use=dd?0:((R.useIx&&R.useIx[c])||0)*opsAhead(),full=m.members.length>=myIxMaxMem(c)&&myIxCands(c).length>0,cost=myFabCost(c,f+1);
+     if(!(use>0&&cap<N*use)&&!full)continue;
+     if(!X.can('fabric',cost)||!X.pay('fabric',()=>{ACT.myIxUp({city:c});return (m.fab|0)===f+1;}))continue;
      X.did('fabric',c);yield;}},
  // Weekly, like a person going through PeeringDB on a Monday: route servers, then every willing member (#192).
  ix(X){if(S.day%7&&!opsIs('annie'))return;for(const ix of utilityRouteServers()){S.rs[ix]=true;X.did('rs');}

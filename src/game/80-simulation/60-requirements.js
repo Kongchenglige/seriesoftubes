@@ -34,10 +34,10 @@ const REQS={
    only through after(), which routes, so the islands are worked out again; another game, and each question walks. */
 let TERR=null;
 const lpSub=l=>l.kind==='lp'?l.fs.some(f=>f.sub):l.sub;
-function terrIslands(){const adj={};for(const l of lpHops())if(!lpSub(l)&&!linkDown(l)){(adj[l.a]=adj[l.a]||[]).push(l.b);(adj[l.b]=adj[l.b]||[]).push(l.a);}
-  const m=new Map();let n=0;for(const c in adj){if(m.has(c))continue;const q=[c];m.set(c,n);for(let h=0;h<q.length;h++)for(const v of adj[q[h]])if(!m.has(v)){m.set(v,n);q.push(v);}n++;}return m;}
-function terrestrialPath(a,b){if(TERR&&TERR.S===S){if(TERR.gen!==RW.gen||!TERR.m){TERR.gen=RW.gen;TERR.m=terrIslands();}
-    if(a===b)return true;const A=TERR.m.get(a);return A!==undefined&&A===TERR.m.get(b);}const ls=lpHops().filter(l=>!lpSub(l)&&!linkDown(l));const adj={};for(const l of ls){(adj[l.a]=adj[l.a]||[]).push(l.b);(adj[l.b]=adj[l.b]||[]).push(l.a);}const seen=new Set([a]),q=[a];while(q.length){const u=q.shift();if(u===b)return true;for(const v of adj[u]||[])if(!seen.has(v)){seen.add(v);q.push(v);}}return false;}
+function terrIslands(){const adj={};for(const l of lpHops())if(!lpSub(l)&&!l.noL2&&!linkDown(l)){(adj[l.a]=adj[l.a]||[]).push(l.b);(adj[l.b]=adj[l.b]||[]).push(l.a);}
+  const m=new Map();let n=0;for(const c in adj){if(m.has(c)||isNoTransit(c))continue;const q=[c];m.set(c,n);for(let h=0;h<q.length;h++)for(const v of adj[q[h]])if(!m.has(v)&&!isNoTransit(v)){m.set(v,n);q.push(v);}n++;}return m;}
+function terrestrialPath(a,b){if(a===b)return true;if(!isNoTransit(a)&&!isNoTransit(b)&&TERR&&TERR.S===S){if(TERR.gen!==RW.gen||!TERR.m){TERR.gen=RW.gen;TERR.m=terrIslands();}
+    const A=TERR.m.get(a);return A!==undefined&&A===TERR.m.get(b);}const ls=lpHops().filter(l=>!lpSub(l)&&!l.noL2&&!linkDown(l));const adj={};for(const l of ls){(adj[l.a]=adj[l.a]||[]).push(l.b);(adj[l.b]=adj[l.b]||[]).push(l.a);}const seen=new Set([a]),q=[a];while(q.length){const u=q.shift();if(u===b)return true;if(u!==a&&isNoTransit(u))continue;for(const v of adj[u]||[])if(!seen.has(v)){seen.add(v);q.push(v);}}return false;}
 const reqOk=b=>(b.reqs||[]).every(k=>REQS[k]&&REQS[k].ok(b));
 // Some requirements only make sense for some customers: nobody can reach another continent without getting wet.
 const reqCan=(k,b)=>!REQS[k].can||REQS[k].can(b);
@@ -55,11 +55,11 @@ const srlgsOf=l=>l.kind==='vxc'?['fab:'+l.prov]:linkUnits(l);
 function riskIds(){const rk=new Map(),cb=new Map(),o={n:0,mu:null},one=s=>{let r=rk.get(s);if(r===undefined)rk.set(s,r=o.n++);return r;};
   o.of=us=>{if(us.length===1)return one(us[0]);const k=us.join('|');let r=cb.get(k);if(r===undefined){const m=us.map(one);cb.set(k,r=o.n++);(o.mu||(o.mu=[]))[r]=m;}return r;};
   return o;}
-function divGraph(live){if(!live){const rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c);live=lpAll().filter(l=>!linkDown(l)&&ok(l.a)&&ok(l.b));}
-  const ix=new Map(),rs=riskIds(),adj=[],id=c=>{let i=ix.get(c);if(i===undefined){ix.set(c,i=adj.length);adj.push([]);}return i;};
-  for(const l of live){const r=rs.of(srlgsOf(l)),u=id(l.a),v=id(l.b);adj[u].push(v,r);adj[v].push(u,r);}return {ix,adj,mu:rs.mu};}
-function divOn(g,a,b){if(a===b)return true;const i=g.ix.get(a),j=g.ix.get(b);return i!==undefined&&j!==undefined&&disjointOn(g.adj,i,j,g.mu);}
-function diversePaths(a,b){return divOn(divGraph(),a,b);}
+function divGraph(live,l2=false){if(!live){const rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c);live=lpAll().filter(l=>!linkDown(l)&&(!l2||!l.noL2)&&ok(l.a)&&ok(l.b));}
+  const ix=new Map(),rs=riskIds(),adj=[],nt=[],id=c=>{let i=ix.get(c);if(i===undefined){ix.set(c,i=adj.length);adj.push([]);nt.push(isNoTransit(c)?1:0);}return i;};
+  for(const l of live){const r=rs.of(srlgsOf(l)),u=id(l.a),v=id(l.b);adj[u].push(v,r);adj[v].push(u,r);}return {ix,adj,mu:rs.mu,nt};}
+function divOn(g,a,b){if(a===b)return true;const i=g.ix.get(a),j=g.ix.get(b);return i!==undefined&&j!==undefined&&disjointOn(g.adj,i,j,g.mu,null,g.nt);}
+function diversePaths(a,b){return divOn(divGraph(null,true),a,b);}
 function disjointRoutes(a,b,live){return divOn(divGraph(live),a,b);}
 // Check buildable geography, not today's POPs, capacity or outages. Parallel land
 // routes can use separate trenches; a cable's legs share a risk wherever they share a segment.
@@ -70,7 +70,7 @@ function diversityPossible(a,b,state=S){
   if(!diversityMap||diversityMap.key!==key){if(!DIVW||DIVW.key!==key)DIVW={key,g:diversityBuild(key,rules,!!state.won)};
     for(;;){const s=DIVW.g.next();if(s.done){diversityMap=s.value;DIVW=null;break;}}}
   const pair=[a,b].sort().join(':'),M=diversityMap;
-  return M.answers[pair]??(M.answers[pair]=M.ix.has(a)&&M.ix.has(b)&&disjointOn(M.adj,M.ix.get(a),M.ix.get(b),M.mu,(u,seen)=>divRow(M,u,seen)));
+  return M.answers[pair]??(M.answers[pair]=M.ix.has(a)&&M.ix.has(b)&&disjointOn(M.adj,M.ix.get(a),M.ix.get(b),M.mu,(u,seen)=>divRow(M,u,seen),NO_TRANSIT));
 }
 /* Built once per ruleset, over every city pair, so it runs on the first load of every save. Nodes are city indices
    (CIDX). Each pair fiber can join overland has two trenches, each a risk of its own: those are landGraph()'s pairs,
@@ -112,17 +112,17 @@ function diversityWarm(ms){if(!S||!S.pops)return;const rules=S.scn&&S.scn.rules|
 // disjointRoutes() on such a graph: a shortest path by hops, then another one that shares none of its risks (mu: the
 // risks behind a number that stands for several, from riskIds()). When the shortest path blocks every second one (it
 // borrows a hop from each of two routes that would do, #588), two units of flow find the pair it hid.
-function disjointOn(adj,a,b,mu,row){const N=adj.length,at=row||(u=>adj[u]),hit=(skip,r)=>{const m=mu&&mu[r];if(!m)return skip.has(r);for(const x of m)if(skip.has(x))return true;return false;},
+function disjointOn(adj,a,b,mu,row,nt){const N=adj.length,at=row||(u=>adj[u]),hit=(skip,r)=>{const m=mu&&mu[r];if(!m)return skip.has(r);for(const x of m)if(skip.has(x))return true;return false;},
   bfs=skip=>{const prev=new Int32Array(N).fill(-1),pl=new Float64Array(N),q=[a];prev[a]=a;
-    for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;const L=at(u,prev);for(let k=0;k<L.length;k+=2){const v=L[k];if(prev[v]<0&&!(skip&&hit(skip,L[k+1]))){prev[v]=u;pl[v]=L[k+1];q.push(v);}}}
+    for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;if(u!==a&&nt&&nt[u])continue;const L=at(u,prev);for(let k=0;k<L.length;k+=2){const v=L[k];if(prev[v]<0&&!(skip&&hit(skip,L[k+1]))){prev[v]=u;pl[v]=L[k+1];q.push(v);}}}
     if(prev[b]<0)return null;const used=new Set();for(let v=b;v!==a;v=prev[v]){const r=pl[v],m=mu&&mu[r];if(m)for(const x of m)used.add(x);else used.add(r);}return used;};
-  const p1=bfs(null);return !!p1&&(!!bfs(p1)||disjointFlow(adj,a,b,mu,row));}
+  const p1=bfs(null);return !!p1&&(!!bfs(p1)||disjointFlow(adj,a,b,mu,row,nt));}
 /* Two edge-disjoint paths by unit flow: a hop (its two cities and its risk, so parallel links in one trench are one hop)
    carries one path either way, and a second path may run a hop of the first backwards to hand it back. Risk-disjoint
    paths are edge-disjoint, so no second unit means no pair; the paths the flow takes still must not share a risk. */
-function disjointFlow(adj,a,b,mu,row){const N=adj.length,at=row||(u=>adj[u]),F=new Map(),key=(u,v,r)=>u<v?u+','+v+','+r:v+','+u+','+r,dir=(u,v)=>u<v?1:-1,
+function disjointFlow(adj,a,b,mu,row,nt){const N=adj.length,at=row||(u=>adj[u]),F=new Map(),key=(u,v,r)=>u<v?u+','+v+','+r:v+','+u+','+r,dir=(u,v)=>u<v?1:-1,
   aug=()=>{const prev=new Int32Array(N).fill(-1),pl=new Float64Array(N),q=[a];prev[a]=a;
-    for(let h=0;h<q.length&&prev[b]<0;h++){const u=q[h],L=at(u,prev);for(let k=0;k<L.length;k+=2){const v=L[k];if(v===u||prev[v]>=0||(F.get(key(u,v,L[k+1]))||0)===dir(u,v))continue;prev[v]=u;pl[v]=L[k+1];q.push(v);}}
+    for(let h=0;h<q.length&&prev[b]<0;h++){const u=q[h];if(u!==a&&nt&&nt[u])continue;const L=at(u,prev);for(let k=0;k<L.length;k+=2){const v=L[k];if(v===u||prev[v]>=0||(F.get(key(u,v,L[k+1]))||0)===dir(u,v))continue;prev[v]=u;pl[v]=L[k+1];q.push(v);}}
     if(prev[b]<0)return false;for(let v=b;v!==a;v=prev[v]){const u=prev[v],k=key(u,v,pl[v]),f=(F.get(k)||0)+dir(u,v);if(f)F.set(k,f);else F.delete(k);}return true;};
   if(!aug()||!aug())return false;
   const out=new Map();for(const [k,f] of F){const [x,y,r]=k.split(',').map(Number),[u,v]=f>0?[x,y]:[y,x];(out.get(u)||out.set(u,[]).get(u)).push(v,r);}

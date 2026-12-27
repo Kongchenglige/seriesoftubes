@@ -117,11 +117,14 @@ const API_CMD={
   doc:'Leave an exchange; drops every peering session there. De-Kicks may answer with a retention offer.'},
  rs:{args:[['city','ixId']],watch:['rs'],
   doc:'Toggle the route-server session, which peers you with everyone on the server at once.'},
- foundIx:{args:[['city','cityId']],watch:['myIx','ixp'],quote:a=>({setup:foundIxCost(a.city),monthly:MYIX_MO,blocked:[foundIxWhy(a.city)].filter(Boolean)}),
-  doc:'Found your own exchange in a city where you have a POP. Not in mainland China. Networks join over the following days. Where the city already has an exchange it is a rival with the id city~you: it costs more, fills more slowly and takes fewer members (not in Outcast).'},
+ foundIx:{args:[['city','cityId']],watch:['myIx','ixp'],quote:a=>({setup:foundIxCost(a.city),monthly:foundIxMo(a.city),blocked:[foundIxWhy(a.city)].filter(Boolean)}),
+  doc:'Found your own exchange in a city where you have a POP. Mainland China requires the China IX license (applyCnIx) and mandatory DPI appliances (myIxDpi). Networks join over the following days. Where the city already has an exchange it is a rival with the id city~you: it costs more, fills more slowly and takes fewer members (not in Outcast).'},
  myIxUp:{args:[['city','ixId']],watch:['myIx.#city'],
-  quote:a=>{const m=S.myIx[a.city];const f=m?(m.fab|0)+1:0,N=f<MYIX_FAB.length?MYIX_FAB[f]:null;return N?{setup:N.cost,monthly:N.mo}:{};},
+  quote:a=>{const m=S.myIx[a.city];const f=m?(m.fab|0)+1:0,N=f<MYIX_FAB.length?MYIX_FAB[f]:null;return N?{setup:myFabCost(a.city,f),monthly:myFabMo(a.city,f)}:{};},
   doc:'Upgrade your own exchange\'s switch fabric. Each step has a level gate.'},
+ myIxDpi:{args:[['city','ixId']],watch:['myIx.#city'],
+  quote:a=>{const m=S.myIx[a.city],nd=myIxDpiTier(a.city)+1,T=m&&myIxCn(a.city)&&nd<=(m.fab|0)?CN_DPI_TIERS[nd]:null;return T?{setup:T.cost,monthly:T.mo}:{};},
+  doc:'Deploy or upgrade the mandatory DPI security inspection appliance on a Mainland China exchange you run. Starts offline until 400G DPI is deployed; caps throughput and member slots if below the switch fabric, and filters 35% of volumetric DDoS flood ingress.'},
  ixRenameGo:{args:[['city','ixId'],['name','string']],open:'ixRename',openArgs:a=>({city:a.city}),dom:['ixRnIn'],watch:['myIx.#city'],
   bind:a=>{$('ixRnIn').value=String(a.name).slice(0,40);},
   doc:'Rename an exchange you founded (city: its id, fra~you for a rival next to a public exchange). act opens the rename sheet from its panel and types the name in; it is trimmed to 40 characters.'},
@@ -183,21 +186,21 @@ const API_CMD={
  cacheSite:{args:[['city','cityId'],['net','netId'],['s','site']],watch:['caches'],
   doc:'Move one of that CDN\'s boxes to another building (one letter, a to d), from the one with most of them.'},
 /* ---------- backbone links ---------- */
- buildLink:{args:[['a','cityId'],['b','cityId'],['tier','linkTier'],['cable','cableId',false],['route','string',false],['premiumCrossing','boolean',false]],
-  bindsUI:['pending','route','via','cnPrem'],
-  bind:a=>{UI.pending={a:a.a,b:a.b};UI.route=a.route||'';UI.via=a.cable||'';UI.cnPrem=!!a.premiumCrossing;},
+ buildLink:{args:[['a','cityId'],['b','cityId'],['tier','linkTier'],['cable','cableId',false],['route','string',false],['premiumCrossing','boolean',false],['l2Only','boolean',false]],
+  bindsUI:['pending','route','via','cnPrem','cnL2Only'],
+  bind:a=>{UI.pending={a:a.a,b:a.b};UI.route=a.route||'';UI.via=a.cable||'';UI.cnPrem=!!a.premiumCrossing&&!a.l2Only;UI.cnL2Only=!!a.l2Only;},
   pass:a=>({tier:a.tier}),
   quote:a=>{const A=a.a,B=a.b,tier=a.tier;
    if(!S.pops[A])return {blocked:[linkFromWhy(A)]};
    if(!waveOk(A,B,tier))return {blocked:[tr('links.a_wave_wave_needs_need_at',{wave:LT[tier].n,need:waveNeed(tier)})]};
-   const sib=pairLinks(A,B).filter(l=>l.kind!=='vxc'),jn=sib.length?routeJoin(A,B):null,border=cnCity(A)!==cnCity(B);
-   const mult=(sib.length&&!(jn&&jn.k===(landTrenches(A,B)[0]||{}).k)?DIVERSE:1)*(border?3*((a.premiumCrossing&&(A==='hkg'||B==='hkg'))?1.6:1):1);
-   const wr=waveRoute(A,B,mult,border);if(!wr)return {blocked:[tr('links.no_cable_available_for_that_route')]};
+   const sib=pairLinks(A,B).filter(l=>l.kind!=='vxc'),jn=sib.length?routeJoin(A,B):null;
+   const mult=sib.length&&!(jn&&jn.k===(landTrenches(A,B)[0]||{}).k)?DIVERSE:1;
+   const wr=waveRoute(A,B,mult);if(!wr)return {blocked:[tr('links.no_cable_available_for_that_route')]};
    const blocked=[],so=soldOut(A,B,tier,wr.cab);
    if(so)blocked.push(tr('links.no_wave_capacity_on_this_route',{wave:LT[tier].n,why:tr(so.why),n:Math.max(1,so.until-S.day)}));
    const w=subWaveWhy(tier,wr.km,wr.sub);if(w)blocked.push(tr('links.no_wave_waves_on_this_cable',{wave:LT[tier].n,why:w}));
    return {setup:Math.round(waveMo(wr.km,wr.sub,tier)*wr.wm)+(S.pops[B]?0:popCost(B)),monthly:Math.round(waveMo(wr.km,wr.sub,tier)*wr.wm),blocked};},
-  doc:'Lease a wave from one of your POPs (a) to any city; opens a POP in b if there is none. A second wave on a pair costs 1.4x unless it joins an existing trench; cross-border into mainland China costs 3x. premiumCrossing applies only via Hong Kong.'},
+  doc:'Lease a wave from one of your POPs (a) to any city; opens a POP in b if there is none. A second wave on a pair costs 1.4x unless it joins an existing trench; cross-border into mainland China costs 3x (or 1.35x for an l2Only IPLC wave carrying L2 circuits only; premiumCrossing applies on licensed mainland IGWs and defaults to IP-only).'},
  upLink:{args:[['id','entityId'],['tier','linkTier']],watch:['links.#id'],
   quote:a=>{const l=S.links.find(x=>x.id===a.id);if(!l)return {};
    const blocked=[waveOk(l.a,l.b,a.tier)?'':tr('links.a_wave_wave_needs_need_at',{wave:LT[a.tier].n,need:waveNeed(a.tier)})];
@@ -215,6 +218,8 @@ const API_CMD={
    doc:'Turn a transit port\'s Carry here on or off: it pulls that carrier\'s traffic (and its customers\') across your network from POPs that have no port of that carrier. Prefer, Backup only and RouteScript still win.'},
  setStandby:{args:[['id','entityId'],['on','boolean']],watch:['links.#id'],
   doc:'Hold a link in reserve: its capacity fills last.'},
+ toggleNoL2:{args:[['id','entityId']],watch:['links.#id'],
+  doc:'Toggle L2 circuit admission (IP-only vs IP+L2) on a non-L2-only China cross-border wave.'},
 /* ---------- fabrics and VXCs ---------- */
  buyNni:{args:[['city','cityId'],['prov','fabId'],['tier','nniTier']],
   quote:a=>{const ex=nniPort(a.city,a.prov),n=ex?(ex.n||1):1,m=NNI[a.tier]?NNI[a.tier].mo*n:undefined;return {setup:m,monthly:m};},
@@ -472,6 +477,8 @@ const API_CMD={
  wrCmd:{args:[['line','string'],['id','entityId',false]],watch:['wr','wrRules','cash'],doc:'Scrub Shift: one War Room console line (help lists them): acl, fs, ticket, scrub, host, rtbh, divert, set, top, dump, rules, del, points, status.'},
  applyCn:{args:[],watch:['cnLic'],quote:a=>({setup:CN_LIC,days:45}),
   doc:'File for a mainland China licence through a local partner. Required before a POP in mainland China. 45 days.'},
+ applyCnIx:{args:[],watch:['cnIxLic'],quote:a=>({setup:cnIxCost(),days:leadDays(cnIxDays()),blocked:[!cnOk()?tr('pops_transit_ix.you_need_a_license_first_foreign'):(lvl()||1)<CN_IX_LIC_LVL?tr('china.ix_lic_need_lvl',{lv:CN_IX_LIC_LVL}):''].filter(Boolean)}),
+  doc:'File for a Mainland China Internet Exchange (IX) license. Requires the China ISP license and customer level 4+. Enables founding exchanges in Mainland China POPs with mandatory DPI appliances.'},
  fixInc:{args:[['id','entityId']],watch:['inc'],
   quote:a=>{const i=S.inc.find(x=>x.id===a.id);return i&&i.cost>0?{setup:i.cost}:{};},
   doc:'Pay to rush a repair. A slow router reboot is cut to one day; anything else clears immediately.'},
@@ -806,6 +813,8 @@ const API_CMD={
   doc:'Add a LAG member or upgrade every congested (80%+ full) port matching the Connections tab filter.'},
  myIxUpAll:{args:[['mode','myIxUpMode',false]],watch:['myIx'],
   doc:'Upgrade filtered self-run IX switches by one fabric step (mode: "hot" for full/congested only, or "all").'},
+ myIxDpiAll:{args:[],watch:['myIx'],
+  doc:'Deploy or upgrade mandatory DPI security inspection appliances by one tier on every eligible filtered Mainland China self-run IX.'},
  myIxBatchPref:{args:[['v','egress']],watch:['ixPref'],
   doc:'Set the egress preference of every self-run IX matching the My IXs filter.'},
  myIxBatchSite:{args:[],watch:['ixSite'],
@@ -1064,6 +1073,7 @@ const API_BOUND={
  openVxc:{command:'buyVxc',note:'opens the circuit picker from a fabric port ({from, prov}); buyVxc takes a, b, prov and t itself'},
  connCancel:{command:'cancelTransit',note:'the connections list\'s cancel button: it arms, then dispatches cancelTransit, cancelPni, cancelIx, rmCache or rmNni'},
  cnPrem:{command:'buildLink',arg:'premiumCrossing'},
+ cnL2Only:{command:'buildLink',arg:'l2Only'},
  addParallel:{command:'buildLink',note:'opens the link modal on the same pair',arg:'a/b'},
  via:{command:'buildLink',arg:'cable'},
  route:{command:'buildLink',arg:'route'},

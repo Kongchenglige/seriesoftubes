@@ -15,7 +15,8 @@ const rivIxOk=x=>ixRiv(x)&&!!CITY[ixCity(x)]&&x===ixCity(x)+RIVIX&&ixStatic(ixCi
 const myIxAt=c=>!S||!S.myIx?null:S.myIx[c]?c:S.myIx[c+RIVIX]?c+RIVIX:null;
 // A rival's fabric takes fewer members: the same switch, a smaller share of the city's networks.
 const MYIX_FAB_RIV=MYIX_FAB.map(f=>Object.assign({},f,{max:Math.ceil(f.max*RIVIX_CAP)}));
-const foundIxCost=c=>ixStatic(c).length?RIVIX_COST:MYIX_COST;
+const foundIxCost=c=>cnCity(c)?(ixStatic(c).length?CN_RIVIX_COST:CN_MYIX_COST):(ixStatic(c).length?RIVIX_COST:MYIX_COST);
+const foundIxMo=c=>Math.round(MYIX_MO*(cnCity(c)?CN_MYIX_MUL:1));
 // Default names for a rival: puns, never a real exchange's name. The player renames it like any exchange of theirs.
 const RIVIX_NAMES=['IX-Too','Plan-B-IX','Ex-Change','Splinter-IX','Also-Ran-IX','Upstart-IX'];
 const rivIxName=c=>RIVIX_NAMES[hstr(c)%RIVIX_NAMES.length]+' '+cityName(c);
@@ -27,6 +28,9 @@ function rivIxPick(x,cands){const c=ixCity(x),on=new Set();for(const y of ixStat
   return Math.random()<.6?cands[0]:pick(cands);}
 // The tag an exchange gets where a city has several: yours, a challenger, or the incumbent.
 const ixRole=x=>S.myIx[x]&&ixRiv(x)?tr('common.your_exchange'):XIXM[x]?tr('common.challenger'):tr('common.incumbent');
-// Under a city's exchanges in its Peering tab: found a rival of your own (not in Outcast, never in mainland China).
-function rivIxOffer(c){const C=CITY[c];if(!C||!ixStatic(c).length||myIxAt(c)||C.cn||modeOn('outcast'))return '';
-  return `<h3 class="sub4">${tr('rival_ix.found_a_rival')}</h3><p class="note">${tr('rival_ix.offer_lead',{ix:esc(ixName(c)),max:MYIX_FAB_RIV[0].max})}</p>${S.pops[c]?`<div class="btns">${btn(tr('rival_ix.found_btn',{cost:fmt$(RIVIX_COST),mo:fmt$(MYIX_MO)}),'foundIx',{city:c},'pink sm',S.cash<RIVIX_COST)}</div>`:`<p class="note">${tr('link_panels.build_a_pop_here_first')}</p>`}`;}
+// Under a city's exchanges in its Peering tab: found a rival of your own (not in Outcast; Mainland China needs IX licence + DPI).
+function rivIxOffer(c){const C=CITY[c];if(!C||!ixStatic(c).length||myIxAt(c)||modeOn('outcast'))return '';
+  if(C.cn&&!cnOk())return '';
+  if(C.cn&&!cnIxOk())return `<h3 class="sub4">${tr('rival_ix.found_a_rival')}</h3>${cnIxLicUi()}`;
+  const cost=foundIxCost(c),mo=foundIxMo(c);
+  return `<h3 class="sub4">${tr('rival_ix.found_a_rival')}</h3><p class="note">${tr('rival_ix.offer_lead',{ix:esc(ixName(c)),max:MYIX_FAB_RIV[0].max})}${C.cn?' '+tr('china.ix_dpi_found_note',{cost:fmt$(CN_DPI_TIERS[0].cost),mo:fmt$(CN_DPI_TIERS[0].mo)}):''}</p>${S.pops[c]?`<div class="btns">${btn(tr('rival_ix.found_btn',{cost:fmt$(cost),mo:fmt$(mo)}),'foundIx',{city:c},'pink sm',S.cash<cost)}</div>`:`<p class="note">${tr('link_panels.build_a_pop_here_first')}</p>`}`;}

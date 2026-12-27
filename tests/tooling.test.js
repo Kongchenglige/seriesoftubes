@@ -1076,7 +1076,7 @@ test('a dry run prices every command that has a price, and changes nothing', () 
   const sample = {
     buildPop: { city: 'nyc' }, launchBB: { city: 'ams' }, ad: { city: 'fra' }, addRouter: { city: 'fra' }, rmRouter: { city: 'fra' }, upRouter: { city: 'fra' },
     addGen: { city: 'fra' }, addSite: { city: 'fra' }, govCem: { city: 'fra' }, govDef: { k: 'e' }, govIc: { id: 'none', ic: 'a' }, govEnc: { city: 'fra' }, govClr: { cc: 'DE' }, spareBuy: { g: 1 }, spareSell: { g: 1 }, buyTransit: { city: 'fra', net: 'cog', tier: 2 }, lagT: { id: ev('S.transit[0].id'), d: 1 },
-    cleanPipe: { id: ev('S.transit[0].id') }, buyIx: { city: 'ams', tier: 1 }, foundIx: { city: 'nyc' }, myIxUp: { city: 'nyc' },
+    cleanPipe: { id: ev('S.transit[0].id') }, buyIx: { city: 'ams', tier: 1 }, foundIx: { city: 'nyc' }, myIxUp: { city: 'nyc' }, myIxDpi: { city: 'nyc' },
     pni: { city: 'fra', net: 'lvl', tier: 1 }, cache: { city: 'fra', net: 'nfx' }, buildLink: { a: 'fra', b: 'nyc', tier: 1 }, upLink: { id: wave, tier: 2 },
     rmLink: { id: wave }, buyNni: { city: 'fra', prov: fab, tier: 0 }, lagNni: { city: 'fra', prov: fab, d: 1 }, buyVxc: { a: 'fra', b: 'ams', prov: fab, t: 0 }, upVxc: { id: wave, t: 1 },
     orderDf: { a: 'fra', b: 'ams', source: 'lease', system: 'lite' }, orderSpec: { a: 'fra', b: 'ams', blocks: 4, term: 1 }, orderCable: { a: 'lis', b: 'nyc' }, buildSys: { lands: ['lis', 'nyc'], routes: 'lis-nyc' }, sysLight: { id: 'none', a: 'lis', b: 'nyc' }, sysBranch: { id: 'none', c: 'nyc' }, sysBranchCancel: { id: 'none' }, sysPairs: { id: 'none' }, subUpgrade: { id: df, k: 'terminal' },

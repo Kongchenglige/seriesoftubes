@@ -772,4 +772,174 @@ test('the crossing quote matches the wave built, with low loss only at internati
   assert.equal(ev("S.links.find(l=>l.a==='szx'&&l.b==='hkg').premium"), true, 'a saved low-loss wave keeps its contract');
   assert.deepEqual(errors, []);
 });
+
+test('Pyongyang (fnj) is a strict stub: zero third-party IP/L2/TE/traceroute/diversity transit, while fnj own traffic works', (t) => {
+  const { ev, dom, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  t.after(() => dom.window.close());
+  ev("UI.startCity='pek';ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=13;");
+  ev("for(const c of ['she','fnj','vvo'])ACT.buildPop({city:c});");
+  // Build chain pek - she - fnj - vvo (fnj is the only bridge between Mainland China and Vladivostok)
+  ev("UI.via=null;UI.cnPrem=false;UI.cnL2Only=false;UI.pending={a:'pek',b:'she'};ACT.buildLink({tier:1});");
+  ev("UI.via=null;UI.cnPrem=false;UI.cnL2Only=false;UI.pending={a:'she',b:'fnj'};ACT.buildLink({tier:1});");
+  ev("UI.via=null;UI.cnPrem=false;UI.cnL2Only=false;UI.pending={a:'fnj',b:'vvo'};ACT.buildLink({tier:1});");
+  assert.equal(ev("isNoTransit('fnj')"), true);
+  assert.equal(ev("isNoTransit('she')"), false);
+  // Core Dijkstra and reachability checks block third-party transit through fnj, while fnj itself reaches both ends
+  ev(`window.__adj = Array.from({length:CITIES.length},()=>[]);
+    for(const l of S.links){const ai=CIDX[l.a],bi=CIDX[l.b],e={ai,bi,w:l.km+60};__adj[ai].push([bi,e]);__adj[bi].push([ai,e]);}`);
+  assert.equal(ev("dijkstra(__adj, CIDX.she, e=>e.w).D[CIDX.vvo]"), Infinity, 'she cannot reach vvo via fnj');
+  assert.equal(ev("dijkstra(__adj, CIDX.vvo, e=>e.w).D[CIDX.she]"), Infinity, 'vvo cannot reach she via fnj');
+  assert.equal(ev("dijkstraTo(__adj, CIDX.she, e=>e.w, null, CIDX.vvo)"), Infinity, 'dijkstraTo blocks transit via fnj');
+  assert.ok(ev("Number.isFinite(dijkstra(__adj, CIDX.fnj, e=>e.w).D[CIDX.she]) && Number.isFinite(dijkstra(__adj, CIDX.fnj, e=>e.w).D[CIDX.vvo])"), 'fnj reaches its own neighbors');
+  assert.ok(ev("Number.isFinite(dijkstraTo(__adj, CIDX.fnj, e=>e.w, null, CIDX.she)) && Number.isFinite(dijkstraTo(__adj, CIDX.fnj, e=>e.w, null, CIDX.vvo))"), 'dijkstraTo works when fnj is an endpoint');
+  assert.equal(ev("terrestrialPath('she','vvo')"), false, 'terrestrialPath refuses transit via fnj');
+  assert.equal(ev("diversePaths('she','vvo')"), false, 'diversePaths refuses transit via fnj');
+  assert.equal(ev("bestLat('she','vvo')"), Infinity, 'bestLat refuses transit via fnj');
+  // Buy overseas transit at vvo, launch broadband in fnj and she, add both third-party (she-vvo) and stub-originated (fnj-vvo) L2VPN circuits
+  ev("const vn=NETS.find(n=>sellsAt(n,'vvo'));ACT.buyTransit({city:'vvo',net:vn.id,tier:1});");
+  ev("ACT.launchBB({city:'fnj'});ACT.launchBB({city:'she'});");
+  ev("S.biz.push({id:'b_transit',type:'l2vpn',name:'Cross',city:'she',city2:'vvo',bw:20,rate:5000,reqs:[],route:'normal',mood:100,since:0},{id:'b_stub',type:'l2vpn',name:'LocalKP',city:'fnj',city2:'vvo',bw:15,rate:5000,reqs:[],route:'normal',mood:100,since:0});");
+  ev("S.autoTe=true;S.l2Te=true;compute();");
+  assert.equal(ev("R.l2.b_transit || 0"), 0, 'third-party L2VPN cannot transit fnj even with Auto-TE');
+  assert.equal(ev("R.l2.b_stub"), 15, 'fnj-originated L2VPN to vvo works at full rate');
+  assert.ok(ev("(R.citySrv.fnj || 0) > 0"), 'fnj broadband is served via its vvo transit');
+  // Traceroute from she to an overseas network must never transit fnj
+  assert.equal(ev("(()=>{const n=NETS.find(x=>!x.cn&&x.type==='cdn');const r=traceroute('she',{net:n.id},'normal');return r.asPath!==null || r.text.includes('.fnj.');})()"), false, 'IP traceroute from she never transits fnj');
+  // City panel displays stub badge and note in Chinese
+  ev("selectCity('fnj');");
+  const txt = dom.window.document.getElementById('panel').textContent;
+  assert.match(txt, /仅限末梢（禁止中转）/);
+  assert.deepEqual(errors, []);
+});
+
+test('China cross-border L2/IP plane isolation: 1.35x pure L2 waves, premium default IP-only, toggleNoL2, and expanded borders', (t) => {
+  const { ev, dom, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  t.after(() => dom.window.close());
+  ev("UI.startCity='gzh';ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=13;");
+  // The 7 public IP international gateways remain strictly unchanged
+  assert.deepEqual(JSON.parse(ev("JSON.stringify(Object.keys(CN_IGW).sort())")), ['gzh', 'hak', 'kmg', 'nng', 'pek', 'qdo', 'sha']);
+  // Expanded terrestrial border stations exist and are quotable overland
+  for (const [a, b] of [['cgq', 'vvo'], ['she', 'vvo'], ['kmg', 'bkk'], ['kmg', 'han'], ['nng', 'hkg'], ['pek', 'ikt'], ['urc', 'nqz']]) {
+    assert.ok(ev(`landOk('${a}','${b}')`), `expanded border ${a}-${b} is in LAND_OK`);
+  }
+  ev("ACT.buildPop({city:'hkg'});ACT.launchBB({city:'gzh'});");
+  ev("const hn=NETS.find(n=>sellsAt(n,'hkg')&&n.type==='t1');ACT.buyTransit({city:'hkg',net:hn.id,tier:1});");
+  // 1. Build a 100G Pure L2 / IPLC cross-border wave on gzh <-> hkg (1.35x border multiplier)
+  assert.equal(ev("cnRate('gzh','hkg',false,true)"), 1.35, 'cnRate for l2Only is 1.35x');
+  ev("UI.via=null;UI.cnPrem=false;UI.cnL2Only=true;window.__qL2=waveRoute('gzh','hkg').wm;UI.pending={a:'gzh',b:'hkg'};ACT.buildLink({tier:1});");
+  const l2Id = ev("S.links.at(-1).id");
+  assert.equal(ev("S.links.at(-1).l2Only"), true);
+  assert.equal(ev("S.links.at(-1).premium"), false);
+  assert.ok(Math.abs(ev("S.links.at(-1).mult - __qL2")) < 1e-6, 'Pure L2 border wave matches quoted wm');
+  // Public IP traffic must NEVER flow across an l2Only cross-border wave
+  ev("compute();");
+  assert.equal(ev(`R.load[${JSON.stringify(l2Id)}] || 0`), 0, 'no Mainland public IP traffic on l2Only wave');
+  assert.equal(ev("(()=>{const n=NETS.find(x=>!x.cn&&x.type==='cdn');const r=traceroute('gzh',{net:n.id},'normal');return r.asPath!==null || r.text.includes('.hkg.');})()"), false, 'IP traceroute skips l2Only wave');
+  // Add a 120G L2VPN circuit between gzh and hkg -> l2Only carries 100G (its cap)
+  ev("S.biz.push({id:'b_iplc',type:'l2vpn',name:'BigBank',city:'gzh',city2:'hkg',bw:120,rate:9000,reqs:[],route:'normal',mood:100,since:0});compute();");
+  assert.equal(ev("R.l2.b_iplc"), 100, 'l2Only wave carries L2VPN up to 100G');
+  assert.equal(ev(`R.load[${JSON.stringify(l2Id)}]`), 100);
+  // 2. Build a parallel Premium IGW wave on gzh <-> hkg -> defaults to noL2: true (IP-only)
+  ev("UI.via=null;UI.cnL2Only=false;UI.cnPrem=true;UI.pending={a:'gzh',b:'hkg'};ACT.buildLink({tier:1});");
+  const premId = ev("S.links.at(-1).id");
+  assert.equal(ev("S.links.at(-1).premium"), true);
+  assert.equal(ev("S.links.at(-1).noL2"), true, 'new premium border wave defaults to IP-only (noL2)');
+  ev("compute();");
+  assert.equal(ev("R.l2.b_iplc"), 100, 'premium noL2 wave refuses L2 spill while IP-only');
+  assert.ok(ev(`(R.load[${JSON.stringify(premId)}] || 0) > 0`), 'premium wave carries public IP traffic');
+  assert.equal(ev("R.cnNoIgw && R.cnNoIgw.gzh"), undefined, 'gzh has live public IP IGW via premium wave');
+  // 3. Toggle noL2 off on the premium wave -> L2 circuit now spills onto premium wave to reach full 120G
+  ev(`ACT.toggleNoL2({id:${JSON.stringify(premId)}});`);
+  assert.equal(ev(`!!S.links.find(l=>l.id===${JSON.stringify(premId)}).noL2`), false);
+  assert.equal(ev("R.l2.b_iplc"), 120, 'toggling noL2 off lets L2 overflow onto the premium wave');
+  // Toggle back on and verify save/reload persistence
+  ev(`ACT.toggleNoL2({id:${JSON.stringify(premId)}});S=migrate(JSON.parse(JSON.stringify(S)));compute();`);
+  assert.equal(ev(`S.links.find(l=>l.id===${JSON.stringify(l2Id)}).l2Only`), true);
+  assert.equal(ev(`S.links.find(l=>l.id===${JSON.stringify(premId)}).noL2`), true);
+  assert.equal(ev("R.l2.b_iplc"), 100);
+  // Link panel renders plane info and toggle button
+  ev(`selectLink(${JSON.stringify(premId)});`);
+  assert.match(dom.window.document.getElementById('panel').textContent, /仅限 IP/);
+  assert.deepEqual(errors, []);
+});
+
+test('Mainland China IX license, 1.5x fabric cost, domestic-only members, 5-tier DPI appliances, and 35% DDoS attenuation', (t) => {
+  const { ev, dom, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  t.after(() => dom.window.close());
+  // 1. Sandbox auto-grants China IX license
+  ev("ACT.modeSet({m:'sandbox'});ACT.pickStart({city:'pek'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();");
+  assert.equal(ev("cnIxOk()"), true, 'Sandbox auto-grants Mainland China IX license');
+  // 2. Normal native Mainland carrier must reach level 4 and apply ($350k / 30d; JV is $500k / 45d)
+  ev("ACT.modeSet({m:'normal'});ACT.pickStart({city:'pek'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e8;S.lvl=3;");
+  assert.equal(ev("cnIxOk()"), false);
+  assert.ok(ev("foundIxWhy('pek').length > 0"), 'cannot found Mainland IX before license');
+  assert.equal(ev("cnIxCost()"), 350000);
+  assert.equal(ev("cnIxDays()"), 30);
+  ev("S.cnLic.native=false;");
+  assert.equal(ev("cnIxCost()"), 500000);
+  assert.equal(ev("cnIxDays()"), 45);
+  ev("S.cnLic.native=true;");
+  ev("ACT.applyCnIx();");
+  assert.equal(ev("S.cnIxLic.state"), 'none', 'refused below level 4');
+  ev("S.lvl=4;const c0=S.cash;ACT.applyCnIx();window.__spent=c0-S.cash;");
+  assert.equal(ev("__spent"), 350000);
+  assert.equal(ev("S.cnIxLic.state"), 'pending');
+  // Advance to approval day
+  ev("S.day=S.cnIxLic.ready-1;dayTick();");
+  assert.equal(ev("S.cnIxLic.state"), 'ok', 'China IX license approved on ready day');
+  // 3. Found greenfield IX in Wuhan (wuh, $250k) and rival IX in Beijing (pek~you, $350k)
+  ev("ACT.buildPop({city:'wuh'});");
+  const foundCn = JSON.parse(ev("JSON.stringify(myIxFoundable('').map(x=>({c:x.c,cost:x.cost,mo:x.mo})))"));
+  assert.deepEqual(foundCn.find(x => x.c === 'wuh'), { c: 'wuh', cost: 250000, mo: 4500 });
+  assert.deepEqual(foundCn.find(x => x.c === 'pek'), { c: 'pek', cost: 350000, mo: 4500 });
+  ev("for(const g of GOALS)S.done[g.id]=1;const c1=S.cash;ACT.foundIx({city:'wuh'});ACT.foundIx({city:'pek'});window.__fspent=c1-S.cash;");
+  assert.equal(ev("__fspent"), 600000);
+  assert.equal(ev("S.myIx.wuh.dpi"), -1, 'newly founded Mainland IX starts without DPI');
+  assert.equal(ev("S.myIx['pek~you'].dpi"), -1);
+  assert.equal(ev("ixCap('wuh')"), 0, 'offline until DPI deployed');
+  assert.equal(ev("myIxMaxMem('wuh')"), 0);
+  // Advance 20 days without DPI -> zero members join
+  ev("for(let i=0;i<20;i++)dayTick();");
+  assert.equal(ev("S.myIx.wuh.members.length"), 0, 'no members join Mainland IX before DPI is deployed');
+  // 4. Deploy 400G DPI on Wuhan IX ($120k + $4k/mo) -> goes online and attracts strictly domestic (n.cn) members
+  ev("const c2=S.cash;ACT.myIxDpi({city:'wuh'});window.__dspent=c2-S.cash;");
+  assert.equal(ev("__dspent"), 120000);
+  assert.equal(ev("S.myIx.wuh.dpi"), 0);
+  assert.equal(ev("ixCap('wuh')"), 400);
+  assert.equal(ev("myIxMaxMem('wuh')"), ev("MYIX_FAB[0].max"));
+  assert.equal(ev("ixMo('wuh')"), 4500 + 4000, 'monthly opex includes 1.5x fabric + DPI tier opex');
+  ev("for(let i=0;i<30;i++)dayTick();");
+  assert.ok(ev("S.myIx.wuh.members.length > 0"), 'domestic members join once DPI is deployed');
+  assert.equal(ev("S.myIx.wuh.members.every(id=>!!NET[id].cn)"), true, 'Mainland IX only admits domestic networks');
+  // 5. Upgrade fabric to 1.6T (1.5x cost = $300k): throughput & max members remain capped at 400G until DPI upgraded
+  ev("S.lvl=10;const c3=S.cash;ACT.myIxUp({city:'wuh'});window.__uspent=c3-S.cash;");
+  assert.equal(ev("__uspent"), Math.round(ev("MYIX_FAB[1].cost * CN_MYIX_MUL")));
+  assert.equal(ev("S.myIx.wuh.fab"), 1);
+  assert.equal(ev("ixCap('wuh')"), 400, 'fabric 1.6T is capped at 400G while DPI is tier 0');
+  assert.equal(ev("myIxMaxMem('wuh')"), ev("MYIX_FAB[0].max"), 'member cap stays at DPI tier');
+  // Batch DPI deploy/upgrade via My IXs dashboard upgrades wuh (0->1) and deploys pek~you (-1->0)
+  ev("ACT.myIxOpen({});");
+  assert.match(dom.window.document.getElementById('dashCard').textContent, /一键部署\/升级 DPI/);
+  ev("ACT.myIxDpiAll();");
+  assert.equal(ev("S.myIx.wuh.dpi"), 1, 'wuh DPI upgraded to 1.6T');
+  assert.equal(ev("S.myIx['pek~you'].dpi"), 0, 'pek~you DPI deployed to 400G');
+  assert.equal(ev("ixCap('wuh')"), 1600, 'wuh full 1.6T throughput unlocked');
+  assert.equal(ev("myIxMaxMem('wuh')"), ev("MYIX_FAB[1].max"));
+  // 6. Active DPI attenuates volumetric DDoS flood ingress by 35% on that Mainland IX
+  const ddosUp = ev(`(()=>{
+    S.myIx.wuh.members=NETS.filter(n=>n.cn&&NSH[n.id]>0&&(n.pol==='open'||n.pol==='selective')).slice(0,3).map(n=>n.id);
+    S.pops.wuh.bb=1;S.transit=[];S.pni=[];S.scrubs=[];
+    S.ev.ddos={id:'atk1',city:'wuh',gbps:200,tgt:'bb:wuh',vec:'amp',start:S.day,until:S.day+2};
+    compute();
+    const up = R.ddos[0] ? R.ddos[0].up : 0;
+    S.ev.ddos=null;compute();
+    return up;
+  })()`);
+  assert.ok(Math.abs(ddosUp - 200 * 0.35) < 1e-6, `DPI filters 35% DDoS ingress (${ddosUp} vs 70)`);
+  // Save/load preserves cnIxLic and m.dpi
+  ev("S=migrate(JSON.parse(JSON.stringify(S)));compute();");
+  assert.equal(ev("S.cnIxLic.state"), 'ok');
+  assert.equal(ev("S.myIx.wuh.dpi"), 1);
+  assert.deepEqual(errors, []);
+});
 })();

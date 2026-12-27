@@ -38,6 +38,7 @@ function ddosLoad(X){const {E,okBy,R2}=X;R2.ddos=[];R2.haul=[];R2.tgtF={};R2.bbF
     if(W)wrSpread(a,m,sp,X);
     for(const [e,g] of sp){let left=g;
       if(m.bh)left*=e.k==='p'?(pniHonours(e.net)?0:1):RTBH_LEFT[e.k]??1;else if(e.clean)left*=0.1;
+      if(!m.bh&&e.k==='ix'&&S.myIx[e.id]&&myIxCn(e.id)&&myIxDpiTier(e.id)>=0)left*=1-CN_DPI_DROP;
       m.up+=g-left;if(left>1e-9){m.ports.set(e,{off:left,in:0});e.J+=left;}}
     // The nearest center with room takes the flood, and what it cannot clean spills to the next nearest (#345).
     if(pull>0){const xs=S.scrubs.filter(x=>popUp(x.city)).sort((p,q)=>kmBetween(c,p.city)-kmBetween(c,q.city)||(p.city<q.city?-1:p.city>q.city?1:0));let left=pull;

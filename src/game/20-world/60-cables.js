@@ -285,7 +285,8 @@ const isCnIgw=c=>Object.prototype.hasOwnProperty.call(CN_IGW,c),isCnIgwExclusive
 const cnGateOk=(a,b)=>cnCity(a)===cnCity(b)||cablesOk(a,b).length>0||(!isSub(a,b)&&landOk(CITY[a],CITY[b])&&!noTalk(a,b));
 const cnEnd=(a,b)=>cnCity(a)?a:b;
 const cnPremiumOk=(a,b)=>cnCity(a)!==cnCity(b)&&isCnIgw(cnEnd(a,b));
-const cnRate=(a,b,prem)=>cnCity(a)===cnCity(b)?1:3*(isCnIgwExclusive(cnEnd(a,b))?1.15:1)*(prem&&cnPremiumOk(a,b)?1.75:1);
+const CN_L2_RATE=1.35;
+const cnRate=(a,b,prem,l2Only)=>cnCity(a)===cnCity(b)?1:l2Only?CN_L2_RATE:3*(isCnIgwExclusive(cnEnd(a,b))?1.15:1)*(prem&&cnPremiumOk(a,b)?1.75:1);
 const cnPark=C=>!!C.cn&&!!C.campus,cnOpen=CITIES.filter(c=>c.cn&&!c.off&&!cnPark(c)).map(c=>c.id);
 // Mean daily loss, including the evening peak. PNI or transit uses the carrier's profile,
 // a premium wave without its own carrier profile uses the default.

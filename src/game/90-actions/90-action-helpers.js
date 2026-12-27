@@ -34,7 +34,9 @@ function linkToOk(b){if(S.pops[b]||cityOn(b))return true;toast(popOffWhy(b),'bad
 function popOffWhy(c){if(cnPark(CITY[c]))return tr('action_helpers.city_s_data_center_parks_are',{city:cityName(c)});const C=CITY[c],near=CITIES.filter(o=>!o.off&&o.cc===C.cc).sort((x,y)=>kmBetween(c,x.id)-kmBetween(c,y.id))[0];
   return tr('action_helpers.city_is_off_the_map_small',{city:cityName(c),near:near?cityName(near.id):''});}
 // Why a city takes no exchange of your own. The reasons a POP would not fix come first.
-function foundIxWhy(c){const C=CITY[c];if(C.cn)return tr('link_panels.running_an_exchange_in_mainland');
+function foundIxWhy(c){const C=CITY[c];
+  if(C.cn&&!cnOk())return tr('pops_transit_ix.you_need_a_license_first_foreign');
+  if(C.cn&&!cnIxOk())return S.cnIxLic&&S.cnIxLic.state==='pending'?tr('china.ix_lic_pending_why',{n:Math.max(0,S.cnIxLic.ready-S.day)}):tr('china.ix_lic_need_why',{lv:CN_IX_LIC_LVL});
   {const x=myIxAt(c);if(x)return tr('action_helpers.you_already_run_ix_in_city',{ix:esc(S.myIx[x].name),city:cityName(c)});}
   // Outcast keeps you off the public one and out of competing with it (#555): its exchanges are the mode's wall.
   // Elsewhere a city with an exchange takes a rival of yours (#422).
@@ -67,7 +69,7 @@ function bbCost(c){return 15000+CITY[c].P*20;}
 /* A click that changes nothing routing reads (the log, offers, cash, names, settings…) keeps the routing it has:
    compute() gives the same R again for the same state (tests/route-cache.slow.test.js), so it is skipped. The key is the save
    without the fields routing never reads (tests/route-skip checks each one); any other change routes again. */
-const RK_SKIP=new Set(['qx','name','log','offers','usedNames','stats','cash','seen','tut','ach','achP','won','loanOffers','loanStrikes','uiSpeed','cam','richTold','demo','nextEvent','nextFail','done','confReg','auNews','calV','solWon','seatOff','chartSet','t1Now','ltv','capDeal','auV','pdeskRep','sv','ddosLog','wr','ql']);
+const RK_SKIP=new Set(['qx','name','log','offers','usedNames','stats','cash','seen','tut','ach','achP','won','loanOffers','loanStrikes','uiSpeed','cam','richTold','demo','nextEvent','nextFail','done','confReg','auNews','calV','solWon','seatOff','chartSet','t1Now','ltv','capDeal','auV','pdeskRep','sv','ddosLog','wr','ql','cnIxLic']);
 function routeKey(){const o={};for(const k in S)if(!RK_SKIP.has(k))o[k]=S[k];return JSON.stringify(o);}
 function routeIfChanged(){const k=S&&!pzOn()?routeKey():null;if(k&&k===UI.rk&&R===UI.rkR)return false;compute();UI.rk=k;UI.rkR=R;return true;}
 function after(){if(pzOn()){pzAfter();return;}NOC.dirty=true;if(S)purgeInc();routeIfChanged();checkGoals();renderAll();if(S&&!$('dash').hidden)renderDash();save();}

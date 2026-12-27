@@ -1,5 +1,6 @@
 Object.assign(ACT,{
  applyCn:()=>{if(S.cnLic.state!=='none')return;if(!spend(CN_LIC))return;S.cnLic={state:'pending',ready:S.day+leadDays(CN_LIC_DAYS)};toast(tr('security_and_china.application_filed_n_days',{n:leadDays(CN_LIC_DAYS)}),'goal');after();},
+ applyCnIx:()=>{if(!cnOk())return;if(S.cnIxLic&&S.cnIxLic.state!=='none')return;if((lvl()||1)<CN_IX_LIC_LVL){toast(tr('china.ix_lic_need_lvl',{lv:CN_IX_LIC_LVL}),'bad');sfx('err');return;}const cost=cnIxCost(),days=leadDays(cnIxDays());if(!spend(cost))return;S.cnIxLic={state:'pending',ready:S.day+days};toast(tr('china.ix_lic_applied',{n:days}),'goal');after();},
  togglePrem:({id,ok})=>{const t=S.transit.find(x=>x.id===id);if(!t||!premCity(NET[t.net],t.city)||premOnlyAt(NET[t.net],t.city))return;const fee=etfPrem(t);
   // A fee is never owed on one tap.
   if(fee>0&&!ok&&UI.confirm!=='prem:'+id){UI.confirm='prem:'+id;renderAll();return;}if(!etfPay(fee))return;UI.confirm=null;t.premium=!t.premium;sfx('click');after();},
@@ -23,5 +24,7 @@ Object.assign(ACT,{
    else{const fine=15000+Math.floor(Math.random()*35000);S.cash-=fine;S.stats.vigilante=(S.stats.vigilante||0)+1;
      toast(tr('security_and_china.hackback_3000tm_hit_the_wrong_target',{who:pick([tr('security_and_china.skynot_ai_flattened_a_grandma_s'),tr('security_and_china.you_counter_flooded_a_smart_fridge'),tr('security_and_china.the_botnet_was_already_someone_else')]),fine:fmt$(fine)}),'bad');sfx('err');}
    after();},
- cnPrem:({v})=>{UI.cnPrem=!!+v;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
+ cnPrem:({v})=>{UI.cnPrem=!!+v;UI.cnL2Only=false;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
+ cnL2Only:({v})=>{UI.cnL2Only=!!+v;if(UI.cnL2Only)UI.cnPrem=false;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
+ toggleNoL2:({id})=>{const l=S.links.find(x=>x.id===id);if(!l||!l.border||l.l2Only)return;if(l.noL2)delete l.noL2;else l.noL2=true;sfx('click');after();},
 });

@@ -96,6 +96,16 @@ const DDOS_VEC={
  teamspooked:{n:tr('common.teamspooked'),fs:false,gaming:true},
 };
 const MYIX_COST=80000, MYIX_MO=3000, MYIX_FEE=1500, START_CASH=200000;
+// Mainland China IX license, higher capital/opex, and mandatory DPI security inspection equipment.
+const CN_IX_LIC=500000, CN_IX_LIC_NATIVE=350000, CN_IX_DAYS=45, CN_IX_DAYS_NATIVE=30, CN_IX_LIC_LVL=4;
+const CN_MYIX_COST=250000, CN_RIVIX_COST=350000, CN_MYIX_MUL=1.5, CN_DPI_DROP=0.35;
+const CN_DPI_TIERS=[
+  {n:'400G DPI',g:400,cost:120000,mo:4000,lvl:1},
+  {n:'1.6T DPI',g:1600,cost:240000,mo:9000,lvl:2},
+  {n:'6.4T DPI',g:6400,cost:550000,mo:20000,lvl:3},
+  {n:'25.6T DPI',g:25600,cost:1300000,mo:45000,lvl:4},
+  {n:'102.4T DPI',g:102400,cost:3200000,mo:100000,lvl:9},
+];
 // Your own exchange's switching fabric. Bigger fabrics carry more and attract more members.
 const MYIX_FAB=[{n:'400G',g:400,cost:0,mo:3000,max:12},{n:'1.6T',g:1600,cost:60000,mo:6000,max:20,lvl:2},{n:'6.4T',g:6400,cost:200000,mo:12000,max:30,lvl:3},{n:'25.6T',g:25600,cost:600000,mo:25000,max:45,lvl:4},{n:'102.4T',g:102400,cost:1800000,mo:60000,max:60,lvl:9}];
 // A rival exchange (22-rival-ix.js) runs the same fabrics with fewer members each.

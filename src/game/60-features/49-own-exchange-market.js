@@ -46,7 +46,7 @@ function myIxIncome(){let v=0;for(const x in S.myIx)v+=myIxBills(x).t;return v;}
 /* ---------- members by ledger ---------- */
 // Who could join x: myIxCands()'s rule (in the city or its region, never a Tier 1), not merged away.
 const txIxCan=(n,x)=>!n.fed&&!merged(n.id)&&myIxReach(n,ixCity(x));
-const myIxRoom=x=>S.myIx[x].members.length<myFab(x).max;
+const myIxRoom=x=>myIxDpiLive(x)&&S.myIx[x].members.length<myIxMaxMem(x);
 // It joins when the worth beats the bill by more than it needs to come (thrIn()), and leaves when the bill beats the
 // worth by more than it needs to go (thrOut()); never at a loss, never while it gains, so nobody joins and leaves at once.
 const txIxIn=(o,id)=>o.g>Math.max(0,thrIn(id)),txIxGo=(o,id)=>-o.g>Math.max(0,thrOut(id));
@@ -75,10 +75,10 @@ function txIxBest(n,L){if(!txOn()||!R)return null;let b=null,free=null;
 function txLedgerIx(n,L){if(!S.myIx||!Object.keys(S.myIx).length)return L;const o=txIxBest(n,L);L.ix=o;L.g.ix=o?o.g:null;return L;}
 /* For the policy card's preview: the networks that would join x at member level mf, most eager first, as many as its
    fabric has room for. */
-function ixWouldJoin(x,mf=S.tx.pp.mf){if(!txOn()||!S.myIx[x]||!R)return [];const P=S.tx.pp,was=P.mf;P.mf=mf;myIxBust();
+function ixWouldJoin(x,mf=S.tx.pp.mf){if(!txOn()||!S.myIx[x]||!R||!myIxDpiLive(x))return [];const P=S.tx.pp,was=P.mf;P.mf=mf;myIxBust();
   try{const M=S.myIx[x],o=[];for(const n of NETS){const id=n.id;if(M.members.includes(id)||!txIxCan(n,x))continue;
       const L=txLedger(n),g=L&&txIxGain(n,x,L);if(g&&txIxIn(g,id))o.push([id,g.g]);}
-    return o.sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)).slice(0,Math.max(0,myFab(x).max-M.members.length)).map(a=>a[0]);}
+    return o.sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)).slice(0,Math.max(0,myIxMaxMem(x)-M.members.length)).map(a=>a[0]);}
   finally{P.mf=was;myIxBust();}}
 // The members of x that find it too dear at level mf and style ms: they leave at their next decision once their stay is over.
 function ixWouldLeave(x,mf=S.tx.pp.mf,ms=S.tx.pp.ms){if(!txOn()||!S.myIx[x]||!R)return [];const P=S.tx.pp,w=[P.mf,P.ms];P.mf=mf;P.ms=ms;myIxBust();

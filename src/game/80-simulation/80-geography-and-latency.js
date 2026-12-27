@@ -60,9 +60,9 @@ function marketNote(a,b,sub){const k=waveMarket(a,b,sub),ra=CITY[a].reg,rb=CITY[
   return k.mood<0.97?tr('geography_and_latency.where_lvl_this_route_is_p',{where,lvl,p:Math.round((1-k.mood)*100),since}):k.mood>1.03?tr('geography_and_latency.where_lvl_this_route_is_p_0196',{where,lvl,p:Math.round((k.mood-1)*100),since}):tr('geography_and_latency.where_lvl_this_route_is_right',{where,lvl,since});}
 function waveRoute(a,b,mult=1){const cabs=cablesOk(a,b),sub=isSub(a,b);let via=UI.via;
   if(!cabs.find(c=>c.cid===via))via=sub?(cabs[0]?cabs[0].cid:null):(via==='land'||!via?'land':'land');
-  if(!via)return null;const premium=!!UI.cnPrem&&cnPremiumOk(a,b),bf=cnRate(a,b,premium);
-  if(via==='land'){const km=landKm(a,b),wm=mult*landMult(a,b)*geoMult(a,b)*waveMarket(a,b,false).m*(realEco()?ECO_WAVE:1);return {via,cabs,premium,cab:null,km,sub:false,wm:bf*(stitched(a,b)?Math.max(wm,mult*stitchX(a,b,km,1)):wm)};}
-  const c=cabs.find(x=>x.cid===via);return {via,cabs,premium,cab:via,km:c.km,sub:true,wm:bf*CAB[via].price*geoMult(a,b)*waveMarket(a,b,true).m};}
+  if(!via)return null;const l2Only=cnCity(a)!==cnCity(b)&&!!UI.cnL2Only,premium=!l2Only&&!!UI.cnPrem&&cnPremiumOk(a,b),bf=cnRate(a,b,premium,l2Only);
+  if(via==='land'){const km=landKm(a,b),wm=mult*landMult(a,b)*geoMult(a,b)*waveMarket(a,b,false).m*(realEco()?ECO_WAVE:1);return {via,cabs,premium,l2Only,cab:null,km,sub:false,wm:bf*(stitched(a,b)?Math.max(wm,mult*stitchX(a,b,km,1)):wm)};}
+  const c=cabs.find(x=>x.cid===via);return {via,cabs,premium,l2Only,cab:via,km:c.km,sub:true,wm:bf*CAB[via].price*geoMult(a,b)*waveMarket(a,b,true).m};}
 // How many branching units a wave on cable cid between a and b passes (0 on a flat cable).
 const cabBuN=(cid,a,b)=>{const C=CAB[cid],p=C.segs&&C.bu?cablePair(cid,a,b):null;if(!p||!p.segs)return 0;const u=new Set();
   for(const i of p.segs){const g=CSEG.get('cab:'+cid+':'+i);if(g)for(const e of [g.a,g.b])if(C.bu[e])u.add(e);}return u.size;};
@@ -75,21 +75,21 @@ function viaSeg(a,b){const cabs=cablesOk(a,b),sub=isSub(a,b),no=landNoWhy(a,b);i
    the search itself: the next city is the closest found so far, the first found among equals, and the sums are the same
    (d + latency + 0.05), so the same answers. Stopped at b, or run whole (no b): distances by city number, which is what
    asking from a for several cities takes (latAt(): solRoutes(), spots0(), opsDecomSafe()). */
-function latGraph(f,bw,sb){const ix=new Map(),deg=[],E=[],id=c=>{let i=ix.get(c);if(i===undefined){ix.set(c,i=deg.length);deg.push(0);}return i;};
+function latGraph(f,bw,sb){const ix=new Map(),deg=[],nt=[],E=[],id=c=>{let i=ix.get(c);if(i===undefined){ix.set(c,i=deg.length);deg.push(0);nt.push(isNoTransit(c)?1:0);}return i;};
   const L=lpHops().filter(l=>!linkDown(l)&&!(f&&!f(l)));
   for(const [a,b,ms] of bw>0?latBundles(L,bw,sb):L.map(l=>[l.a,l.b,linkLat(l)])){const u=id(a),v=id(b);E.push(u,v,ms);deg[u]++;if(v!==u)deg[v]++;}
   const n=deg.length,off=new Int32Array(n+1);for(let i=0;i<n;i++)off[i+1]=off[i]+deg[i];const at=off.slice(0,n),nb=new Int32Array(off[n]),w=new Float64Array(off[n]);
-  for(let k=0;k<E.length;k+=3){const u=E[k],v=E[k+1];nb[at[u]]=v;w[at[u]++]=E[k+2];if(v!==u){nb[at[v]]=u;w[at[v]++]=E[k+2];}}return {ix,n,off,nb,w};}
+  for(let k=0;k<E.length;k+=3){const u=E[k],v=E[k+1];nb[at[u]]=v;w[at[u]++]=E[k+2];if(v!==u){nb[at[v]]=u;w[at[v]++]=E[k+2];}}return {ix,n,off,nb,w,nt};}
 function latRun(g,a,b){const s=g.ix.get(a),all=b===undefined;if(s===undefined)return all?null:a===b?0:Infinity;const t=all?-1:g.ix.get(b);if(t===undefined)return Infinity;
-  const {n,off,nb,w}=g,d=new Float64Array(n).fill(Infinity),seen=new Int32Array(n),done=new Uint8Array(n);let m=1;seen[0]=s;d[s]=0;
-  for(;;){let u=-1,ud=Infinity;for(let i=0;i<m;i++){const k=seen[i];if(!done[k]&&d[k]<ud){u=k;ud=d[k];}}if(u<0)break;if(u===t)return ud;done[u]=1;
+  const {n,off,nb,w,nt}=g,d=new Float64Array(n).fill(Infinity),seen=new Int32Array(n),done=new Uint8Array(n);let m=1;seen[0]=s;d[s]=0;
+  for(;;){let u=-1,ud=Infinity;for(let i=0;i<m;i++){const k=seen[i];if(!done[k]&&d[k]<ud){u=k;ud=d[k];}}if(u<0)break;if(u===t)return ud;done[u]=1;if(u!==s&&nt&&nt[u])continue;
     for(let e=off[u];e<off[u+1];e++){const v=nb[e],nd=ud+w[e]+0.05;if(nd<d[v]){if(d[v]===Infinity)seen[m++]=v;d[v]=nd;}}}return all?d:Infinity;}
 // From a whole run d out of a: the latency to b.
 const latAt=(g,d,a,b)=>{if(a===b)return 0;const k=g.ix.get(b);return d&&k!==undefined?d[k]:Infinity;};
 function bestLat(a,b,f,bw,sb){return latRun(latGraph(f,bw,sb),a,b);}
 // The latency of a customer's circuit, or what an offer's would be: over standby links only where that alone meets its limit, as routing does it (l2Standby()).
-function latOf(b){if(R.l2lat[b.id]!==undefined)return R.l2lat[b.id];const v=bestLat(b.city,b.city2,null,b.bw);if(latOk(v,b.latMax)||!S.links.some(l=>l.standby))return v;
-  const w=bestLat(b.city,b.city2,null,b.bw,true);return latOk(w,b.latMax)?w:v;}
+function latOf(b){if(R.l2lat[b.id]!==undefined)return R.l2lat[b.id];const v=bestLat(b.city,b.city2,l=>!l.noL2,b.bw);if(latOk(v,b.latMax)||!S.links.some(l=>l.standby&&!l.noL2))return v;
+  const w=bestLat(b.city,b.city2,l=>!l.noL2,b.bw,true);return latOk(w,b.latMax)?w:v;}
 // bw Gbps between two cities over parallel links rides the fastest ones that hold it together (#539, as l2Place() puts a
 // circuit): one hop per city pair, at the latency of the slowest link it needs, in the order the pairs first appear.
 // sb: standby links count like the others.
@@ -126,14 +126,15 @@ function latCables(){if(LATK)return LATK;const n=CITIES.length,best=new Map(),de
    first from a binary heap: the hops are the pairs something can be built between, about 350 a city, not every pair on
    the map. A hop's cost is worked out as it always was (km×1.1/200 + 0.05, the cheaper of land and cable), so the floors
    are the same numbers to the last bit. It pauses every 32 cities, and while landStep() is still building the graph. */
-function* latFloorRun(a){while(!landStep())yield;const n=CITIES.length,H={D:new Float64Array(n).fill(Infinity),hp:new Int32Array(n),pos:new Int32Array(n).fill(-1),n:0};let k=0;
-  latPush(H,CIDX[a],0);while(H.n){if((++k&31)===0)yield;latSettle(H,LANDG,latCables());}
+function* latFloorRun(a){while(!landStep())yield;const n=CITIES.length,src=CIDX[a],H={D:new Float64Array(n).fill(Infinity),hp:new Int32Array(n),pos:new Int32Array(n).fill(-1),n:0};let k=0;
+  latPush(H,src,0);while(H.n){if((++k&31)===0)yield;latSettle(H,LANDG,latCables(),src);}
   return H.D;}
 // A binary heap of the cities found so far, closest first (pos: a city's place in it, -1 not found yet, -2 settled).
 function latPush(H,v,d){const {D,hp,pos}=H;D[v]=d;let i=pos[v];if(i<0)i=H.n++;while(i>0){const p=(i-1)>>1,x=hp[p];if(D[x]<=d)break;hp[i]=x;pos[x]=i;i=p;}hp[i]=v;pos[v]=i;}
 // Settles the closest city and tries every hop out of it (a settled city is never closer by a hop from a farther one).
-function latSettle(H,G,C){const {D,hp,pos}=H,u=hp[0],x=hp[--H.n],hn=H.n;pos[u]=-2;
+function latSettle(H,G,C,src){const {D,hp,pos}=H,u=hp[0],x=hp[--H.n],hn=H.n;pos[u]=-2;
   if(hn){const d=D[x];let i=0;for(;;){let c=2*i+1;if(c>=hn)break;if(c+1<hn&&D[hp[c+1]]<D[hp[c]])c++;if(D[hp[c]]>=d)break;hp[i]=hp[c];pos[hp[i]]=i;i=c;}hp[i]=x;pos[x]=i;}
+  if(u!==src&&NO_TRANSIT[u])return;
   const ud=D[u],nb=G.nb,km=G.km;
   for(let e=G.off[u],e1=G.off[u+1];e<e1;e++){const v=nb[e],d=ud+km[e]*1.1/200+0.05;if(d<D[v])latPush(H,v,d);}
   for(let e=C.off[u],e1=C.off[u+1];e<e1;e++){const v=C.nb[e],d=ud+C.w[e]/200+0.05;if(d<D[v])latPush(H,v,d);}}

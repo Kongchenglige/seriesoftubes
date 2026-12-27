@@ -42,10 +42,19 @@ Object.assign(ACT,{
      .sort((a,b)=>(b.hot?1:0)-(a.hot?1:0)||b.memPct-a.memPct||b.loadPct-a.loadPct||a.upCost-b.upCost);
    if(!cands.length)return;
    let n=0,spent=0;
-   for(const r of cands){const m=S.myIx[r.x],fi=(m.fab|0)+1,N=MYIX_FAB[fi];if(!N||N.lvl>lvl()||S.cash<N.cost)continue;S.cash-=N.cost;m.fab=fi;m.next=Math.min(m.next,S.day+3);n++;spent+=N.cost;}
+   for(const r of cands){const m=S.myIx[r.x],fi=(m.fab|0)+1,N=MYIX_FAB[fi];if(!N||N.lvl>lvl())continue;const cost=myFabCost(r.x,fi);if(S.cash<cost)continue;S.cash-=cost;m.fab=fi;m.next=Math.min(m.next,S.day+3);n++;spent+=cost;}
    if(!n){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}
    const left=cands.length-n;sfx('build');after();
    toast(left?tr('myix.up_partial_toast',{n,cost:fmt$(spent),left}):tr('myix.up_done_toast',{n,cost:fmt$(spent)}),'good');},
+ myIxDpiAll:()=>{if(!S)return;const F=UI.myIxF||{},reg=own(REG,F.reg)?F.reg:'',f=MYIX_F.includes(F.f)?F.f:'all';
+   const cands=myIxRows().filter(r=>myIxMatch(r,{reg,f})&&r.dpiUpOk)
+     .sort((a,b)=>(a.dpi<0?0:1)-(b.dpi<0?0:1)||a.dpiUpCost-b.dpiUpCost);
+   if(!cands.length)return;
+   let n=0,spent=0;
+   for(const r of cands){const m=S.myIx[r.x],nd=myIxDpiTier(r.x)+1,T=CN_DPI_TIERS[nd];if(!T||nd>(m.fab|0)||T.lvl>lvl()||S.cash<T.cost)continue;S.cash-=T.cost;m.dpi=nd;m.next=Math.min(m.next,S.day+(nd===0?4:3));n++;spent+=T.cost;}
+   if(!n){toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');return;}
+   const left=cands.length-n;sfx('build');after();
+   toast(left?tr('myix.dpi_partial_toast',{n,cost:fmt$(spent),left}):tr('myix.dpi_done_toast',{n,cost:fmt$(spent)}),'good');},
  myIxBatchPref:({v})=>{if(!S||!own(PREF,v))return;const F=UI.myIxF||{},reg=own(REG,F.reg)?F.reg:'',f=MYIX_F.includes(F.f)?F.f:'all';
    const rows=myIxRows().filter(r=>myIxMatch(r,{reg,f}));if(!rows.length)return;
    S.ixPref=S.ixPref||{};let n=0;for(const r of rows){S.ixPref[r.x]=v;n++;}
