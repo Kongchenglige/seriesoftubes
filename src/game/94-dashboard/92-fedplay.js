@@ -25,8 +25,9 @@ function fedDealState(d){const now=fedNow();
   if(d.start>now)return trn('fedplay.s_from',Math.ceil((d.start-now)/FED_DAY));
   return d.end===null?tr('fedplay.s_open'):trn('fedplay.s_left',Math.max(0,Math.ceil((d.end-now)/FED_DAY)));}
 function fedDealRow(d){const now=fedNow(),soon=d.st==='run'&&d.end!==null&&d.end-now<7*FED_DAY,renew=d.role!=='sell'&&d.deal!=='cofound'&&!fedRenewal(S.fed,d.id,d.key)&&(soon||d.st==='over'&&d.why!=='excluded'&&d.why!=='muted');
+  const clBtn=d.deal==='transit'&&d.role==='buy'&&d.st!=='over'?btn(d.clean?tr('city_panel.clean_pipe_on'):tr('city_panel.clean_pipe_mo_mo_scrubs_ddos',{mo:fmt$(fedCleanMo(d))}),'fpClean',{id:d.id},d.clean?'green sm':'sm'):'';
   return `<div class="row"><div class="grow"><div class="nm">${fedDealName(d.deal)}${d.role==='sell'?` <span class="meta">${tr('fedplay.you_sell')}</span>`:''}${d.terms&&fedOwn(d.terms,'founded')?` <span class="tag fp-new">${tr('fedplay.newcomer_price')}</span>`:''}</div><div class="meta">${esc(fedTermsText(d.deal,d.terms))}</div><div class="meta">${esc(fedDealState(d))}</div>${hsfRepLine(d)}</div>
-    ${renew?btn(tr('fedplay.renew'),'fpRenew',{id:d.id},'sm'):''}${d.st!=='over'?btn(d.deal==='peering'?tr('fedplay.depeer'):tr('fedplay.end'),'fpEnd',{id:d.id},'ghost sm'):''}</div>`;}
+    ${clBtn}${renew?btn(tr('fedplay.renew'),'fpRenew',{id:d.id},'sm'):''}${d.st!=='over'?btn(d.deal==='peering'?tr('fedplay.depeer'):tr('fedplay.end'),'fpEnd',{id:d.id},'ghost sm'):''}</div>`;}
 
 /* ---------- the players card, at the top of the networks tab ---------- */
 function fedPlayCard(){const f=S.fed,P=S.fedp,nets=S.fedn?S.fedn.nets:[];
@@ -98,7 +99,7 @@ function fedCityTransitSec(c){
       h+=`<div class="row">${av}<div class="grow"><div class="nm">${r.ai?'🤖 ':''}${esc(r.name)} <span class="meta">AS${r.asn}</span>${r.d?` <span class="tag ${r.d.st==='run'?'st on':'fp-q'}">${r.d.st==='run'?tr('fedplay.city_transit_active'):tr('fedplay.s_wait')}</span>`:''}</div>`;
       if(r.d){
         h+=`<div class="meta">${esc(fedTermsText('transit',r.d.terms))} · ${esc(fedDealState(r.d))}</div>`;
-        h+=`<div class="btns">${btn(tr('fedplay.city_transit_manage'),'fpNet',{key:r.k,at:c,deal:'transit'},'ghost sm')}${btn(tr('fedplay.end'),'fpEnd',{id:r.d.id},'ghost sm quiet')}</div>`;
+        h+=`<div class="btns">${btn(r.d.clean?tr('city_panel.clean_pipe_on'):tr('city_panel.clean_pipe_mo_mo_scrubs_ddos',{mo:fmt$(fedCleanMo(r.d))}),'fpClean',{id:r.d.id},r.d.clean?'green sm':'sm')}${btn(tr('fedplay.city_transit_manage'),'fpNet',{key:r.k,at:c,deal:'transit'},'ghost sm')}${btn(tr('fedplay.end'),'fpEnd',{id:r.d.id},'ghost sm quiet')}</div>`;
       }else{
         h+=`<div class="meta">${pTag} · ${esc(modeL)} · ${tr('fedplay.city_transit_term',{n:r.term})}</div>`;
         h+=`<div class="btns">${btn(tr(r.price===0?N_('fedplay.city_transit_get_free'):N_('fedplay.city_transit_get')),'fpNet',{key:r.k,at:c,deal:'transit'},r.price===0?'green sm':'sm')}</div>`;

@@ -31,6 +31,7 @@ Object.assign(ACT,{
  fpRenew:({id}={})=>{const d=S&&S.fed&&S.fed.deals.find(x=>x.id===id);if(!d||d.role==='sell'||d.deal==='cofound')return;const T=d.terms;
    return fpDo(fedRequest(d.key,d.deal,{via:T.via,at:Array.isArray(T.at)?T.at[0]:T.at||(T.take&&T.take.a+'|'+T.take.b)||(T.gbps&&T.a+'|'+T.b),mbps:T.mbps||(T.take&&T.take.mbps)||(T.gbps&&T.gbps*1000),nodes:T.nodes,term:T.term},d.st==='run'&&d.end!==null?d:null));},
  fpEnd:({id}={})=>{const d=S&&S.fed&&S.fed.deals.find(x=>x.id===id&&x.st!=='over');if(!d)return;fedEnd(S,d,'mine','depeer');toast(tr('fedplay.you_ended',{net:esc(d.name),deal:fedDealName(d.deal)}),'');after();fpRe();},
+ fpClean:({id}={})=>{const d=S&&S.fed&&S.fed.deals.find(x=>x.id===id&&x.deal==='transit'&&x.role==='buy'&&x.st!=='over');if(!d)return;if(d.clean){delete d.clean;toast(tr('security_and_china.clean_pipe_add_on_removed_from',{net:esc(d.name)}),'');}else{d.clean=true;toast(tr('security_and_china.clean_pipe_add_on_enabled_on',{net:esc(d.name),mo:fmt$(fedCleanMo(d))}),'good');}sfx('click');after();fpRe();},
  fpAccept:({id}={})=>fpDo(fedAcceptRq(id)),
  fpDecline:({id}={})=>fpDo(fedDeclineRq(id)),
  // Requests to review: the Multimode sheet, where what waits for an answer comes first (else the dashboard's list).

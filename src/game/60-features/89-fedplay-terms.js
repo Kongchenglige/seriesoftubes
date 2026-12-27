@@ -145,9 +145,10 @@ const fedRepMax=d=>d.deal==='edge'?d.terms.nodes*HSF_EDGE_G*1000:d.deal==='onram
    volume or what crossed, whichever is more (a seller counts what the buyer reported, signed, never more than the
    deal's exits carry); PNIs, exchange ports and waves their monthly price; RPKI filtering its upkeep. Setup fees are
    paid once, when the deal starts. */
+const fedCleanMo=d=>Math.round(Math.max(1,((d.terms&&d.terms.mbps)||1000)/1000*2)*Math.max(1,d.terms&&d.terms.at?d.terms.at.length:1)*5);
 function fedMoney(C,V,R2){const f=S.fed;let c=S.fedp&&S.fedp.rpki?FEDP_RPKI_MO:0,v=0;
   if(f)for(const d of f.deals){if(!d.on)continue;const T=d.terms;
-    if(d.deal==='transit'){const use=d.role==='buy'?fedExUse(d,R2):Math.min(d.rep||0,fedRepMax(d))/1000,g=Math.max((T.mbps||0)/1000,use),m=g*(T.perGbps||0);if(d.role==='buy')c+=m;else v+=m;}
+    if(d.deal==='transit'){const use=d.role==='buy'?fedExUse(d,R2):Math.min(d.rep||0,fedRepMax(d))/1000,g=Math.max((T.mbps||0)/1000,use),m=g*(T.perGbps||0);if(d.role==='buy')c+=m+(d.clean?fedCleanMo(d):0);else v+=m;}
     else if(d.deal==='pni'||d.deal==='port'||d.deal==='wave'){const m=T.monthly||0;if(d.role==='buy')c+=m;else if(d.role==='sell')v+=m;}
     // Co-founding: the co-founder pays its monthly share and earns its share of member fees; the founder the other way.
     else if(d.deal==='cofound'){const fee=fedCofoundFee(d);if(d.role==='buy'){c+=T.monthly;v+=fee;}else{v+=T.monthly;c+=fee;}}
