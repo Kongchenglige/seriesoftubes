@@ -54,6 +54,61 @@ function fedPlayCard(){const f=S.fed,P=S.fedp,nets=S.fedn?S.fedn.nets:[];
 function fedConsRow(c){return `<div class="row"><div class="grow"><div class="nm">🚢 ${esc(c.name)}</div><div class="meta">${tr('fedplay.cons_meta',{a:fpCity(c.a),b:fpCity(c.b),n:c.sg.length,m:c.m,pairs:c.pr,share:fmt$(c.sh)})}</div></div>
   ${c.me?`<span class="meta">${tr('fedplay.cons_in')}</span>`:btn(tr('fedplay.cons_join'),'fpConsJoin',{id:c.id},'sm',S.cash<c.sh||!S.fed.on)}</div>`;}
 
+/* ---------- player IP Transit list inside a POP's Upstream tab ---------- */
+function fpTrDefOpen(){try{return localStorage.getItem('sot-fpt-def')!=='0';}catch(e){return true;}}
+function fedCityTransitSec(c){
+  if(!S||!S.fed||!S.fed.on||!isCity(c))return '';
+  const me=fedMe(),muted=new Set(S.fed.muted||[]),now=fedNow(),byKey=new Map();
+  const activeDeal=k=>S.fed.deals.find(x=>x.key===k&&x.deal==='transit'&&x.role==='buy'&&x.st!=='over'&&Array.isArray(x.terms&&x.terms.at)&&x.terms.at.includes(c))||null;
+  const add=(k,a)=>{
+    if(!k||k===me||muted.has(k)||byKey.has(k))return;
+    const d=activeDeal(k),B=a&&a.rec?a.rec.body:null,n=fedNetOf(k);
+    if(!d){
+      if(fedExcl1(k)||!B||!Array.isArray(B.pops)||!B.pops.includes(c))return;
+      if(!B.rates||!B.rates.transit||!B.auto||!B.auto.transit||B.auto.transit==='decline')return;
+      if(a&&a.quiet&&(a.quiet.state==='dark'||a.quiet.state==='forgotten'))return;
+      if(FdBox(B.box))return;
+    }
+    const name=(n&&n.name)||(B&&fedSafeName(B.name))||(d&&d.name)||'AS?';
+    const asn=(n&&n.asn)||(B&&B.asn)||(d&&d.asn)||0;
+    const ai=!!(n?n.ai:d&&d.ai);
+    const rt=B&&B.rates&&B.rates.transit;
+    let price=d?d.terms.perGbps:(rt?rt.perGbps:0);
+    if(!d&&rt&&B){const nt=fedNewTerms('transit',{mbps:1000,perGbps:rt.perGbps,term:rt.term,at:[c]},B,now);if(nt&&typeof nt.perGbps==='number')price=nt.perGbps;}
+    const mode=B&&B.auto&&B.auto.transit?B.auto.transit:'review';
+    const term=rt?rt.term:90;
+    byKey.set(k,{k,n,d,name,asn,ai,price,mode,term});
+  };
+  for(const d of S.fed.deals)if(d.deal==='transit'&&d.role==='buy'&&d.st!=='over'&&Array.isArray(d.terms&&d.terms.at)&&d.terms.at.includes(c))add(d.key,FEDN.ann.get(d.key));
+  for(const [k,a] of FEDN.ann)add(k,a);
+  const all=[...byKey.values()];
+  if(!all.length)return '';
+  const rows=all.filter(r=>netKeep({name:r.name,asn:r.asn},!!r.d)).sort((a,b)=>(a.d?0:1)-(b.d?0:1)||a.price-b.price||((a.mode==='auto'?0:1)-(b.mode==='auto'?0:1))||a.name.localeCompare(b.name));
+  const defOpen=fpTrDefOpen(),cur=pnState().open['s:fpt'],open=cur!==undefined?!!cur:(netFiltered()?rows.length>0:defOpen);
+  const minP=Math.min(...all.map(r=>r.price)),actN=all.filter(r=>r.d&&r.d.st==='run').length;
+  const sum=minP===0?trn('fedplay.city_transit_sum_free',all.length):trn('fedplay.city_transit_sum',all.length,{price:fmt$(minP)});
+  const defBtn=btn(tr(defOpen?N_('fedplay.city_transit_def_open'):N_('fedplay.city_transit_def_fold')),'fpTrDef',{},'ghost sm',false,tr('fedplay.city_transit_def_tip'));
+  let h=`<section class="psec${open?' on':''}" data-sec="fpt"><div class="psh"><button class="psb" data-act="panelFold" data-args='{"k":"s:fpt","o":${open?0:1}}' aria-expanded="${open}"><span class="psa">${open?'▾':'▸'}</span><span class="pst">🌐 ${tr('fedplay.city_transit')}</span><span class="pss">${esc(sum)}</span>${actN?`<span class="tag st on">${tr('fedplay.city_transit_active')} ${actN}</span>`:''}</button>${defBtn}</div>`;
+  if(open){
+    if(!rows.length)h+=netNone();
+    else for(const r of rows){
+      const av=r.n?logo(r.n):`<span class="logo" style="--c:${FEDP_COL[hstr(r.k)%FEDP_COL.length]}">${esc(r.name.slice(0,2).toUpperCase())}</span>`;
+      const pTag=r.price===0?`<span class="tag st on">${tr('fedplay.city_transit_free')}</span>`:`<b>${tr('fedplay.city_transit_price',{price:fmt$(r.price)})}</b>`;
+      const modeL=tr(fedOwn(FEDP_AUTO,r.mode)?FEDP_AUTO[r.mode]:FEDP_AUTO.review);
+      h+=`<div class="row">${av}<div class="grow"><div class="nm">${r.ai?'🤖 ':''}${esc(r.name)} <span class="meta">AS${r.asn}</span>${r.d?` <span class="tag ${r.d.st==='run'?'st on':'fp-q'}">${r.d.st==='run'?tr('fedplay.city_transit_active'):tr('fedplay.s_wait')}</span>`:''}</div>`;
+      if(r.d){
+        h+=`<div class="meta">${esc(fedTermsText('transit',r.d.terms))} · ${esc(fedDealState(r.d))}</div>`;
+        h+=`<div class="btns">${btn(tr('fedplay.city_transit_manage'),'fpNet',{key:r.k,at:c,deal:'transit'},'ghost sm')}${btn(tr('fedplay.end'),'fpEnd',{id:r.d.id},'ghost sm quiet')}</div>`;
+      }else{
+        h+=`<div class="meta">${pTag} · ${esc(modeL)} · ${tr('fedplay.city_transit_term',{n:r.term})}</div>`;
+        h+=`<div class="btns">${btn(tr(r.price===0?N_('fedplay.city_transit_get_free'):N_('fedplay.city_transit_get')),'fpNet',{key:r.k,at:c,deal:'transit'},r.price===0?'green sm':'sm')}</div>`;
+      }
+      h+=`</div></div>`;
+    }
+  }
+  return h+'</section>';
+}
+
 /* ---------- one player's sheet: their terms, your deals with them, what you can ask for ---------- */
 // Player networks whose names read alike (fedLook), among those in play and this network itself: tagged in the deals sheets.
 const FP_LOOK={h:null,set:new Set()};

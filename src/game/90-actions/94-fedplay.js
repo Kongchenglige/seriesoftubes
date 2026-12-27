@@ -22,8 +22,9 @@ Object.assign(ACT,{
  fpNet:async({key,at,deal,rv}={})=>{if(!S||!S.fed||FdK(key))return;
    const bk=UI.fpBack,b=fuShown()&&UI.fu&&UI.fu.v==='home'?{top:$('modalCard').scrollTop,rv:!!rv,order:rv&&S.fedp?[...new Set(S.fedp.rq.map(q=>q.rec.key))]:[]}:rv&&bk&&bk.rv&&fpShown()==='net:'+bk.key?bk:null;
    if(!fedNetOf(key)){FEDN.pin.delete(key);FEDN.pin.add(key);if(FEDN.pin.size>8)FEDN.pin.delete(FEDN.pin.values().next().value);await fedPlayRefresh();if(!fedNetOf(key))return;}
-   const d=['cofound','edge','onramp'].includes(deal)?deal:'port';UI.fpSel=at&&own(CITY,at)?{[d+'.at']:at}:{};UI.fpFocus=at&&own(CITY,at)?d:null;
+   const d=['transit','cofound','edge','onramp'].includes(deal)?deal:'port';UI.fpSel=at&&own(CITY,at)?{[d+'.at']:at}:{};UI.fpFocus=at&&own(CITY,at)?d:null;
    UI.fpBack=b?{top:b.top,rv:b.rv,order:b.order,key}:null;fedNetModal(key);$('modalCard').scrollTop=0;},
+ fpTrDef:()=>{const v=!fpTrDefOpen();try{localStorage.setItem('sot-fpt-def',v?'1':'0');}catch(e){}if(UI.sel)pnState().open['s:fpt']=v;sfx('click');renderPanel();},
  fpBack:()=>{const b=UI.fpBack;UI.fpBack=null;if(!S||!S.fed||!b)return;ACT.fuOpen({v:'home'});if(fuShown())$('modalCard').scrollTop=b.top;},
  fpPick:({f,v}={})=>{if(!S||!UI.fpOpen||!/^(peering|transit|pni|port|swap|wave|cons|cofound|edge|onramp)\.(via|at|mbps|term|a|b|pairs|members|share|nodes)$/.test(String(f)))return;UI.fpSel=UI.fpSel||{};UI.fpSel[f]=String(v);fpRe();},
  fpReq:({key,deal,via,at,mbps,term,share,nodes}={})=>{if(!S||!S.fed||typeof key!=='string')return;return fpDo(fedRequest(key,String(deal),{via,at,mbps:mbps==null?0:+mbps,term:term==null?0:+term,share:share==null?0:+share,nodes:nodes==null?0:+nodes}));},
