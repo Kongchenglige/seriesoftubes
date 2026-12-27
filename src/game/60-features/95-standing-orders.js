@@ -221,7 +221,9 @@ const OPS_RUN={
  *infra(X){
    const gen=opsP('infra','gen'),site=opsP('infra','site'),r2=opsP('infra','r2')&&!(S.ops.on.lean&&opsP('lean','watts')),spread=opsP('infra','spread');
    const scrub=opsP('infra','scrub'),sbuild=opsP('infra','sbuild');
-   const cs=opsPops('infra').sort((a,b)=>((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)||(a<b?-1:1));
+   const pniSite=new Set();
+   for(const x of S.pni){if(!pniOn(x)||x.up)continue;const cap=lagCap(pniG(x),x.n);if(cap>0&&(R.usePni[x.id]||0)>=cap*0.85&&(x.n||1)>=PNI_LAG_MAX)pniSite.add(x.city);}
+   const cs=opsPops('infra').sort((a,b)=>(pniSite.has(b)-pniSite.has(a))||((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)||(a<b?-1:1));
    let addedMo=0;
    const affordMo=mo=>!R||!Number.isFinite(R.revMo)||!Number.isFinite(R.costMo)||R.revMo-R.costMo-addedMo-mo>Math.max(0,R.costMo*0.05);
    // 1. Per-POP physical redundancy and cross-site spreading (each sub-feature individually toggleable).
@@ -288,14 +290,17 @@ const OPS_RUN={
      if(p.rupDay===S.day||g===m||RG[m].cap<=RG[g].cap||!(rgNew(m)||shelfN(m)>=(p.routers||1))||modelFits(c,m)||!((p.routers||1)>1||popIdle(c)))continue;
      const cost=swapCost(c,m);if(!X.can('routers',cost))continue;
      if(X.pay('routers',()=>ACT.upRouter({city:c,g:m}))){X.did('routers',c+' ⇧'+RG[m].pn);yield;}}}
+   const pniNeed=new Set();
+   for(const x of S.pni){if(!pniOn(x)||x.up)continue;const cap=lagCap(pniG(x),x.n),P=S.pops[x.city];
+     if(P&&cap>0&&(R.usePni[x.id]||0)>=cap*0.85&&(x.n||1)>=pniLagMax(x.city)&&(x.n||1)<pniLagTop(P))pniNeed.add(x.city);}
    const pu=portsAt(cs);
    for(const c of cs){const p=S.pops[c];if(p.rupDay===S.day)continue;
-     const ld=load(c,pu.get(c));if(ld<at)continue;
+     const ld=load(c,pu.get(c)),needPni=pniNeed.has(c);if(ld<at&&!needPni)continue;
      const rt=p.routers||1,g=p.rgen||0,nr=rtrNext(c),nx=nr.nx;
      // A swap with one router is a maintenance window: the intern only swaps where a second router carries the traffic.
      // With a chosen model the swaps are the ones above; a busy POP only gets more routers.
      const swap=!fix&&nr.swap,add=nr.add;
-     const doSwap=how==='swap'?swap:how==='add'?false:swap&&(rt>=4||!add);if(!doSwap&&(how==='swap'||!add))continue;
+     const doSwap=needPni?false:how==='swap'?swap:how==='add'?false:swap&&(rt>=4||!add);if(!doSwap&&(how==='swap'||!add))continue;
      const cost=doSwap?swapCost(c,nx):addCost(c);if(!X.can('routers',cost))continue;
      if(X.pay('routers',()=>doSwap?ACT.upRouter({city:c,g:nx}):ACT.addRouter({city:c})))X.did('routers',c+(doSwap?' ⇧'+RG[nx].pn:' +1'));yield;}},
  // Wholesale's transit policy steps first (tpDay(), 49-transit-policy.js); a port it set to backup (tp) is not grown for traffic.
@@ -699,7 +704,11 @@ const OPS_RUN={
  ix(X){if(S.day%7&&!opsIs('annie'))return;for(const ix of utilityRouteServers()){S.rs[ix]=true;X.did('rs');}
    for(const row of utilityPeers())for(const id of row.requests){S.peers[id+'@'+row.ix]=true;X.did('peer',row.ix);}},
  // Weekly too: every willing network above the threshold, at its own minimum size and lead time (#181).
- *pni(X){if(S.day%7!==3&&!(opsIs('annie')&&S.day%7===6))return;
+ // When an IX port is running hot (>=85%), offload its biggest peers onto local PNIs daily without waiting for Wed/Sat.
+ *pni(X){const regDay=S.day%7===3||(opsIs('annie')&&S.day%7===6);
+   const hotIx=new Set();
+   if(!regDay){const ixd=S.ev&&S.ev.ixdown||{};for(const x in S.ixp){if(ixd[x]>S.day||S.myIx[x])continue;const cap=ixCap(x);if(cap>0&&(R.useIx[x]||0)>=cap*0.85)hotIx.add(ixCity(x));}}
+   if(!regDay&&!hotIx.size)return;
    // The batch a few networks at a time; if the player acted in between (an action routes), it is made again in one go.
    // A size no longer on sale (#544): the biggest one that is.
    let tier=opsP('pni','tier');while(tier>0&&!portShown(tier))tier--;
@@ -712,7 +721,7 @@ const OPS_RUN={
    const lv=new Map(),loc=q=>{let v=lv.get(q);if(v===undefined)lv.set(q,v=pniWant(q.city,q.net));return v;};
    // Each order quoted again just before it is placed: the player may have ordered the same PNI by hand while the shift
    // let a frame through or waited for a routing, and the batch's quote would order it a second time.
-   for(const q0 of b.orders.filter(q=>opsHere('pni',q.city)&&loc(q)>=g&&(paid||NET[q.net].pol!=='paid'||paidFree(NET[q.net]))).sort((a,b)=>loc(b)-loc(a))){
+   for(const q0 of b.orders.filter(q=>opsHere('pni',q.city)&&(regDay||hotIx.has(q.city))&&loc(q)>=g&&(paid||NET[q.net].pol!=='paid'||paidFree(NET[q.net]))).sort((a,b)=>loc(b)-loc(a))){
      const q=pniRequote(q0);if(!q)continue;if(!X.can('pni',q.cost))break;if(X.pay('pni',()=>{if(!spend(q.cost))return false;pniPlace(q);return true;}))X.did('pni',q.city+' '+q.net);yield;}},
  // Step hot leased waves up (jumping multiple sizes at once when saturated for headroom), hottest first,
  // also upgrading idle backup waves on Safe-Metro N-1 escape corridors, and adding a parallel max-tier wave
@@ -907,7 +916,7 @@ const OPS_RUN={
          if(pickM){const cost=Math.max(0,swapNet(c,pickM.i,0));if(X.can('lean',cost)&&X.pay('lean',()=>{const g0=p.rgen||0;ACT.upRouter({city:c,g:pickM.i});return (p.rgen||0)!==g0;})){X.did('lean',c);opsW++;yield;continue;}}}
        // Then remove redundant extra idle routers (keeps resale cash, instant, hitless), leaving headroom below routers.at so routers/lean never ping-pong.
        if(rt>1&&!needR2.has(c)&&(rt-1)*m.cap>=ld*Math.max(1.35,1/pKeep)&&pu<=portsMax(c,undefined,rt-1)*pKeep&&
-         !S.pni.some(x=>x.city===c&&Math.max(x.n||1,(x.up&&x.up.n)||1)>pniLagMax(c,rt-1))){
+         !S.pni.some(x=>x.city===c&&(Math.max(x.n||1,(x.up&&x.up.n)||1)>pniLagMax(c,rt-1)||(pniOn(x)&&(x.n||1)>=pniLagMax(c,rt-1)&&(R.usePni[x.id]||0)>=lagCap(pniG(x),x.n)*0.7)))){
          if(X.pay('lean',()=>{const r0=p.routers;ACT.rmRouter({city:c});return (p.routers||1)<r0;})){X.did('lean',c);opsW++;yield;}}}
    }
    // 3. Port efficiency: trim oversized PNI/IX/Transit LAGs and downgrade oversized idle ports (paying real ETFs).
