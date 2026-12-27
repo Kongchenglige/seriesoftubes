@@ -117,8 +117,9 @@ segments; each route is an ordinary dark fiber link with `cs` (its system) and `
 its segments (`'own:'+system+':'+i`). Each route owns `fp` fiber pairs on every segment it crosses (`pairsMax`), the
 routes' `fp` over a segment fit its cap (`sysAlloc`), and only pairs spare all the way (`sysSpare`) go to a new route, a
 branch or more pairs for a route (`sysPairs`). A system of one segment, as every own cable before systems, still hangs on its
-trench, and the trench ref hits every route of the system. The planner and a route's system panel are in
-`95-modals/83-sys-planner.js`; the map strokes each segment of a system once (`96-map/54-own-systems.js`).
+trench, and the trench ref hits every route of the system. The planner (`UI.sel.type` `plan`) and a route's system panel are in
+`95-modals/83-sys-planner.js`; the map draws the plan (`96-map/53-planned-system.js`), takes taps on cities for it
+(`96-map/85-plan-picks.js`), and strokes each segment of a system once (`96-map/54-own-systems.js`).
 
 ## The life of a day
 
@@ -190,7 +191,13 @@ The day:
    shortest paths from each POP. With different metrics on one edge, the lowest fills first and sets the
    edge's weight and latency; the others take the overflow (`fillRanks()`, `pairLead()`).
    Links on standby (`l.standby`) add their capacity to the edge, but when loads are
-   handed back to links the active ones fill first and standby links take the rest.
+   handed back to links the active ones fill first and standby links take the rest. One exception:
+   a circuit with a latency limit that is late or short may ride standby links (`l2Standby()` in
+   `31-parallel-links.js`). It runs after every circuit has its place, the tightest limit first, and uses only
+   room no other circuit holds, so no other circuit is worse off. IP traffic is routed after all circuits, so on the
+   path it moves to there can be less room left for that. The circuit moves only if one path then carries all of
+   it in time: any path on Lowest latency, only other links on its own path with metrics or a pin. Offers
+   (`latOf()`) and the Move window (`hopLat()`) count on it too.
    An edge's latency is its fastest link's, but a circuit's is not (#539): once the L2 pass
    has decided how much each circuit carries, `l2Place()` (`31-parallel-links.js`) puts it on
    the edge's links fastest first, latency contracts first and the tightest budget first, and

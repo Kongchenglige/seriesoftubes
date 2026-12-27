@@ -240,3 +240,17 @@ test('switching to Chinese rebuilds transit and PNI labels and keeps English Rou
   }
   assert.deepEqual(errors, []);
 });
+
+test('Chinese cable planner localizes landings and explains unavailable 2-char Chinese or alias cities', () => {
+  const { ev, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  ev("ACT.pickStart({city:'tok'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.lvl=10;S.won=1;S.cash=1e10;ACT.buildPop({city:'sin'});ACT.sysPlan({a:'tok',b:'sin'});ACT.cpOpen({act:'spAdd'})");
+  assert.match(ev("document.getElementById('panelBody').textContent"), /1\. 东京.*2\. 新加坡/s);
+  assert.equal(ev("cpFind('spAdd','香港').rows[0][0]"), 'hkg');
+  assert.equal(ev("cpFind('spAdd','xg').rows[0][0]"), 'hkg');
+  assert.match(ev("cpRows('spAdd','香港')"), /距(东京|新加坡)/);
+  assert.match(ev("cpFind('spAdd','上海').why"), /海缆|外国|许可证|牌照/);
+  assert.match(ev("cpFind('spAdd','qd').why"), /海缆|外国|许可证|牌照/);
+  assert.match(ev("cpFind('spAdd','法兰克福').why"), /法兰克福/);
+  assert.deepEqual(errors, []);
+});
+

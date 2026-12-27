@@ -1,6 +1,6 @@
 const GRACE_DAYS=60;
 const REQS={
- lat:{only:true,l2:true,bonus:0,l:o=>tr('requirements.one_way_latency_within_max_ms',{max:o.latMax,best:(()=>{const v=R.l2lat[o.id]!==undefined?R.l2lat[o.id]:bestLat(o.city,o.city2,null,o.bw);return isFinite(v)?v.toFixed(1)+' ms':tr('common.no_path')})()}),ok:b=>latOk(R.l2lat[b.id]!==undefined?R.l2lat[b.id]:bestLat(b.city,b.city2,null,b.bw),b.latMax)},
+ lat:{only:true,l2:true,bonus:0,l:o=>tr('requirements.one_way_latency_within_max_ms',{max:o.latMax,best:(()=>{const v=latOf(o);return isFinite(v)?v.toFixed(1)+' ms':tr('common.no_path')})()}),ok:b=>latOk(latOf(b),b.latMax)},
  nni:{only:true,bonus:0,l:o=>tr('requirements.comes_in_over_fab_needs_your',{fab:FAB[o.prov]?FAB[o.prov].name:'?',city:CITY[o.city].name,bw:fmtG(o.bw)}),ok:b=>{const pt=nniPort(b.city,b.prov);return !!pt&&nniUsed(b.city,b.prov)+(S.biz.includes(b)?0:b.bw)<=nniCap(pt)+1e-9;}},
  diverse:{l:tr('requirements.two_paths_that_share_no_trench'),bonus:.25,l2:true,can:(b,s=S)=>diversityPossible(b.city,b.city2,s),ok:b=>R.div[b.id]!==undefined?!!R.div[b.id]:diversePaths(b.city,b.city2)},
  sharks:{l:tr('requirements.afraid_of_sharks_needs_a_path'),bonus:.2,l2:true,ok:b=>terrestrialPath(b.city,b.city2),can:b=>!!b.city2&&!isSub(b.city,b.city2)},
@@ -143,7 +143,7 @@ function soldSlots(l,u){return u?u.sold.get(l.id)||0:S.biz.filter(b=>b.type==='w
 // reaches (#535): a buyer's transponders follow the same physics as yours, and on subsea glass the pair's power too.
 // Classic games: free channel slots, on a fiber some optic in the game can light (optLv()).
 const chLeft=(l,u)=>chMax(l)-(l.ch||[]).length-soldSlots(l,u);
-const freeCh=(l,u)=>{if(!optRw())return wwLo(l)<Infinity?chLeft(l,u):0;const n=Math.max(0,Math.min(Math.floor(ghzFree(l,u)/WW_GHZ),pwrOn(l)?Math.floor(pwrFree(l,u)/pwrBlk(l)):Infinity));return n>=wwLo(l)?n:0;},pairFree=(l,u)=>!!l.own&&(u?u.dfp.get(l.id)||0:S.biz.filter(b=>b.type==='dfpair'&&b.link===l.id).length)<2&&!(u?u.pairs.has(l.id):S.biz.some(b=>(b.type==='pairs'||b.type==='capfib')&&b.link===l.id));
+const freeCh=(l,u)=>{if(!optRw())return wwLo(l)<Infinity?chLeft(l,u):0;const n=Math.max(0,Math.min(Math.floor(ghzFree(l,u)/WW_GHZ),pwrOn(l)?Math.floor(pwrFree(l,u)/pwrBlk(l)):Infinity));return n>=wwLo(l)?n:0;},pairFree=(l,u)=>!!l.own&&(u?u.dfp.get(l.id)||0:S.biz.filter(b=>b.type==='dfpair'&&b.link===l.id).length)<2&&(!trPart(l)||pN(l)<pairTop(l))&&!(u?u.pairs.has(l.id):S.biz.some(b=>(b.type==='pairs'||b.type==='capfib')&&b.link===l.id));
 // Real optics: the spectrum a fiber has left after its optics and the alien waves sold on it (each stored slot one
 // WW_GHZ block), and how many more of optic o fit. Over budget (an old fiber from before the rule): it keeps everything
 // and takes nothing new until it fits. Worked out when asked, never saved.

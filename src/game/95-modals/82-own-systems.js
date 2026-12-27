@@ -31,7 +31,7 @@ const OWNSYS_PAIRS=24,OWNSYS_MAX=8,OWNSYS_BU=2000000,OWNSYS_STUB=2500000,OWNSYS_
 // A country with no coastal city in the game lands its cables at the inland city that stands in for it (Cairo for
 // Alexandria and Suez, Santiago for Valparaíso, Dhaka for Cox's Bazar): the one most catalog cables land at counts as coastal.
 const SP_INLAND=200,spLand=c=>spCoast(c)||(seaPorts(c)[0]?.d??Infinity)<=SP_INLAND;
-const sysFar=c=>tr('own_sys.city_is_too_far_from_the_sea',{city:CITY[c].name,km:SP_INLAND});
+const sysFar=c=>tr('own_sys.city_is_too_far_from_the_sea',{city:cityName(c),km:SP_INLAND});
 const SP_COAST=65,SP_COAST_C=new Map(),SP_SHORE_C=new Map();
 function spCoast(c){let v=SP_COAST_C.get(c);if(v!==undefined)return v;
   v=spShore(c);if(!v){const cc=CITY[c].cc,ls=CITIES.filter(x=>x.cc===cc&&landing(x.id));
@@ -90,12 +90,12 @@ function sysSeg(ref){const m=typeof ref==='string'&&/^own:([^:]+):(\d+)$/.exec(r
 function sysEnds(s,i){const g=s.segs[i];if(g.l)return [sysCity(s,g.b)||sysCity(s,g.a)];const t=sysTrunk(s);let p=Math.min(t.indexOf(g.a),t.indexOf(g.b)),q=p+1;
   while(p>0&&!sysCity(s,t[p]))p--;while(q<t.length-1&&!sysCity(s,t[q]))q++;return [sysCity(s,t[p]),sysCity(s,t[q])];}
 // A segment in words: "the Melbourne branch (of X)", "the trunk (of X) between Perth and Sydney". '' for any other ref.
-function sysWhere(ref,full){const o=sysSeg(ref);if(!o)return '';const cable=o.s.name||tr('common.your_cable'),e=sysEnds(o.s,o.i).map(c=>CITY[c].name);
+function sysWhere(ref,full){const o=sysSeg(ref);if(!o)return '';const cable=o.s.name||tr('common.your_cable'),e=sysEnds(o.s,o.i).map(c=>cityName(c));
   if(o.g.l)return full?tr('cut_where.the_city_branch_of_cable',{city:e[0],cable}):tr('cut_where.the_city_branch',{city:e[0]});
   return full?tr('cut_where.the_trunk_of_cable_between_a_and_b',{cable,a:e[0],b:e[1]}):tr('cut_where.the_trunk_between_a_and_b',{a:e[0],b:e[1]});}
 // Which parts of its system a route runs over, for its link panel: '' on a system of one segment.
 function sysViaNote(l){const s=sysOf(l);if(!sysUnits(l))return '';const parts=[];
-  for(const i of l.cg){const g=s.segs[i],x=g.l?tr('cut_where.the_city_branch',{city:CITY[sysEnds(s,i)[0]].name}):tr('cut_where.the_trunk');if(parts[parts.length-1]!==x)parts.push(x);}
+  for(const i of l.cg){const g=s.segs[i],x=g.l?tr('cut_where.the_city_branch',{city:cityName(sysEnds(s,i)[0])}):tr('cut_where.the_trunk');if(parts[parts.length-1]!==x)parts.push(x);}
   let list;try{list=new Intl.ListFormat(LANG,{type:'conjunction'}).format(parts);}catch(e){list=parts.join(', ');}
   return `<p class="note">${esc(tr('cut_where.route_on_this_cable_list',{list}))}</p>`;}
 // A cut on one segment (50-cable-ships.js shipSeg): where it lies along the route's drawn line, its length, and the
@@ -116,13 +116,14 @@ function sysRecost(s){const R=S.links.filter(l=>l.cs===s.id&&Array.isArray(l.cg)
 // (sysRecost). Map of route -> its share a month; a route of no system is not in it (it pays ampCount(l.km) as ever).
 // Real optics: your own land trench is a system of one segment and the pairs lit in it are its routes, so its huts
 // (HUT_MO per 100 km) are paid once: n pairs pay a share of 1/n each, one chain in all, however many are lit.
-function sysAmpMo(day){const out=new Map(),by=new Map(),rw=optRw();if(!S.cabsys&&!rw)return out;
-  for(const l of S.links){if(rw&&l.kind==='df'&&l.own&&!l.sub&&!l.cs&&!(l.ready>day)){out.set(l,ampCount(l.km)*HUT_MO*hutX(l));continue;}
+// Fibers that share a trench since a join of some of its pairs share its huts too (trHuts()).
+function sysAmpMo(day){const out=new Map(),by=new Map(),rw=optRw();let tu=null;const use=()=>tu||(tu=trUse());if(!S.cabsys&&!rw)return out;
+  for(const l of S.links){if(rw&&l.kind==='df'&&l.own&&!l.sub&&!l.cs&&!(l.ready>day)){out.set(l,ampCount(l.km)*HUT_MO*hutX(l)*trHuts(l,use));continue;}
    if(!l.cs||!Array.isArray(l.cg)||l.ready>day)continue;const s=sysGet(l.cs);if(!s)continue;let a=by.get(s);if(!a)by.set(s,a=[]);a.push(l);}
   for(const [s,R] of by)s.segs.forEach((g,i)=>{const on=R.filter(l=>l.cg.includes(i));if(!on.length)return;const w=ampCount(g.km)*AMP_MO/on.length;for(const l of on)out.set(l,(out.get(l)||0)+w);});
   for(const [l,w] of out)out.set(l,Math.round(w));return out;}
 // The amp huts along a route (on a system, every segment's it runs over) and what it pays for them a month.
-function linkAmps(l){const s=sysOf(l);if(!s||!Array.isArray(l.cg)){const x=l.sub?1:hutX(l);return {n:x?ampCount(l.km):0,mo:ampCount(l.km)*(l.own&&!l.sub&&optRw()?HUT_MO:AMP_MO)*x};}
+function linkAmps(l){const s=sysOf(l);if(!s||!Array.isArray(l.cg)){const x=l.sub?1:hutX(l);return {n:x?ampCount(l.km):0,mo:ampCount(l.km)*(l.own&&!l.sub&&optRw()?HUT_MO*trHuts(l,trUse):AMP_MO)*x};}
   const n=l.cg.reduce((k,i)=>k+(s.segs[i]?ampCount(s.segs[i].km):0),0),m=sysAmpMo(Math.max(S.day,l.ready||0)).get(l);return {n,mo:m===undefined?n*AMP_MO:m};}
 // A system with no route left is given up.
 function sysPrune(){if(!S.cabsys)return;for(const k of Object.keys(S.cabsys))if(!S.links.some(l=>l.cs===k)){delete S.cabsys[k];SYS_V++;}}
@@ -187,7 +188,7 @@ const sysGeoWhy=(xs,c)=>{for(const a of xs)for(const b of c?[c]:xs){if(a===b)con
 function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:P,cost:0,pop:0,days:0,km:0,mo:0,segs:[],bus:[],routes:[],up:{},why:''},no=w=>(o.why=w,o);
   if(!cabOpen())return no(tr('own_cable.your_own_subsea_cable_needs_level',{n:CAB_LV}));
   if(n<2||n>OWNSYS_MAX||new Set(lands).size!==n)return no(tr('own_sys.a_system_has_2_to_n_landings',{n:OWNSYS_MAX}));
-  for(const c of lands){if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name}));if(n>2&&!spLand(c))return no(sysFar(c));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));if(!S.pops[c]&&!cityOn(c))return no(popOffWhy(c));}
+  for(const c of lands){if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:cityName(c)}));if(n>2&&!spLand(c))return no(sysFar(c));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));if(!S.pops[c]&&!cityOn(c))return no(popOffWhy(c));}
   if(n===2?!S.pops[lands[0]]:!lands.some(c=>S.pops[c]))return no(linkFromWhy(lands[0]));
   if(!routes.length)return no(tr('own_sys.light_at_least_one_route'));
   for(const [a,b] of routes){const nt=noTalk(a,b);if(nt)return no(tr(nt));}
@@ -200,7 +201,7 @@ function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:
     o.routes.push({a,b,n:k,cg,km,ms:linkLat({a,b,kind:'df',own:true,sub:true,km,seaDesign:P.design})});}
   o.km=G.km;o.segs=G.segs.map((g,i)=>({...g,used:use[i]}));o.bus=G.bus;
   const over=use.findIndex((x,i)=>x>G.segs[i].cap);
-  if(over>=0){const g=G.segs[over],e=sysEnds({lands,segs:G.segs,bus:G.bus},over).map(c=>c?CITY[c].name:'?');
+  if(over>=0){const g=G.segs[over],e=sysEnds({lands,segs:G.segs,bus:G.bus},over).map(c=>c?cityName(c):'?');
     return no(tr('own_sys.routes_over_where_want_n_pairs',{where:g.l?tr('cut_where.the_city_branch',{city:e[0]}):tr('cut_where.the_trunk_between_a_and_b',{a:e[0],b:e[1]}),n:use[over],cap:g.cap}));}
   o.up=P.up||up;const D=SEA_DESIGNS[P.design],nBr=G.bus.filter(b=>b.c).length,nSt=G.bus.length-nBr;
   o.cost=Math.round(Math.round((n*OWNCAB_LAND+G.pay*OWNCAB_KM+routes.length*DF_SYS.roadm.cost+nBr*OWNSYS_BU+nSt*OWNSYS_STUB)*hwMul('build'))*D.cost);
@@ -229,7 +230,7 @@ function sysLay(q,name){const P=q.plan,id=uid(),s={id,name:String(name||sysName(
 function sysLightQuote(id,a,b,n=1){n=sysN(n);const s=sysGet(id),o={cost:0,pop:0,days:0,ready:S.day,km:0,cg:null,n,up:{},why:''},no=w=>(o.why=w,o);
   if(!s)return no(tr('own_sys.that_is_not_one_of_your'));const name=s.name||tr('common.your_cable');
   if(!s.lands.includes(a)||!s.lands.includes(b)||a===b)return no(tr('own_sys.pick_two_landings_of_name',{name}));
-  [a,b]=sysOrd(s.lands,a,b);if(sysRoute(id,a,b))return no(tr('own_sys.a_b_is_already_lit',{a:CITY[a].name,b:CITY[b].name,name}));
+  [a,b]=sysOrd(s.lands,a,b);if(sysRoute(id,a,b))return no(tr('own_sys.a_b_is_already_lit',{a:cityName(a),b:cityName(b),name}));
   const nt=noTalk(a,b);if(nt)return no(tr(nt));for(const c of [a,b])if(!S.pops[c]&&!cityOn(c))return no(popOffWhy(c));
   const cg=sysPath(s,a,b),u=sysAlloc(s);if(!cg)return no(tr('own_sys.pick_two_landings_of_name',{name}));
   for(const i of cg)if(s.segs[i].cap-u[i]<n)return no(sysShort(sysWhere(sysKey(id,i),false),name,s.segs[i].cap-u[i],s.segs[i].cap));
@@ -283,15 +284,15 @@ function sysBranchQuote(id,c,bu,to,n=1){n=sysN(n);const s=sysGet(id),o={cost:0,p
   if(sysBuilding(s).length)return no(tr('own_sys.a_ship_is_already_working_on',{name}));
   if(!isCity(c)||s.lands.includes(c))return no(tr('own_sys.pick_a_city_that_is_not',{name}));
   if(s.lands.length>=OWNSYS_MAX)return no(tr('own_sys.a_system_has_2_to_n_landings',{n:OWNSYS_MAX}));
-  if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name}));if(!spLand(c))return no(sysFar(c));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));
+  if(!landing(c))return no(tr('own_cable.city_has_no_cable_landing_station',{city:cityName(c)}));if(!spLand(c))return no(sysFar(c));if(cnCity(c))return no(tr('own_cable.nobody_gives_a_foreign_network_a'));
   if(!S.pops[c]&&!cityOn(c))return no(popOffWhy(c));
   const T=sysTrunk(s),ends=[T[0],T[T.length-1]],dst=[...new Set(Array.isArray(to)&&to.length?to:ends)];if(!dst.every(x=>s.lands.includes(x)))return no(tr('own_sys.pick_two_landings_of_name',{name}));
   for(const x of dst){const nt=noTalk(x,c);if(nt)return no(tr(nt));}
   {const w=sysGeoWhy(s.lands,c);if(w)return no(w);}
-  const C=CITY[c],ll=[C.lon,C.lat];
-  if(bu==='ext'){const e=sysExtFrom(s,c);if(!e)return no(tr('own_sys.city_is_not_beyond_an_end',{city:C.name,name}));o.bu='ext';o.ext=e;o.p=[CITY[e].lon,CITY[e].lat];}
+  const C=CITY[c],cn=cityName(c),ll=[C.lon,C.lat];
+  if(bu==='ext'){const e=sysExtFrom(s,c);if(!e)return no(tr('own_sys.city_is_not_beyond_an_end',{city:cn,name}));o.bu='ext';o.ext=e;o.p=[CITY[e].lon,CITY[e].lat];}
   else if(bu!=null&&bu!==-1){const B=Number.isInteger(bu)&&s.bus[bu];if(!B||B.c)return no(tr('own_sys.that_branching_unit_already_has_a'));o.bu=bu;o.p=B.p.slice();}
-  else{const sp=sysSpliceAt(s,ll);if(!sp)return no(tr('own_sys.no_spot_at_sea_for_a',{city:C.name}));o.j=sp.j;o.idx=sp.idx;o.p=sp.p;o.splice=true;}
+  else{const sp=sysSpliceAt(s,ll);if(!sp)return no(tr('own_sys.no_spot_at_sea_for_a',{city:cn}));o.j=sp.j;o.idx=sp.idx;o.p=sp.p;o.splice=true;}
   const leg=sysSurvey(o.p,c);if(!leg)return no(tr('own_cable.no_navigable_sea_route_connects'));o.leg=leg;o.km=leg.km;o.c=c;
   // the routes, on a copy of the system with the branch in place
   const X={...s,bus:s.bus.map(b=>({...b})),segs:s.segs.map(g=>({...g}))},u=sysAlloc(s),r=sysGraft(X,o);if(r.n>=0)u[r.n]=u[o.j];u[r.m]=0;const add=u.map(()=>0);
@@ -303,7 +304,7 @@ function sysBranchQuote(id,c,bu,to,n=1){n=sysN(n);const s=sysGet(id),o={cost:0,p
   const R=S.links.filter(l=>l.cs===id&&Array.isArray(l.cg)).map(l=>({l,cg:r.n>=0&&l.cg.includes(o.j)?[...l.cg,r.n]:l.cg,k:0})),free=x=>sysFp(x.l)-x.k-Math.max(1,x.l.pairs|0);
   for(let i=0;i<X.segs.length;i++){let need=u[i]-X.segs[i].cap;if(need<=0)continue;
     for(const x of R.filter(x=>x.cg.includes(i)&&free(x)>0).sort((a,b)=>free(b)-free(a)||(String(a.l.id)<String(b.l.id)?-1:1))){if(need<=0)break;const t=Math.min(need,free(x));x.k+=t;need-=t;for(const j of x.cg)u[j]-=t;}}
-  for(let i=0;i<X.segs.length;i++)if(u[i]>X.segs[i].cap)return no(sysShort(i===r.m?o.ext?tr('cut_where.the_trunk_between_a_and_b',{a:CITY[o.ext].name,b:C.name}):tr('cut_where.the_city_branch',{city:C.name}):sysWhere(sysKey(id,i<s.segs.length?i:o.j),false),name,X.segs[i].cap-u[i]+add[i],X.segs[i].cap));
+  for(let i=0;i<X.segs.length;i++)if(u[i]>X.segs[i].cap)return no(sysShort(i===r.m?o.ext?tr('cut_where.the_trunk_between_a_and_b',{a:cityName(o.ext),b:cn}):tr('cut_where.the_city_branch',{city:cn}):sysWhere(sysKey(id,i<s.segs.length?i:o.j),false),name,X.segs[i].cap-u[i]+add[i],X.segs[i].cap));
   o.take=R.filter(x=>x.k>0).map(x=>({lid:x.l.id,n:x.k}));
   const hw=hwMul('build');o.bu$=o.splice?Math.round((OWNSYS_BU+SHIP_MOB+OWNSYS_SEA*LAY_DAY)*hw):0;
   o.cost=o.bu$+Math.round((OWNCAB_LAND+leg.km*OWNCAB_KM+dst.length*DF_SYS.roadm.cost)*hw)+o.routes.reduce((k,x)=>k+sysUpsCost(x.up,x.km)+sysPairFee(x.n),0);
@@ -323,7 +324,7 @@ function sysBranchGo(id,q){const s=sysGet(id);sysOwnPaid(s);const c=q.c,bt=[];
     for(const k of Object.keys(SUB_UPGRADES))if(x.up[k])l['sub'+k]=q.ready;S.links.push(l);return l;});
   if(r.n>=0){const ref=sysKey(id,q.j),hit=S.links.filter(l=>l.ready<=S.day&&cutHits(l,ref));
     if(hit.length){const until=S.day+OWNSYS_SPLICE;for(const l of hit)l.cut=Math.max(l.cut||0,until);
-      S.inc.push({id:uid(),type:'splice',ref,start:S.day,until,cost:0,msg:tr('own_sys.ship_cuts_where_to_splice_in',{ship:layName({id}),where:sysWhere(ref,true),city:CITY[c].name,n:OWNSYS_SPLICE})});}}
+      S.inc.push({id:uid(),type:'splice',ref,start:S.day,until,cost:0,msg:tr('own_sys.ship_cuts_where_to_splice_in',{ship:layName({id}),where:sysWhere(ref,true),city:cityName(c),n:OWNSYS_SPLICE})});}}
   sysRecost(s);return out;}
 /* Calling off a branch under way, when its last new route is given up (or the system panel's button gives them all up):
    its new glass (a leg, or an extension's trunk) leaves the system, the last segment as sysGraft appended it, so no other
