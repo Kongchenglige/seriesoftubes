@@ -75,8 +75,7 @@ function* optxPlanRun(fastOnly){const T=S.optx,ps=Object.keys(S.pops).sort(),hav
     const q=optxQuote(x.a,x.b);if(q&&q.pb<=T.pay)out.push(q);
     if(++n%2===0)yield DAY_REST;}};
   yield* evalList(w.slice(0,48));
-  const freeSlots=T.mode==='auto'?Math.max(0,OPTX[T.size].proj-optxJobs().length):OPTX_PROPS;
-  if(!fastOnly||out.length<freeSlots){
+  if(!fastOnly){
     const c=[];let step=0;
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){
       if(++step%500===0)yield DAY_REST;
