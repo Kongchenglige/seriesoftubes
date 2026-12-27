@@ -20,7 +20,7 @@ function optxModal(){if(!S)return;const T=S.optx;let h=`<div style="display:flex
     openModal(h,'optx');return;}
   const P=OPTX[T.size],jobs=optxJobs();
   h+=`<div class="ops-o on"><div class="ops-h"><span class="ops-i" aria-hidden="true">${P.i}</span><div class="grow"><div class="nm">${tr(P.n)}</div><div class="meta">${tr('optx.salary',{price:fmt$(P.mo),yr:optxYr(P.mo),d:dateStr(T.hired)})}</div>
-      <div class="ops-good">${trn('optx.jobs',jobs.length,{max:P.proj})}</div></div>${btn(UI.confirm==='optxFire'?tr('optx.really_fire'):tr('optx.fire'),'optxFire',{},'ghost sm')}</div>
+      <div class="ops-good">${trn('optx.jobs',jobs.length,{max:optxProj()})}</div></div>${btn(UI.confirm==='optxFire'?tr('optx.really_fire'):tr('optx.fire'),'optxFire',{},'ghost sm')}</div>
     ${T.log.length?`<pre class="term ops-log">${T.log.slice(0,6).map(e=>esc(tr('ops.day_d',{d:e.d})+': '+optxLine(e))).join('\n')}</pre>`:''}</div>`;
   // How they build: ask or on their own, a year's budget, how long a route may take to pay back.
   h+=`<section><h3>${tr('optx.routes')}</h3><p class="meta">${tr('optx.routes_note')}</p>

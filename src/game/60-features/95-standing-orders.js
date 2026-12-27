@@ -312,7 +312,7 @@ const OPS_RUN={
  // PNIs and IX ports keep Headroom times today's traffic, hottest first. One port at a POP with several routers gets a
  // second in a LAG, so it is not the only way out; anything else moves up to the smallest port size that fits. A PNI
  // augment lands weeks later, so that port waits for it. A flood fills ports for a day or two: not worth buying for.
- *ports(X){if(ddosAll().length||!X.can('ports',1,0,true))return;const N=opsP('ports','x'),L=[],
+ *ports(X){if(ddosAll().length||!X.can('ports',1,0,true))return;const N=opsP('ports','x'),L=[],qh=qlHotSet(),
    // Router ports that pending PNI augments will take when they land are spoken for.
    // Both, by city, are worked out once between two jobs (a job may change them; KV is dropped after each), in the order
    // the PNIs come, as the sum over them was: the same numbers.
@@ -320,20 +320,20 @@ const OPS_RUN={
    resv=c=>{if(!KV.rv){KV.rv=new Map();for(const p of S.pni)if(p.up)KV.rv.set(p.city,(KV.rv.get(p.city)||0)+Math.max(0,PORT_SLOT(p.up.tier)*(p.up.n||1)-PORT_SLOT(p.tier)*(p.n||1)));}return KV.rv.get(c)||0;},
    used=c=>{let u=KV.pu.get(c);if(u===undefined)KV.pu.set(c,u=portsUsed(c));return u;},room=c=>portsMax(c)-used(c)+1e-9-resv(c);
    // Each port: cap() now, use today, lag() and ups() the jobs it could have as {cost, cap after, w for the log, go}, sig() to see a job took.
-   for(const p of S.pni){const c=p.city,use=(R.usePni[p.id]||0)*opsAhead(),cap=()=>lagCap(pniG(p),p.n),n=()=>p.n||1;if(!pniOn(p)||p.up||!(use>0)||cap()>=N*use||!opsHere('ports',c))continue;
-     L.push({city:c,at:c,use,u:use/cap(),cap,n,rt:(S.pops[c]||{}).routers||1,busy:()=>!!p.up,sig:()=>[p.tier,n(),!!p.g1,!!p.up].join(),
+   for(const p of S.pni){const c=p.city,use=(R.usePni[p.id]||0)*opsAhead(),cap=()=>lagCap(pniG(p),p.n),n=()=>p.n||1,qlP=qh.P.has(p.id),want=qlP?Math.max(N*use,cap()*1.5):N*use;if(!pniOn(p)||p.up||(!qlP&&!(use>0))||cap()>=want||!opsHere('ports',c))continue;
+     L.push({city:c,at:c,use,want,u:qlP?Math.max(use/cap(),1.1):use/cap(),cap,n,rt:(S.pops[c]||{}).routers||1,busy:()=>!!p.up,sig:()=>[p.tier,n(),!!p.g1,!!p.up].join(),
        lag:()=>n()<pniLagMax(c)&&!msfNope(p.net,c)&&PORT_SLOT(p.tier)<=room(c)?{cost:1500+PORT[p.tier].setup/2,cap:lagCap(pniG(p),n()+1),w:'+1×'+pniPN(p),go:()=>ACT.lagP({id:p.id,d:1})}:null,
        ups:()=>{const out=[];for(let t=p.g1?0:p.tier+1;t<PORT.length&&portShown(t);t++){const q=pniQuote(c,p.net,t,resv(c));if(q&&!q.why)out.push({cost:q.cost,cap:lagCap(PORT[t].g,n()),w:pniPN(p)+'→'+PORT[t].n,go:()=>ACT.pni({city:c,net:p.net,tier:t})});}return out;}});}
    // Nominal capacity, not ixCap(): a LACP fault or one building down halves a LAG for a day or two, not worth a bigger port.
-  for(const x in S.ixp){if(modeOn('outcast'))continue;const c=ixCity(x),use=(R.useIx[x]||0)*opsAhead(),n=()=>(S.ixn||{})[x]||1,cap=()=>lagCap(PORT[S.ixp[x]].g,n())*(isRemote(x)?REMOTE_CAP:1),pop=S.pops[c];if(S.myIx[x]||!(use>0)||!(cap()>0)||cap()>=N*use||!opsHere('ports',c))continue;
+  for(const x in S.ixp){if(modeOn('outcast'))continue;const c=ixCity(x),use=(R.useIx[x]||0)*opsAhead(),n=()=>(S.ixn||{})[x]||1,cap=()=>lagCap(PORT[S.ixp[x]].g,n())*(isRemote(x)?REMOTE_CAP:1),pop=S.pops[c],qlX=qh.X.has(x),want=qlX?Math.max(N*use,cap()*1.5):N*use;if(S.myIx[x]||(!qlX&&!(use>0))||!(cap()>0)||cap()>=want||!opsHere('ports',c))continue;
      const g=()=>PORT[S.ixp[x]].g;
-     L.push({city:c,at:x,use,u:use/cap(),cap,n,rt:pop?pop.routers||1:1,busy:()=>false,sig:()=>S.ixp[x]+','+n(),
+     L.push({city:c,at:x,use,want,u:qlX?Math.max(use/cap(),1.1):use/cap(),cap,n,rt:pop?pop.routers||1:1,busy:()=>false,sig:()=>S.ixp[x]+','+n(),
        lag:()=>pop&&n()<LAG_MAX&&PORT_SLOT(S.ixp[x])<=room(c)?{cost:ixPortMo(x,S.ixp[x]),cap:cap()*lagCap(g(),n()+1)/lagCap(g(),n()),w:'+1×'+PORT[S.ixp[x]].n,go:()=>ACT.lagIx({city:x,d:1})}:null,
        // A remote port (no POP there) stops at 100G; at a POP the router has to take the bigger port.
        ups:()=>{const out=[],t0=S.ixp[x];for(let t=t0+1;t<PORT.length&&portShown(t);t++){if(pop?!portOk(c,t)||(PORT_SLOT(t)-PORT_SLOT(t0))*n()>room(c):t>1)continue;
          out.push({cost:ixPortMo(x,t)*n(),cap:cap()*lagCap(PORT[t].g,n())/lagCap(g(),n()),w:PORT[t0].n+'→'+PORT[t].n,go:()=>ACT.buyIx({city:x,tier:t})});}return out;}});}
-   for(const o of L.sort((a,b)=>b.u-a.u))for(let step=0;step<3&&!o.busy()&&o.cap()<N*o.use;step++){
-     const lag=o.lag(),wantLag=o.n()<2&&o.rt>1,ups=wantLag&&lag?null:o.ups(),fit=ups&&(ups.find(u=>u.cap>=N*o.use)||ups.at(-1)),job=wantLag?lag||fit:fit||lag,was=o.sig();
+   for(const o of L.sort((a,b)=>b.u-a.u))for(let step=0;step<3&&!o.busy()&&o.cap()<o.want;step++){
+     const lag=o.lag(),wantLag=o.n()<2&&o.rt>1,ups=wantLag&&lag?null:o.ups(),fit=ups&&(ups.find(u=>u.cap>=o.want)||ups.at(-1)),job=wantLag?lag||fit:fit||lag,was=o.sig();
      if(!job||!X.can('ports',job.cost)||!X.pay('ports',()=>{job.go();return o.sig()!==was;})){KV.rv=null;KV.pu.clear();break;}
      KV.rv=null;KV.pu.clear();X.did('ports',o.at+' '+job.w);yield;}},
  // Virtual circuits (VXCs) on cloud fabrics: step hot circuits up to 50G or 100G (growing fabric NNI ports to fit),
@@ -551,11 +551,16 @@ const OPS_RUN={
  // The optics orders add up what is sold on each fiber once per run (fiberUse(), #533), not once per fiber: optics never
  // change what is sold, and ACT.setChCount() still checks for itself.
  *optics(X){const at=opsP('optics','at')/100,big=opsP('optics','pick')==='big',fresh=opsP('optics','fresh'),gpd=(o,l)=>optG(o,l)/optCost(o),fu=fiberUse();
+   const qh=qlHotSet(),wantDecom=!!S.ops.on.decom,wLoad=new Map(),wMax=new Map(),maxStep=OPS_WHO==='optx'?24:8;
+   if(wantDecom)for(const l of S.links)if(l.kind==='wave'&&!l.standby&&!l.premium&&!linkDown(l)){
+     const k=edgeKey(l);wLoad.set(k,(wLoad.get(k)||0)+((R.load&&R.load[l.id])||0));wMax.set(k,Math.max(wMax.get(k)||0,capOf(l)));}
    for(const l of S.links){if(l.kind!=='df'||l.ready>S.day||l.eqDown>S.day||l.standby||l.cut>S.day||(!fresh&&!(l.ch||[]).length))continue;
-     let cap=dfCap(l);const load=((R.load&&R.load[l.id])||0)*opsAhead();
-     // New fiber gets its first channel; lit fiber gets more while it runs hot. Lit fiber sold out to managed waves
-     // has nothing left for you (#487): one more optic brings it back.
-     for(let step=0;step<8&&(cap<=0?!(l.ch||[]).length||mwG(l)>0:load>=cap*at);step++){if(dfRoom(l,fu)<=0)break;
+     let cap=dfCap(l);const k=edgeKey(l),rawLoad=((R.load&&R.load[l.id])||0)*opsAhead(),wm=wMax.get(k)||0,wl=wLoad.get(k)||0,qlHot=qh.L.has(k);
+     let targetCap=rawLoad/at;
+     if(wm>0)targetCap=Math.max(targetCap,(rawLoad+wl)*1.35,wm+1);
+     if(qlHot&&cap>0)targetCap=Math.max(targetCap,cap*1.5,cap+16000);
+     // New fiber gets its first channel; lit fiber gets more while it runs hot, carries parallel waves to retire, or saturated in N-1 metro trials.
+     for(let step=0;step<maxStep&&(cap<=0?!(l.ch||[]).length||mwG(l)>0:cap<targetCap-1e-6);step++){if(dfRoom(l,fu)<=0)break;
        const cnt={};for(const k of l.ch||[])cnt[k]=(cnt[k]||0)+1;
        // The most Gbps per dollar it can afford, on lit fiber too (#509): what the next one really costs, so a spare on
        // the shelf wins, and a tie keeps what is lit. Told to go big (#262), lit fiber gets more of what is lit and new
@@ -567,7 +572,8 @@ const OPS_RUN={
        X.pay('optics',()=>{ACT.setChCount({id:l.id,o,n});return (l.ch||[]).length>before;});if((l.ch||[]).length<=before)break;
        cap+=optG(o,l);X.did('optics',l.a+'|'+l.b);yield;}}},
  *optup(X){const at=opsP('optup','at')/100,goal=opsP('optup','sys'),swap=opsP('optup','swap');let ups=0,tries=0;
-   const hot=l=>{const c=dfCap(l);return c>0&&((R.load&&R.load[l.id])||0)*opsAhead()>=c*at;},fu=fiberUse(),full=l=>dfRoom(l,fu)<=0,u=l=>((R.load&&R.load[l.id])||0)/Math.max(1,dfCap(l));
+   const qh=qlHotSet(),hasWave=S.ops.on.decom?new Set(S.links.filter(l=>l.kind==='wave'&&!l.standby&&!l.premium&&!linkDown(l)).map(edgeKey)):new Set();
+   const hot=l=>{const c=dfCap(l),k=edgeKey(l);return c>0&&(((R.load&&R.load[l.id])||0)*opsAhead()>=c*at||qh.L.has(k)||hasWave.has(k));},fu=fiberUse(),full=l=>dfRoom(l,fu)<=0,u=l=>((R.load&&R.load[l.id])||0)/Math.max(1,dfCap(l))+(qh.L.has(edgeKey(l))?1:0);
    // Buyers the fiber cannot serve count as much as your own traffic (#347): waves for bigger optics, spectrum too for a
    // bigger line system. The routes are worked out once a night; the line system swap still never darkens a fiber with
    // a customer on it (opsDark()).
@@ -669,18 +675,26 @@ const OPS_RUN={
  // Step hot leased waves up (jumping multiple sizes at once when saturated for headroom), hottest first,
  // also upgrading idle backup waves on Safe-Metro N-1 escape corridors, and adding a parallel max-tier wave
  // when all waves on a non-DF route (e.g. China) are maxed out and still hot or under failover need.
- *waveup(X){if(modeOn('autarky'))return;const at=opsP('waveup','at')/100,glass=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey));
+ *waveup(X){if(modeOn('autarky'))return;const at=opsP('waveup','at')/100,qh=qlHotSet(),fu=fiberUse();
+   const dfByE=new Map();for(const l of S.links)if(l.kind==='df'){const k=edgeKey(l);(dfByE.get(k)||dfByE.set(k,[]).get(k)).push(l);}
+   const glass=new Set(dfByE.keys());
+   // Routes whose existing dark fibers are all completely maxed out (C+L, 0 free channels) and still N-1 saturated.
+   const fullGlass=new Set();
+   for(const k of qh.L){const dfs=dfByE.get(k);if(dfs&&dfs.every(l=>l.ready<=S.day&&l.sys==='cl'&&dfRoom(l,fu)<=0))fullGlass.add(k);}
+   const okWaveE=k=>!glass.has(k)||fullGlass.has(k);
    const edgeCap=new Map(),qlNeed=new Map(),adjW=new Map();
    for(const l of S.links){if(linkDown(l))continue;const k=edgeKey(l),c=capOf(l);if(c>0)edgeCap.set(k,(edgeCap.get(k)||0)+c);
-     if(l.kind==='wave'&&!l.fwv&&!glass.has(k)){(adjW.get(l.a)||adjW.set(l.a,new Set()).get(l.a)).add(l.b);(adjW.get(l.b)||adjW.set(l.b,new Set()).get(l.b)).add(l.a);}}
-   if(S.ql&&S.ql.m){const bump=(a,b,need)=>{const k=a<b?a+'|'+b:b+'|'+a;if(!glass.has(k)&&need>(qlNeed.get(k)||0))qlNeed.set(k,need);};
+     if(l.kind==='wave'&&!l.fwv&&okWaveE(k)){(adjW.get(l.a)||adjW.set(l.a,new Set()).get(l.a)).add(l.b);(adjW.get(l.b)||adjW.set(l.b,new Set()).get(l.b)).add(l.a);}}
+   const bump=(a,b,need)=>{const k=a<b?a+'|'+b:b+'|'+a;if(okWaveE(k)&&need>(qlNeed.get(k)||0))qlNeed.set(k,need);};
+   for(const k of qh.L){if(!okWaveE(k))continue;const ec=edgeCap.get(k)||0;qlNeed.set(k,Math.max(qlNeed.get(k)||0,ec*1.6,1600));}
+   if(S.ql&&S.ql.m){
      for(const m of Object.keys(S.ql.m)){const rec=S.ql.m[m];if(!qlFresh(m)||!rec||!rec.b||!rec.b.length)continue;
        for(const x of rec.b){const need=Math.max((R.cityDem&&R.cityDem[x])||0,200)*1.5;
          const nbs=adjW.get(x);if(!nbs)continue;
          for(const o of nbs){if(o===m)continue;bump(x,o,need);
            const n2=adjW.get(o);if(n2&&n2.size<=4)for(const z of n2)if(z!==m&&z!==x)bump(o,z,need);}}}}
    const hot=[];
-   for(const l of S.links){if(l.kind!=='wave'||l.fwv||linkDown(l))continue;const k=edgeKey(l);if(glass.has(k))continue;
+   for(const l of S.links){if(l.kind!=='wave'||l.fwv||linkDown(l))continue;const k=edgeKey(l);if(!okWaveE(k))continue;
      const cap=capOf(l),rawLoad=((R.load&&R.load[l.id])||0)*opsAhead(),qNeed=qlNeed.get(k)||0,ec=edgeCap.get(k)||0;
      const qlHot=qNeed>0&&ec<qNeed;
      if(!(cap>0)||(!qlHot&&(rawLoad<cap*at||cktFull(l,at))))continue;
@@ -698,9 +712,9 @@ const OPS_RUN={
      const nm=price(pickT);if(!X.can('waveup',nm,nm-(l.mo||0)))continue;
      if(X.pay('waveup',()=>{const t0=l.tier;ACT.upLink({id:l.id,tier:pickT});return l.tier!==t0;})){
        const k=edgeKey(l);edgeCap.set(k,(edgeCap.get(k)||0)+capOf(l)-cap);X.did('waveup',l.a+'|'+l.b+' '+LT[pickT].n);yield;}}
-   // If all waves on a non-DF route are already at max tier and combined load >= at (or under Safe-Metro failover need), add a parallel wave (up to 8).
+   // If all waves on a non-DF (or maxed-out C+L DF) route are already at max tier and combined load >= at (or under Safe-Metro failover need), add a parallel wave (up to 8).
    const byEdge=new Map();
-   for(const l of S.links){if(l.kind!=='wave'||l.fwv||linkDown(l))continue;const k=edgeKey(l);if(glass.has(k))continue;(byEdge.get(k)||byEdge.set(k,[]).get(k)).push(l);}
+   for(const l of S.links){if(l.kind!=='wave'||l.fwv||linkDown(l))continue;const k=edgeKey(l);if(!okWaveE(k))continue;(byEdge.get(k)||byEdge.set(k,[]).get(k)).push(l);}
    for(const [k,ls] of byEdge){if(ls.length>=8)continue;
      const a=ls[0].a,b=ls[0].b;if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||!cnGateOk(a,b))continue;
      if(ls.some(l=>{for(let t=l.tier+1;t<LT.length;t++)if(!subWaveWhy(t,l.km,l.sub)&&!soldOut(l.a,l.b,t,l.cable)&&waveOk(l.a,l.b,t))return true;return false;}))continue;

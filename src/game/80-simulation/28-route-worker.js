@@ -84,7 +84,7 @@ function rwDone(m,t0){const j=RW.job;if(!j||m.seq!==j.seq)return;RW.job=null;con
   let v;
   // A sales trial: the customer it signed off, or null. Something routed here meanwhile (an action), or the worker
   // failed: the trial runs again here, checks included, on the game as it is now (dayAgain()).
-  if(j.tr){if(m.err)console.error('[tubes] route worker',m.err);v=m.err||RW.gen!==j.gen?dayAgain(j.tr):j.tr.metro?m.ok:j.tr.dark?!!m.ok:m.ok?j.tr.trial:null;}
+  if(j.tr){if(m.err)console.error('[tubes] route worker',m.err);if(j.tr.metro&&!m.err&&RW.gen===j.gen)QL_LAST_BN=m.bn||null;v=m.err||RW.gen!==j.gen?dayAgain(j.tr):j.tr.metro?m.ok:j.tr.dark?!!m.ok:m.ok?j.tr.trial:null;}
   else if(m.err){console.error('[tubes] route worker',m.err);compute();}
   // The worker's hotMap was worked out from this R and the game as it was sent, which nothing changed since (same gen).
   else if(RW.gen===j.gen){R=RW.wR=rwUnpack(m.R,m.ef);RW.wseq=m.seq;UI.hotMap=m.hot||hotByCity();}
@@ -168,7 +168,7 @@ function rwServe(m){if(m.gz!==undefined){gzB64(m.txt).then(data=>postMessage({gz
     else if(m.efg)Object.defineProperty(R,'efg',{value:rwEfgIn(m.efg)});
     // A sales trial (offerTrial()) or the intern's fiber test (opsDarkTrial()): its answer only. What the worker keeps
     // for the next routing (RW.last, RW.desc) stays.
-    if(m.trial){EF_LITE=true;let t,ok;try{t=performance.now();ok=m.trial.metro?qlMetroTrial(m.trial):m.trial.dark?opsDarkTrial(m.trial):!!offerTrial(m.trial.b,m.trial.hx);}finally{EF_LITE=false;}postMessage({seq:m.seq,ok,ms:performance.now()-t});return;}
+    if(m.trial){EF_LITE=true;let t,ok;try{t=performance.now();ok=m.trial.metro?qlMetroTrial(m.trial):m.trial.dark?opsDarkTrial(m.trial):!!offerTrial(m.trial.b,m.trial.hx);}finally{EF_LITE=false;}postMessage({seq:m.seq,ok,...(m.trial.metro?{bn:QL_LAST_BN}:{}),ms:performance.now()-t});return;}
     const t=performance.now();const full=m.efFull!==false;EF_LITE=!full;try{compute(full);}finally{EF_LITE=false;}const ms=performance.now()-t,{o,p,tr}=rwPack(R);RW.last={seq:m.seq,efg:R.efg};
     if(rwSameDesc(RW.desc,o.egDesc))o.egDesc=0;else{const d=o.egDesc;o.egDesc=rwDescOut(d,RW.desc);RW.desc=d;}postMessage({seq:m.seq,R:o,ef:p,hot:UI.hotMap,ms},tr);}
   catch(e){postMessage({seq:m.seq,err:String(e&&e.stack||e)});}}

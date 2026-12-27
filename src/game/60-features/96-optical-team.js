@@ -24,7 +24,9 @@ const optxUp=()=>optxOn()?OPTX[S.optx.size].up:1;
 const optxR=q=>(hstr(((S&&S.asn)||0)+'|optx|'+q)%100000)/100000;
 // The links the team is still building, and whether it has room for another project.
 const optxJobs=()=>{const T=S.optx;return T?S.links.filter(l=>T.jobs.includes(l.id)&&l.ready>S.day):[];};
-const optxBusy=()=>optxJobs().length>=OPTX[S.optx.size].proj;
+const optxProj=()=>{const b=OPTX[S.optx.size].proj;if(S.optx.size!=='l'||window.__TUBES_TEST__)return b;
+  const n=Object.keys(S.pops).length;return n>=80?Math.min(32,b+Math.floor((n-40)/15)):b;};
+const optxBusy=()=>optxJobs().length>=optxProj();
 // "No limit" is 0, as the standing orders' budgets.
 const optxLeft=()=>{const T=S.optx;return T.bud?Math.max(0,T.bud-T.spent):Infinity;};
 // The upgrades a cable that long needs to light (a better terminal, more engineering), or null if no design reaches.
@@ -55,26 +57,41 @@ function optxQuote(a,b){if(noTalk(a,b))return null;const sub=isSub(a,b),k=a<b?a+
         const cost=sysCost(sys)+ampCount(km)*ampUp(false)*sysHx(sys)+rg*REGEN_COST,up0=dfLeaseAB(a,b,km)+ampCount(km)*AMP_MO+rg*REGEN_MO,mo=Math.round(lease-up0);
         if(mo>0)return {k,a,b,sub:!!sc,iru:true,rg,km:Math.round(km),cost:Math.round(cost),days:leadDays(IRU_DAYS),mo,pb:Math.ceil(cost/mo)};}}}
   return ownQ;}
-/* The week's plan: leased-wave replacement routes first (fast, O(links)), then ROI-ranked speculative self-build routes.
-   optxPlanRun() yields DAY_REST across chunks so huge 300+ POP networks never freeze the UI thread; optxPlan() runs it
-   synchronously for callers and tests. */
-function* optxPlanRun(fastOnly){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),lease=new Map(),d=S.day,w=[];
-  for(const l of S.links)if(l.kind==='wave'&&!l.fwv){const k=edgeKey(l);lease.set(k,(lease.get(k)||0)+(l.mo||0));}
+/* The week's plan: N-1 maxed-out C+L relief routes first, then leased-wave replacement routes ranked by monthly
+   savings (so expensive subsea/trunk waves aren't starved by short land routes), then ROI-ranked speculative routes.
+   optxPlanRun() yields DAY_REST across chunks so huge 300+ POP networks never freeze the UI thread. */
+function* optxPlanRun(fastOnly){const T=S.optx,ps=Object.keys(S.pops).sort(),dfByE=new Map(),lease=new Map(),d=S.day,w=[],p0=[];
+  for(const l of S.links){const k=edgeKey(l);
+    if(l.kind==='df')(dfByE.get(k)||dfByE.set(k,[]).get(k)).push(l);
+    else if(l.kind==='wave'&&!l.fwv)lease.set(k,(lease.get(k)||0)+(l.mo||0));}
+  const have=new Set(dfByE.keys()),qh=qlHotSet(),fu=fiberUse();
   const canRoute=(a,b,sub,ls)=>{if(!sub)return glassLvl()>=2&&dfAllowed(a,b)&&(landKm(a,b)<=1500||(ls>0&&!modeOn('autarky')));
     const canCab=cabOpen()&&seaCab(a,b)&&landing(a)&&landing(b)&&!geoGateCc(a,b)&&!geoOwnCabWhy(a,b);
     const canIru=ls>0&&!modeOn('autarky')&&glassLvl()>=2&&dfAllowed(a,b);return canCab||canIru;};
+  // P0: N-1 Safe-Metro bottleneck routes where all existing DFs are maxed out (C+L, 0 free channels) — build parallel glass (up to 3).
+  if(T.mode==='auto'){
+    for(const k of qh.L){const dfs=dfByE.get(k);if(!dfs||dfs.length>=3||!dfs.every(l=>l.ready<=d&&l.sys==='cl'&&dfRoom(l,fu)<=0))continue;
+      const [a,b]=k.split('|');if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
+      if(RG[S.pops[a].rgen||0].cls<1||RG[S.pops[b].rgen||0].cls<1)continue;
+      const sub=isSub(a,b);if(!canRoute(a,b,sub,1))continue;
+      p0.push({a,b,ls:lease.get(k)||1,v:1e9});}}
   for(const [k,ls] of lease){if(have.has(k))continue;const [a,b]=k.split('|');if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
     if(RG[S.pops[a].rgen||0].cls<1||RG[S.pops[b].rgen||0].cls<1)continue;
     const sub=isSub(a,b);if(!canRoute(a,b,sub,ls))continue;
     const r=cmRoute(a,b),v=CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+ls;
     w.push({a,b,ls,v});}
   w.sort((x,y)=>y.ls-x.ls||y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
-  let fresh=typeof Worker==='undefined'||SEA_SURVEY.failed?1:4;const out=[];
-  const evalList=function*(list){let n=0;for(const x of list){
+  let fresh=typeof Worker==='undefined'||SEA_SURVEY.failed?1:8;const out=[];
+  const evalList=function*(list,pri,ignorePay){let n=0;for(const x of list){
     if(isSub(x.a,x.b)&&seaCab(x.a,x.b)&&landing(x.a)&&landing(x.b)){seaSync();if(!SEA_NAV.routes.has(seaKey(x.a,x.b))&&!SEA_SURVEY.pending.has(seaKey(x.a,x.b))){if(fresh<=0)continue;fresh--;}}
-    const q=optxQuote(x.a,x.b);if(q&&q.pb<=T.pay)out.push(q);
+    let q=optxQuote(x.a,x.b);
+    if(!q&&ignorePay&&!modeOn('autarky')&&dfAllowed(x.a,x.b)&&glassLvl()>=2){
+      const sub=isSub(x.a,x.b),sc=sub?subDfCable(x.a,x.b):null,km=sc?sc.km:landKm(x.a,x.b),sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
+      if(sysSpanOk(sys,km)&&!glassNoWhy(km,!!sc,false))q={k:x.a+'|'+x.b,a:x.a,b:x.b,sub:!!sc,iru:true,rg:0,km:Math.round(km),cost:Math.round(sysCost(sys)+ampCount(km)*ampUp(false)*sysHx(sys)),days:leadDays(IRU_DAYS),mo:1,pb:1};}
+    if(q&&(ignorePay||q.pb<=T.pay))out.push({...q,pri});
     if(++n%2===0)yield DAY_REST;}};
-  yield* evalList(w.slice(0,48));
+  yield* evalList(p0.slice(0,12),2,true);
+  yield* evalList(w.slice(0,64),1,false);
   if(!fastOnly){
     const c=[];let step=0;
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){
@@ -85,8 +102,8 @@ function* optxPlanRun(fastOnly){const T=S.optx,ps=Object.keys(S.pops).sort(),hav
       const km=sub?Math.max(500,kmBetween(a,b)*1.3):Math.max(200,landKm(a,b)),est=sub?km*10000:km*4000;
       c.push({a,b,v,roi:v/est});}
     c.sort((x,y)=>y.roi-x.roi||y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
-    yield* evalList(c.slice(0,48));}
-  return out.sort((x,y)=>x.pb-y.pb||y.mo-x.mo);}
+    yield* evalList(c.slice(0,48),0,false);}
+  return out.sort((x,y)=>(y.pri||0)-(x.pri||0)||(x.pri===1?y.mo-x.mo||x.pb-y.pb:x.pb-y.pb||y.mo-x.mo));}
 function optxPlan(){const g=optxPlanRun(false);for(;;){const s=g.next();if(s.done)return s.value;}}
 // The build itself: the player's own order (orderDf / orderCable), muted, so it costs what the click costs. true if laid.
 function optxBuild(q){const n0=S.links.length,c0=S.cash;

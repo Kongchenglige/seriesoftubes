@@ -31,14 +31,31 @@ const qlCanTest=()=>qlOn()&&(qlKind()==='metro'||qlWanted());
    S and R are put back after, as in opsDarkTrial(), and so are the tables routing keeps (29-route-cache.js): a dark metro
    moves their keys, and tomorrow would build them all again. */
 const qlShare=x=>R.cityDem[x]>1?(R.citySrv[x]||0)/R.cityDem[x]:0;
+// N-1 bottlenecks captured from the most recent failing metro trial (runtime-only, never saved).
+let QL_LAST_BN=null;const QL_BN=new Map();
+function qlTrialScan(c,R0){const byE=new Map(),satP=[],satX=[];
+  for(const l of S.links){if(l.kind==='vxc'||linkDown(l)||l.a===c||l.b===c)continue;const cap=capOf(l);if(!(cap>0))continue;
+    const ld=(R.load&&R.load[l.id])||0;if(ld<cap*0.95)continue;
+    const k=edgeKey(l),ld0=(R0.load&&R0.load[l.id])||0,d=Math.max(0,ld-ld0);
+    if(!(d>(byE.get(k)||-1)))continue;byE.set(k,d);}
+  const satL=[...byE.entries()].sort((a,b)=>b[1]-a[1]).slice(0,48).map(x=>x[0]);
+  for(const p of S.pni)if(p.city!==c&&pniOn(p)&&((R.usePni&&R.usePni[p.id])||0)>=lagCap(pniG(p),p.n)*0.95){satP.push(p.id);if(satP.length>=48)break;}
+  for(const x in S.ixp)if(ixCity(x)!==c&&!S.myIx[x]&&((R.useIx&&R.useIx[x])||0)>=ixCap(x)*0.95){satX.push(x);if(satX.length>=24)break;}
+  return {L:satL,P:satP,X:satX};}
+function qlHotSet(){const L=new Set(),P=new Set(),X=new Set();
+  if(!S||!S.ql||!S.ql.m)return {L,P,X};
+  for(const [c,v] of QL_BN){if(v.s!==S||!qlFresh(c)||!(S.ql.m[c]&&S.ql.m[c].b&&S.ql.m[c].b.length)){QL_BN.delete(c);continue;}
+    for(const k of v.L)L.add(k);for(const id of v.P)P.add(id);for(const x of v.X)X.add(x);}
+  return {L,P,X};}
 // The key may also name a cut, alone or with the metro (levels 17 to 32: qxSplit() in 99-quality-trials.js).
-function qlMetroTrial({metro:key,f0}){const {c,u,keep}=qxSplit(key),p=c&&S.pops[c];if(c&&!p)return [];const R0=R,hot=UI.hotMap,d0=p&&p.down,K={...RC},ef0=EF_LITE,
+function qlMetroTrial({metro:key,f0}){const {c,u,keep}=qxSplit(key),p=c&&S.pops[c];if(c&&!p){QL_LAST_BN=null;return [];}const R0=R,hot=UI.hotMap,d0=p&&p.down,K={...RC},ef0=EF_LITE,
     L=u?S.links.filter(l=>cutHits(l,u)):[],e0=L.map(l=>l.cut);
   try{EF_LITE=true;RC.on=false;if(p)p.down=S.day+1;for(const l of L)l.cut=Math.max(l.cut||0,S.day+1);compute();const out=[];for(const x in f0)if(x!==c&&f0[x]>0&&R.cityDem[x]>1){const f=qlShare(x)/f0[x];if(f<keep)out.push([x,f]);}
+    QL_LAST_BN=out.length&&c?qlTrialScan(c,R0):null;
     return out.sort((a,b)=>a[1]-b[1]).map(x=>x[0]);}
   finally{EF_LITE=ef0;if(p){if(d0===undefined)delete p.down;else p.down=d0;}L.forEach((l,i)=>{if(e0[i]===undefined)delete l.cut;else l.cut=e0[i];});R=R0;UI.hotMap=hot;Object.assign(RC,K);}}
 const qlAsk=c=>({metro:c,f0:Object.fromEntries(Object.keys(S.pops).map(x=>[x,qlShare(x)]))});
-const qlPut=(c,b)=>{S.ql.m[c]={d:S.day,b:b.slice(0,12)};};
+const qlPut=(c,b)=>{S.ql.m[c]={d:S.day,b:b.slice(0,12)};if(b.length&&QL_LAST_BN)QL_BN.set(c,{s:S,d:S.day,...QL_LAST_BN});else QL_BN.delete(c);QL_LAST_BN=null;};
 // Which metro is due: never tested first, then the oldest; one that passed keeps for QL_AGAIN days. Past level 14 only an
 // emergency network needs it, less often.
 function qlDue(d){const m=qlKind()==='metro';if(!m&&!qlWanted())return null;
