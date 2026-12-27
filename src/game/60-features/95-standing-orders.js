@@ -930,19 +930,30 @@ const OPS_RUN={
        const p=S.pops[c],rt=p.routers||1,m=RG[p.rgen||0],u=clamp((R.nodeLoad[c]||0)/(R.nodeCap[c]||1),0,1);
        return {c,p,rt,m,kw:qxKw(m)*rt*(QX_IDLE_P+(1-QX_IDLE_P)*u),ld:R.nodeLoad[c]||0};
      }).sort((a,b)=>b.kw-a.kw);
-     const allModels=RG.map((m,i)=>({i,m,kw:qxKw(m)})).filter(x=>rgOpen(x.i)&&(rgNew(x.i)||shelfN(x.i)>0)).sort((a,b)=>a.kw-b.kw);
-     const rAt=S.ops.on.routers?opsP('routers','at')/100:0.8,pKeep=Math.max(0.5,rAt-0.12);
+     const openModels=RG.map((m,i)=>({i,m,kw:qxKw(m)})).filter(x=>rgOpen(x.i)).sort((a,b)=>a.kw-b.kw);
+     const newModels=openModels.filter(x=>rgNew(x.i)||shelfN(x.i)>0);
+     const rAt=S.ops.on.routers?opsP('routers','at')/100:0.8,pKeep=Math.max(0.5,rAt-0.12),cKeep=Math.max(1.35,1/pKeep);
+     const coreMin=c=>coreOn()&&coreRun()>0&&inCore(c)?RG[S.pops[c].rgen||0].cls:0;
+     const pickSmall=(c,rt,m,ld,pu,maxRatio=0.9)=>{const minCls=coreMin(c);
+       const ok=x=>x.i!==(S.pops[c].rgen||0)&&x.m.cls>=minCls&&x.kw<qxKw(m)*maxRatio&&x.m.cap*rt>=ld*cKeep&&pu<=x.m.ports*rt*pKeep&&!modelFits(c,x.i);
+       return newModels.find(x=>(rgNew(x.i)||shelfN(x.i)>=rt)&&ok(x))||openModels.find(ok)||null;};
      let opsW=0;
-     for(const {c,p,rt,m,ld} of pops){if(opsW>=16)break;
-       const pu=portsUsed(c);
-       // Swap to a lower-wattage fitting model FIRST while rt>1 (100% hitless rolling swap) or pop is idle.
-       if(rt>1||popIdle(c)){
-         const pickM=allModels.find(x=>x.i!==(p.rgen||0)&&x.kw<qxKw(m)*0.9&&x.m.cap*rt>=ld*1.35&&(rgNew(x.i)||shelfN(x.i)>=rt)&&!modelFits(c,x.i));
-         if(pickM){const cost=Math.max(0,swapNet(c,pickM.i,0));if(X.can('lean',cost)&&X.pay('lean',()=>{const g0=p.rgen||0;ACT.upRouter({city:c,g:pickM.i});return (p.rgen||0)!==g0;})){X.did('lean',c);opsW++;yield;continue;}}}
-       // Then remove redundant extra idle routers (keeps resale cash, instant, hitless), leaving headroom below routers.at so routers/lean never ping-pong.
-       if(rt>1&&!needR2.has(c)&&(rt-1)*m.cap>=ld*Math.max(1.35,1/pKeep)&&pu<=portsMax(c,undefined,rt-1)*pKeep&&
+     for(const {c,p,rt,m,ld} of pops){if(opsW>=32)break;
+       const pu=portsUsed(c),minRt=needR2.has(c)?2:1;
+       // First remove redundant extra idle routers (down to 2 if a customer requires dual routers, else 1), keeping headroom below routers.at so routers/lean never ping-pong.
+       if(rt>minRt&&(rt-1)*m.cap>=ld*cKeep&&pu<=portsMax(c,undefined,rt-1)*pKeep&&
          !S.pni.some(x=>x.city===c&&(Math.max(x.n||1,(x.up&&x.up.n)||1,opsPniWantN(x))>pniLagMax(c,rt-1)||(pniOn(x)&&(x.n||1)>=pniLagMax(c,rt-1)&&(R.usePni[x.id]||0)>=lagCap(pniG(x),x.n)*0.7)))){
-         if(X.pay('lean',()=>{const r0=p.routers;ACT.rmRouter({city:c});return (p.routers||1)<r0;})){X.did('lean',c);opsW++;yield;}}}
+         if(X.pay('lean',()=>{const r0=p.routers;ACT.rmRouter({city:c});return (p.routers||1)<r0;})){X.did('lean',c);opsW++;yield;continue;}}
+       // Swap to a lower-wattage fitting model (prefers new/shelf models, falls back to used EoS models when all smaller models are retired).
+       if(rt>1||popIdle(c)){
+         const pickM=pickSmall(c,rt,m,ld,pu,0.9);
+         if(pickM){const cost=Math.max(0,swapNet(c,pickM.i,0));if(X.can('lean',cost)&&X.pay('lean',()=>{const g0=p.rgen||0;ACT.upRouter({city:c,g:pickM.i});return (p.rgen||0)!==g0;})){X.did('lean',c);opsW++;yield;continue;}}}
+       // Single-router POP on a huge oversized chassis: hitless rolling swap via temporary 2nd router (add -> swap -> remove) so service never drops.
+       else if(rt===1&&qxKw(m)>=20&&rMax(c)>=2){
+         const pickM=pickSmall(c,1,m,ld,pu,0.5);
+         if(pickM){const addC=addCost(c),estCost=addC+Math.max(0,RG[pickM.i].cost*2);
+           if(X.can('lean',estCost)&&X.pay('lean',()=>{const g0=p.rgen||0;ACT.addRouter({city:c});if((p.routers||1)<2)return false;
+             ACT.upRouter({city:c,g:pickM.i});ACT.rmRouter({city:c});return (p.rgen||0)!==g0;})){X.did('lean',c);opsW++;yield;continue;}}}}
    }
    // 3. Port efficiency: offload maxed-out saturated public IX ports to low pref when alternate peering exists,
    // and trim oversized PNI/IX/Transit LAGs and idle ports (paying real ETFs).
