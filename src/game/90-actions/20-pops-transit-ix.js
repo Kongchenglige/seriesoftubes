@@ -7,10 +7,22 @@ Object.assign(ACT,{
  ad:({city})=>{const p=S.pops[city];if(!p||!p.bb)return;if(!spend(8000))return;p.boost=S.day+30;floater(CITY[city].x,CITY[city].y-30,tr('common.ad_campaign'),'#FF8A3D');after();},
  buyTransit:({city,net,tier,term})=>{tier=+tier;term=TERM_T.includes(+term)?+term:12;if(scnRule('noTransit')){toast(tr('pops_transit_ix.no_transit_in_this_scenario_peering'),'bad');sfx('err');return;}if(!S.pops[city]||!NET[net]||!sellsAt(NET[net],city)||!PORT[tier])return;if(!portOk(city,tier)){toast(tr('actions.your_router_can_t_take_a',{port:PORT[tier].n}),'bad');sfx('err');return;}const ex=S.transit.find(t=>t.city===city&&t.net===net);if(ex&&tier<=ex.tier)return;if(!portGate(city,ex?(PORT_SLOT(tier)-PORT_SLOT(ex.tier))*(ex.n||1):PORT_SLOT(tier)))return;if(!spend(PORT[tier].setup*(ex&&ex.n||1)))return;if(ex)ex.tier=tier;else S.transit.push({id:uid(),city,net,tier,down:0,...(premOnlyAt(NET[net],city)?{premium:true}:{}),...(termsOn()?{tm:term,...termOf('t',S.day,term)}:{})});toast(tr('pops_transit_ix.net_transit_is_live_in_city',{net:esc(netName(net)),city:cityName(city)}),'good');after();},
  lagT:({id,d})=>{d=+d;if(d!==1&&d!==-1)return;const t=S.transit.find(x=>x.id===id);if(!t)return;const n=(t.n||1)+(+d);if(n<1||n>LAG_MAX)return;if(+d>0){if(!portOk(t.city,t.tier)||!portGate(t.city,PORT_SLOT(t.tier)))return;if(!spend(PORT[t.tier].setup))return;}else if(!etfPay(etfTo(t,{n})))return;t.n=n;if(t.site)t.site=t.site.slice(0,n);toast(+d>0?tr('pops_transit_ix.lag_member_added_net_in_city',{net:esc(netName(t.net)),city:cityName(t.city),lag:lagName(t.tier,n)}):tr('pops_transit_ix.lag_member_removed'),'good');after();},
- lagP:({id,d})=>{d=+d;if(d!==1&&d!==-1)return;const p=S.pni.find(x=>x.id===id);if(!p)return;const n=(p.n||1)+(+d);const Q=S.pops[p.city],top=pniLagTop(Q);if(n<1||n>PNI_LAG_MAX*2)return;if(d>0&&n>pniLagMax(p.city)){if(n>top&&Q&&Q.site2)return;toast(n>top?tr('pops_transit_ix.pni_full_second_site',{n:n-1,max:PNI_LAG_MAX*2}):tr('pops_transit_ix.this_pni_already_bundles_n_ports',{n:n-1,more:PNI_LAG_RT,max:top}),'bad');sfx('err');return;}if(d>0&&(!pniOn(p)||p.up||msfNope(p.net,p.city)))return;if(+d>0&&(!portGate(p.city,PORT_SLOT(p.tier))||!spend(1500+PORT[p.tier].setup/2)))return;
-   // A LAG member is an augment: the big networks take months for that too.
-   // Past one building's bundle the LAG is split over two.
-   if(d>0){if(n>PNI_LAG_MAX)p.site=siteTwo(p.site,Q);const lead=pniLead(p.net);p.up={tier:p.tier,n,ready:S.day+lead,g1:!!p.g1};if(!lead)pniUpDone(p);toast(lead?tr('pops_transit_ix.augment_ordered_with_net_eta',{net:esc(netName(p.net)),eta:pniWhen(lead)}):tr('pops_transit_ix.augment_with_net_is_up',{net:esc(netName(p.net)),port:p.n+'×'+pniPN(p)}),'good');after();return;}if(!etfPay(etfDiff(etfP,p,{n})))return;p.n=n;if(p.site)p.site=p.site.slice(0,n);sfx('build');after();},
+ lagP:({id,d})=>{d=Math.trunc(+d);if(!(d===-1||(Number.isInteger(d)&&d>=1)))return;const p=S.pni.find(x=>x.id===id);if(!p)return;
+   const amend=d>0&&!!p.up;if(amend&&(p.up.tier!==p.tier||!!p.up.g1!==!!p.g1))return;
+   const baseN=amend?(p.up.n||1):(p.n||1),n=baseN+d,Q=S.pops[p.city],top=pniLagTop(Q),hardMax=PNI_LAG_MAX*SITE_MAX;
+   if(n<1||n>hardMax)return;
+   if(d>0&&n>pniLagMax(p.city)){if(n>top&&siteN(Q)>=SITE_MAX)return;toast(n>top?tr('pops_transit_ix.pni_full_second_site',{n:baseN,max:hardMax}):tr('pops_transit_ix.this_pni_already_bundles_n_ports',{n:baseN,more:PNI_LAG_RT,max:top}),'bad');sfx('err');return;}
+   if(d>0&&(!pniOn(p)||msfNope(p.net,p.city)))return;
+   const unitCost=1500+PORT[p.tier].setup/2;
+   if(d>0&&(!portGate(p.city,PORT_SLOT(p.tier)*d+pniResv(p.city))||!spend(unitCost*d)))return;
+   // A LAG member (or bulk batch / amendment) is an augment: the big networks take months for that too.
+   // Past one building's bundle the LAG is split across enough buildings (32 members per building).
+   if(d>0){if(n>PNI_LAG_MAX)p.site=siteSpan(p.site,Q,Math.ceil(n/PNI_LAG_MAX));const lead=pniLead(p.net);
+     if(amend){p.up.n=n;p.up.ready=Math.max(p.up.ready,S.day+lead);if(p.up.ready<=S.day)pniUpDone(p);}
+     else{p.up={tier:p.tier,n,ready:S.day+lead,g1:!!p.g1};if(!lead)pniUpDone(p);}
+     const rem=p.up?Math.max(0,p.up.ready-S.day):0;
+     toast(rem?tr('pops_transit_ix.augment_ordered_with_net_eta',{net:esc(netName(p.net)),eta:pniWhen(rem)}):tr('pops_transit_ix.augment_with_net_is_up',{net:esc(netName(p.net)),port:p.n+'×'+pniPN(p)}),'good');after();return;}
+   if(!etfPay(etfDiff(etfP,p,{n})))return;p.n=n;if(p.site)p.site=p.site.slice(0,n);sfx('build');after();},
  lagIx:({city,d})=>{d=+d;if(d!==1&&d!==-1||d>0&&modeOn('outcast'))return;if(!isIx(city)||S.ixp[city]===undefined||S.myIx[city]||!S.pops[ixCity(city)])return;S.ixn=S.ixn||{};const n=(S.ixn[city]||1)+(+d);if(n<1||n>LAG_MAX)return;if(+d>0&&(!portGate(ixCity(city),PORT_SLOT(S.ixp[city]))||!spend(ixPortMo(city,S.ixp[city]))))return;S.ixn[city]=n;if(S.ixSite&&S.ixSite[city])S.ixSite[city]=S.ixSite[city].slice(0,n);sfx('build');after();},
  // One tap and Undo (74-undo.js): a port past its term costs nothing to cancel and comes back exactly. ok: no Undo (the
  // dashboard's own two taps, agents). Mid-term, the early termination fee (37-supplier-terms.js) on the second tap.

@@ -52,7 +52,8 @@ const SITE_MAX=4,SITE_COST=[0,SITE2_COST,1500000,6000000],SITE_MO=[0,SITE2_MO,40
   siteN=p=>!p||!p.site2?1:Math.max(2,Math.min(SITE_MAX,p.sites||2)),siteMo=p=>{let m=0;for(let i=1,n=siteN(p);i<n;i++)m+=SITE_MO[i];return m;};
 // The letters of a POP's buildings; v cut down to the ones it has (always at least one); v or, when it is one building, a pair.
 const sitesOf=p=>'abcd'.slice(0,siteN(p)),siteIn=(v,p)=>{let o='';if(typeof v==='string')for(const x of sitesOf(p))if(v.includes(x))o+=x;return o||'a';},
-  siteTwo=(v,p)=>v&&v.length>1?v:siteIn((v||'a')+[...sitesOf(p)].find(x=>x!==(v||'a')),p);
+  siteTwo=(v,p)=>v&&v.length>1?v:siteIn((v||'a')+[...sitesOf(p)].find(x=>x!==(v||'a')),p),
+  siteSpan=(v,p,k)=>{let s=siteIn(v,p);for(const x of sitesOf(p))if(s.length<k&&!s.includes(x))s+=x;return siteIn(s,p);};
 const SITE2_N=[tr('economy.the_other_building'),tr('economy.campus_b_the_one_with_parking'),tr('economy.across_the_river_dc'),tr('common.the_annex'),tr('economy.suburban_mega_shed'),tr('economy.the_cheaper_one'),tr('economy.formerly_a_shopping_mall'),tr('common.bunker_two')];
 // A city's buildings: '#' becomes a site number from 1 to dcN (dc2N for the second building) that stays put for this network.
 const siteNo=(name,n)=>name.replace('#',1+((S&&S.asn)|0)%(n||1));

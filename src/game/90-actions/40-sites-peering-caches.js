@@ -1,5 +1,5 @@
-// A PNI over one building's bundle needs two: true, with a toast, when x is that big.
-function pniTwoSites(x){const n=Math.max(x.n||1,(x.up&&x.up.n)||1);if(n<=PNI_LAG_MAX)return false;toast(tr('sites_peering_caches.pni_needs_two_sites',{net:esc(netName(x.net)),n,max:PNI_LAG_MAX}),'bad');sfx('err');return true;}
+// A PNI over the buildings' bundle limit needs more buildings: true, with a toast, when x is that big.
+function pniTwoSites(x,lim=PNI_LAG_MAX){const n=Math.max(x.n||1,(x.up&&x.up.n)||1);if(n<=lim)return false;toast(tr('sites_peering_caches.pni_needs_two_sites',{net:esc(netName(x.net)),n,max:lim}),'bad');sfx('err');return true;}
 // Where a port or a cache box (k 'c') is, null when it is gone; and putting it somewhere.
 const siteAt=(k,id)=>{if(k==='ix')return S.ixp[id]===undefined?null:(S.ixSite||{})[id]||'a';const o=k==='c'?S.caches.find(x=>x.id===id):siteConn(k,id);return o?o.site||'a':null;};
 const sitePut=(k,id,s)=>{if(k==='ix')(S.ixSite=S.ixSite||{})[id]=s;else (k==='c'?S.caches.find(x=>x.id===id):siteConn(k,id)).site=s;};
@@ -12,12 +12,12 @@ Object.assign(ACT,{
  rmSite:({city})=>{const p=S.pops[city];if(!p||!p.site2)return;const n=siteN(p);if((p.routers||1)>RMAX*(n-1)){toast(tr('sites_peering_caches.routers_in_site_x',{site:'ABCD'[n-1],n:RMAX*(n-1)}),'bad');sfx('err');return;}
    // Closing a dark building would bring its share of the routers back mid-outage.
    if(n>2&&siteDown(city,'abcd'[n-1])){toast(tr('sites_peering_caches.site_x_is_dark',{site:'ABCD'[n-1]}),'bad');sfx('err');return;}
-   if(n===2&&S.pni.some(x=>x.city===city&&pniTwoSites(x)))return;
+   if(S.pni.some(x=>x.city===city&&pniTwoSites(x,PNI_LAG_MAX*(n-1))))return;
    if(UI.confirm!=='site'+city){UI.confirm='site'+city;renderPanel();return;}UI.confirm=null;if(n>2){p.sites=n-1;if(n===3)delete p.sites;
-     // What was plugged in there moves to the buildings left, a bundle too big for one to two of them.
-     const w=(v,big)=>{const s=siteIn((v||'a').replace('abcd'[n-1],''),p);return big?siteTwo(s,p):s;};
+     // What was plugged in there moves to the buildings left, a bundle too big for one to enough of them.
+     const w=(v,need)=>{const s=siteIn((v||'a').replace('abcd'[n-1],''),p);return need>1?siteSpan(s,p,need):s;};
      for(const t of S.transit)if(t.city===city)t.site=w(t.site);
-     for(const x of S.pni)if(x.city===city){x.site=w(x.site,Math.max(x.n||1,(x.up&&x.up.n)||1)>PNI_LAG_MAX);if(x.up&&x.up.site){x.up.site=w(x.up.site);if(x.up.site.length<2)delete x.up.site;}}
+     for(const x of S.pni)if(x.city===city){const mn=Math.max(x.n||1,(x.up&&x.up.n)||1);x.site=w(x.site,Math.ceil(mn/PNI_LAG_MAX));if(x.up&&x.up.site){x.up.site=w(x.up.site);if(x.up.site.length<2)delete x.up.site;}}
      for(const x of S.caches)if(x.city===city)x.site=w(x.site);
      if(S.ixSite)for(const x of ixIdsIn(city))if(S.ixSite[x])S.ixSite[x]=w(S.ixSite[x]);
      after();return;}p.site2=0;p.sdown=null;p.ringcut=0;for(const t of S.transit)if(t.city===city)t.site='a';for(const x of S.pni)if(x.city===city)x.site='a';for(const x of S.caches)if(x.city===city)x.site='a';if(S.ixSite)for(const x of ixIdsIn(city))delete S.ixSite[x];after();},
@@ -26,7 +26,7 @@ Object.assign(ACT,{
    if(typeof s!=='string'||s!==siteIn(s,S.pops[k==='ix'?ixCity(id):o.city]))return;
    if(k==='ix'&&S.myIx[id]){S.ixSite=S.ixSite||{};S.ixSite[id]=s;after();return;}
    const L=s.length,n=()=>k==='ix'?((S.ixn||{})[id]||1):(o.n||1);
-   if(k==='p'&&L<2&&pniTwoSites(o))return;
+   if(k==='p'&&pniTwoSites(o,L*PNI_LAG_MAX))return;
    if(L>n()&&!(k==='p'&&o.up&&o.up.n>=L)&&(L>2||n()>1)){toast(tr('site_plan.needs_members',{n:L,have:n()}),'bad');sfx('err');return;}
    if(k==='p'&&o.up)delete o.up.site;
    if(L>n()){const before=n();if(!(k==='p'&&o.up)){if(k==='t')ACT.lagT({id,d:1});else if(k==='p')ACT.lagP({id,d:1});else ACT.lagIx({city:id,d:1});}
