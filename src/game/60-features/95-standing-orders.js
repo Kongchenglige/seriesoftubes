@@ -647,7 +647,9 @@ const OPS_RUN={
    // Buyers the fiber cannot serve count as much as your own traffic (#347): waves for bigger optics, spectrum too for a
    // bigger line system. The routes are worked out once a night; the line system swap still never darkens a fiber with
    // a customer on it (opsDark()).
-   const rs=S.cm?cmRoutes():null,sold=rs&&cmSold(rs),press=(l,w)=>!!rs&&cmPress(l,rs,sold,w);
+   const rs=S.cm?cmRoutes():null,sold=rs&&cmSold(rs),ids=rs?linkIds():null,gwBy=rs?new Map():null;
+   if(gwBy)for(const b of S.biz)if(b.type==='mwave'&&b.gw>S.day-180){const a=gwBy.get(b.link);if(a)a.push(b);else gwBy.set(b.link,[b]);}
+   const press=(l,w)=>!!rs&&cmPress(l,rs,sold,w,fu,gwBy,ids);
    const ls=S.links.filter(l=>l.kind==='df'&&!l.seat&&l.ready<=S.day&&!(l.eqDown>S.day)&&!(l.cut>S.day)).sort((a,b)=>u(b)-u(a));
    for(const l of ls){
      // Real optics: one pair at a time up the ladder, as a migration (39-line-systems.js): hitless where its channels move
@@ -692,22 +694,27 @@ const OPS_RUN={
  // Modernize: on each lit fiber, the smallest optics first, each swapped for the chosen model (or the most Gbps that reaches
  // there) while it carries more on that fiber. Hitless, as by hand: one out to the spares shelf, the new one in. Capacity
  // only grows, so one routing a fiber is enough.
- *optmod(X){const to=opsP('optmod','to'),fu=fiberUse(),leanTidy=!!(S.ops.on.lean&&opsP('lean','tidy'));
+ *optmod(X){const to=opsP('optmod','to'),fu=fiberUse(),leanTidy=!!(S.ops.on.lean&&opsP('lean','tidy')),pUsed=portsAt(Object.keys(S.pops)),pMax=new Map(),optKeys=Object.keys(OPT);
+   for(const c of pUsed.keys())pMax.set(c,portsMax(c)+1e-9);
    for(const l of S.links){if(l.kind!=='df'||l.seat||l.ready>S.day||l.eqDown>S.day||l.cut>S.day||!(l.ch||[]).length)continue;
-     const ports=(o,c)=>S.pops[c]?chPorts(o,c,undefined,l):0;let n=0;
+     const ports=(o,c)=>S.pops[c]?chPorts(o,c,undefined,l):0,topG=to==='best'?optTop(l):(own(OPT,to)?optG(to,l):0);
+     if(!(topG>0))continue;
+     let n=0;
      for(let step=0;step<chMax(l);step++){const cnt={};for(const k of l.ch)cnt[k]=(cnt[k]||0)+1;
        const lit=Object.keys(cnt).sort((a,b)=>optG(a,l)-optG(b,l)),o1=lit[0];if(!o1)break;
-       const room=(o2,c)=>!S.pops[c]||portsUsed(c)+ports(o2,c)-ports(o1,c)<=portsMax(c)+1e-9;
+       const g1=optG(o1,l);if(g1>=topG||(to!=='best'&&o1===to))break;
+       const room=(o2,c)=>!S.pops[c]||(pUsed.get(c)||0)+ports(o2,c)-ports(o1,c)<=pMax.get(c);
        const curCap=dfCap(l),ld=(R.load&&R.load[l.id])||0;
-       const tidyOk=o2=>{if(!leanTidy||l.standby)return true;const nc=curCap+optG(o2,l)-optG(o1,l);return nc>0&&ld/nc>=QX_IDLE*3;};
+       const tidyOk=o2=>{if(!leanTidy||l.standby)return true;const nc=curCap+optG(o2,l)-g1;return nc>0&&ld/nc>=QX_IDLE*3;};
        // Asked with one channel already out: a fiber with no free channel refuses any optic.
        const ch0=l.ch,i1=ch0.indexOf(o1);l.ch=ch0.filter((k,i)=>i!==i1);let o2;
-       try{const ok=o=>own(OPT,o)&&optG(o,l)>optG(o1,l)&&tidyOk(o)&&!chWhy(l,o,fu)&&room(o,l.a)&&room(o,l.b);
-         o2=to==='best'?Object.keys(OPT).filter(ok).sort((a,b)=>optG(b,l)-optG(a,l)||optCost(a)-optCost(b))[0]:ok(to)?to:null;}finally{l.ch=ch0;}if(!o2)break;
+       try{const ok=o=>own(OPT,o)&&optG(o,l)>g1&&tidyOk(o)&&!chWhy(l,o,fu)&&room(o,l.a)&&room(o,l.b);
+         o2=to==='best'?optKeys.filter(ok).sort((a,b)=>optG(b,l)-optG(a,l)||optCost(a)-optCost(b))[0]:ok(to)?to:null;}finally{l.ch=ch0;}if(!o2)break;
        const n2=(cnt[o2]||0)+1,cost=opticCountCost(l,o2,n2);if(!X.can('optmod',cost))break;
        if(!X.pay('optmod',()=>{ACT.setChCount({id:l.id,o:o1,n:cnt[o1]-1});if(l.ch.filter(k=>k===o1).length!==cnt[o1]-1)return false;ACT.setChCount({id:l.id,o:o2,n:n2});
          if(l.ch.filter(k=>k===o2).length===n2)return true;ACT.setChCount({id:l.id,o:o1,n:cnt[o1]});return false;}))break;
-       n++;X.did('optswap',l.a+'|'+l.b+' '+fmtCap(optG(o1,l))+'→'+fmtCap(optG(o2,l)));}
+       for(const c of [l.a,l.b])if(S.pops[c])pUsed.set(c,(pUsed.get(c)||0)+ports(o2,c)-ports(o1,c));
+       n++;X.did('optswap',l.a+'|'+l.b+' '+fmtCap(g1)+'→'+fmtCap(optG(o2,l)));}
      if(n)yield;}},
  // The boxes sorted by POP once: the boxes racked at one POP change no other POP's plan.
  *caches(X){const g=opsP('caches','g'),up=opsP('caches','up'),by=new Map();for(const x of S.caches){const a=by.get(x.city);if(a)a.push(x);else by.set(x.city,[x]);}

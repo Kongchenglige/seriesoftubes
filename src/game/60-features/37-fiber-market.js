@@ -105,7 +105,7 @@ function cmIdx(r,p,s,i,d,fc){const D=cmDem(r,p,d,fc),H=cmHeat(r,p,d,fc);return c
 // Managed waves sold on a fiber (to computer-run carriers and to players), in Gbps: they come off what your own
 // traffic gets (dfCap0()).
 let CM_MW=null,CM_V=0;
-function mwG(l){if(!S||!S.biz)return 0;if(!CM_MW||CM_MW.b!==S.biz||CM_MW.n!==S.biz.length||CM_MW.v!==CM_V){const m=new Map();
+function mwG(l){if(!S)return 0;if(S._mw)return S._mw[l.id]||0;if(!S.biz)return 0;if(!CM_MW||CM_MW.b!==S.biz||CM_MW.n!==S.biz.length||CM_MW.v!==CM_V){const m=new Map();
     for(const b of S.biz)if(b.type==='mwave'&&b.link)m.set(b.link,(m.get(b.link)||0)+(b.slots||0)*(b.g||100));if(S.fed)fedWaveSold(m);CM_MW={b:S.biz,n:S.biz.length,v:CM_V,m};}
   return CM_MW.m.get(l.id)||0;}
 // How much of a product a fiber has spare, after the share kept back for your own traffic (spectrum slots, or lit
@@ -115,9 +115,9 @@ const cmFreeG=(l,hold=cmHoldL(l))=>dfCap0(l)-(R.load[l.id]||0)*1.05-hold/100*dfL
 // Real optics: a managed wave rides a transponder, never a pluggable in your router (waves sold on one before keep running).
 const cmTp=o=>!optRw()||!!OPT[o]&&OPT[o].sys==='roadm',cmTpG=l=>(l.ch||[]).reduce((a,c)=>a+(cmTp(c)?optG(c,l):0),0);
 const cmOptG=l=>Math.max(0,...(l.ch||[]).filter(cmTp).map(c=>optG(c,l)));
-function cmSpare(l,p,hold=cmHoldL(l)){
-  if(p==='spec')return Math.max(0,freeCh(l)-Math.ceil(hold/100*wwMax(l)));
-  if(p==='iru')return l.own&&pairFree(l)&&!(l.cut>S.day)?1:0;
+function cmSpare(l,p,hold=cmHoldL(l),u){
+  if(p==='spec')return Math.max(0,freeCh(l,u)-Math.ceil(hold/100*wwMax(l)));
+  if(p==='iru')return l.own&&pairFree(l,u)&&!(l.cut>S.day)?1:0;
   return cmOptG(l)<CM_G[p]?0:Math.max(0,Math.floor(Math.min(cmFreeG(l,hold),optRw()?cmTpG(l)-mwG(l):Infinity)/CM_G[p]));}
 const cmWhat=(l,p,n)=>p==='spec'?wwWhat(l,n):p==='iru'?tr('requirements.a_spare_fiber_pair_in_your',{a:cityName(l.a),b:cityName(l.b)}):trn('market.n_g_wave_on',n,{g:fmtCap(CM_G[p]),a:cityName(l.a),b:cityName(l.b)});
 // A sale: a new carrier on this fiber, or more of the same product for one that already rents here.
@@ -130,7 +130,7 @@ function cmSell(l,p,n,rate,up){const t=p==='spec'?'wwave':p==='iru'?'dfpair':'mw
   floater((CITY[l.a].x+CITY[l.b].x)/2,(CITY[l.a].y+CITY[l.b].y)/2-20,tr('common.signed'),'#16A866');}
 // What one fiber can still sell of a product right now, whatever is listed: free spectrum, lit capacity your traffic
 // is not using, a free pair.
-function cmCan(l,p){if(!fiberOk({link:l.id,type:p==='iru'?'dfpair':'wwave'}))return 0;return p==='spec'?Math.max(0,freeCh(l)):p==='iru'?cmSpare(l,'iru'):cmSpare(l,p,0);}
+function cmCan(l,p,u,ids){if(!fiberOk({link:l.id,type:p==='iru'?'dfpair':'wwave'},ids))return 0;return p==='spec'?Math.max(0,freeCh(l,u)):p==='iru'?cmSpare(l,'iru',undefined,u):cmSpare(l,p,0,u);}
 /* News: incidents that cut glass become news the next morning, and every so often something happens on its own.
    Each one is a shock on a route, around a city, or on every subsea route, for some products, for a while. */
 const CM_NEWS={
@@ -155,28 +155,29 @@ function cmShocks(d){const C=S.cm;C.sh=C.sh.filter(x=>x.until>d);
 /* Once a day: news, then on every route the broker lists what your thresholds allow (spare after the share kept back,
    while demand is at least your minimum and the price at least your floor) or takes it off, then each listing may
    find a buyer: the more room the route has left and the hotter it is, the sooner; the fastest fiber sells first. */
-function cmList1(r,p,s,d){const c=S.cm.p[p],lk=CM_L[p];if(!cmOn(r.k,p)||S.cm.off[r.k])return;const ok=cmDem(r,p,d)>=c.min&&cmIdx(r,p,s,0,d)*100>=cmFloor(r.k,p);
+function cmList1(r,p,s,d,u){const c=S.cm.p[p],lk=CM_L[p];if(!cmOn(r.k,p)||S.cm.off[r.k])return;const ok=cmDem(r,p,d)>=c.min&&cmIdx(r,p,s,0,d)*100>=cmFloor(r.k,p);
   // What you listed by hand stays listed on top of what the thresholds allow, up to what the fiber has free.
-  for(const l of r.ls){const h=cmHand(l,lk),n=Math.min(ok?cmSpare(l,p)+h:h,h?(p==='spec'?freeCh(l):1):Infinity);if(n>0)cmLs(l)[lk]=n;else if(l.list)l.list[lk]=0;}}
+  for(const l of r.ls){const h=cmHand(l,lk),n=Math.min(ok?cmSpare(l,p,undefined,u)+h:h,h?(p==='spec'?freeCh(l,u):1):Infinity);if(n>0)cmLs(l)[lk]=n;else if(l.list)l.list[lk]=0;}}
 // The listings as the thresholds want them right now (after you change a setting), without selling anything.
-function cmRelist(){const rs=cmRoutes(),sold=cmSold(rs);for(const r of rs.values())for(const p of CM_P)cmList1(r,p,sold.get(r.k)[p],S.day);cmTidy();}
+function cmRelist(){const rs=cmRoutes(),sold=cmSold(rs),u=fiberUse();for(const r of rs.values())for(const p of CM_P)cmList1(r,p,sold.get(r.k)[p],S.day,u);cmTidy();}
 const cmTidy=()=>{for(const l of S.links)if(l.list){const L=osEnd(l)?null:cmClean(l.list);if(L)l.list=L;else delete l.list;}};
 function cmDay(d=S.day){if(hyper())return; // a Hyperscaler resells its own glass at its own desk (38-hyper-resale.js)
-  const C=S.cm;cmShocks(d);const rs=cmRoutes(),sold=cmSold(rs);
+  const C=S.cm;cmShocks(d);const rs=cmRoutes(),sold=cmSold(rs),ids=linkIds();let u=fiberUse();
   for(const r of rs.values()){const s=sold.get(r.k);
-    for(const p of CM_P){const lk=CM_L[p];cmList1(r,p,s[p],d);
+    for(const p of CM_P){const lk=CM_L[p];cmList1(r,p,s[p],d,u);
       // Room rounds to the nearest unit: a road to nowhere that wants about one wave sells one.
       const D=cmDem(r,p,d),room=Math.round(D-s[p]);if(room<1)continue;
-      const ls=r.ls.filter(l=>l.list&&l.list[lk]>0&&cmCan(l,p)>0).sort((x,y)=>linkLat(x)-linkLat(y));if(!ls.length)continue;
+      const ls=r.ls.filter(l=>l.list&&l.list[lk]>0&&cmCan(l,p,u,ids)>0).sort((x,y)=>linkLat(x)-linkLat(y));if(!ls.length)continue;
       if(Math.random()>=Math.min(0.35,0.06+0.25*room/Math.max(1,D))*(p==='iru'?0.08:1)*(p==='spec'?1:Math.sqrt(r.lp)))continue;
       // Real optics: spectrum sells in blocks wide enough for an optic that reaches (#535), or not at all.
-      const l=ls[0],lo=p==='spec'?wwLo(l):1,top=Math.min(l.list[lk],cmCan(l,p),room);let n=p==='iru'?1:Math.max(lo,Math.min(top,1+Math.floor(Math.random()*(p==='spec'||p==='w100'?4:2))));
+      const l=ls[0],lo=p==='spec'?wwLo(l):1,top=Math.min(l.list[lk],cmCan(l,p,u,ids),room);let n=p==='iru'?1:Math.max(lo,Math.min(top,1+Math.floor(Math.random()*(p==='spec'||p==='w100'?4:2))));
       if(n>top)continue;
       // Never below your floor: fewer units, or none.
       while(n>=lo&&cmIdx(r,p,s[p],n-1,d)*100<cmFloor(r.k,p))n--;if(n<lo)continue;
       const cut=cmCut()*mkt(),L=cmList(r,p);let rate=0;for(let i=0;i<n;i++)rate+=L*cmIdx(r,p,s[p],i,d);
       const up=p==='iru'?Math.round(cmUpList(r)*cmIdx(r,p,s[p],0,d)*cut):0;
       cmSell(l,p,n,Math.round(rate*cut),up);s[p]+=n;l.list[lk]-=n;
+      if(p==='spec')u.sold.set(l.id,(u.sold.get(l.id)||0)+n);else if(p==='iru')u.dfp.set(l.id,(u.dfp.get(l.id)||0)+1);
       // Sales take from the broker's share first: what you listed by hand goes only once that is sold.
       if(cmHand(l,lk)>l.list[lk])l.list[CM_HAND[lk]]=l.list[lk];}}
   cmGrow(d);cmTidy();}
@@ -195,10 +196,12 @@ function cmGrow(d){for(const b of S.biz){if(b.type!=='mwave')continue;const i=CM
    a product it sells there has buyers left at or above your floor, and no fiber on the route has room for it after what
    you keep back; or a carrier asked lately to grow its waves here and still cannot. waves: managed waves only (bigger
    optics make room for them); otherwise spectrum too (only a bigger line system adds slots). rs, sold: cmRoutes(), cmSold(). */
-function cmPress(l,rs,sold,waves){const C=S.cm,r=C&&rs.get(edgeKey(l)),d=S.day;if(!r||C.off[r.k])return false;const s=sold.get(r.k);
+function cmPress(l,rs,sold,waves,u,gwBy,ids){const C=S.cm,r=C&&rs.get(edgeKey(l)),d=S.day;if(!r||C.off[r.k])return false;const s=sold.get(r.k);
   for(const p of CM_P){if(p==='iru'||waves&&p==='spec'||!cmOn(r.k,p))continue;const D=cmDem(r,p,d);
-    if(D<C.p[p].min||Math.round(D-s[p])<1||cmIdx(r,p,s[p],0,d)*100<cmFloor(r.k,p)||r.ls.some(x=>cmCan(x,p)>0&&cmSpare(x,p)>0))continue;return true;}
-  return S.biz.some(b=>{if(b.type!=='mwave'||b.link!==l.id||!(b.gw>d-180))return false;const q=CM_W[CM_W.indexOf(cmWP(b.g))+1];
+    if(D<C.p[p].min||Math.round(D-s[p])<1||cmIdx(r,p,s[p],0,d)*100<cmFloor(r.k,p)||r.ls.some(x=>cmCan(x,p,u,ids)>0&&cmSpare(x,p,undefined,u)>0))continue;return true;}
+  const gws=gwBy?gwBy.get(l.id):S.biz.filter(b=>b.type==='mwave'&&b.link===l.id&&b.gw>d-180);
+  if(!gws||!gws.length)return false;
+  return gws.some(b=>{const q=CM_W[CM_W.indexOf(cmWP(b.g))+1];
     return !!q&&optTop(l)>=CM_G[q]&&(cmOptG(l)<CM_G[q]||cmFreeG(l)<(CM_G[q]-b.g)*(b.slots||1));});}
 // How many more spectrum slots a fiber's route wants today (the fiber panel's market line).
 function cmRoomSpec(l){const rs=cmRoutes(),r=rs.get(edgeKey(l));if(!r)return 0;return Math.max(0,Math.round(cmDem(r,'spec',S.day)-cmSold(rs).get(r.k).spec));}

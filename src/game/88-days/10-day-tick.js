@@ -8,7 +8,17 @@
 // UI.tick: what the day itself announces, which quiet notifications may keep to the NOC log.
 // yield DAY_REST: no routing, only a place where the day may let a frame through when it has run long (rwGo()).
 const DAY_REST=1;
-function* dayRun(){const d=yield* dayPreRun();if(d===false)return;yield;yield* dayPost(d);}
+// At 64x turbo on large networks, reuse yesterday's R for up to 3 quiet unchanged days (always routing on any change or month start).
+function turboSig(){if(!S)return '';let ev='';for(const k in S.ev){const v=S.ev[k];if(v)ev+=k+':'+(typeof v==='object'?JSON.stringify(v):v)+';';}
+  return [Object.keys(S.pops).length,S.links.length,S.biz.length,S.transit.length,S.pni.length,S.caches.length,Object.keys(S.ixp).length,Object.keys(S.peers).length,Object.keys(S.myIx).length,S.inc.map(i=>i.id).join(','),ddosAll(S,false).length,ev].join('|');}
+function turboMark(){if(!S)return;RW.rDay=S.day;RW.rGen=RW.gen;RW.rSig=turboSig();}
+function turboSkipRoute(d){if(window.__TUBES_TEST__||RW.sync||UI.speed<16||!R||!(R.demand>0)||S.links.length<200)return false;
+  if(d-(RW.rDay||0)>=4||cal(d).d===1||RW.gen!==RW.rGen)return false;
+  if(S.links.some(l=>l.ready===d||l.eqDown===d||l.cut===d||(l.mnt&&l.mnt.day===d)))return false;
+  if(S.pni.some(p=>p.ready===d||(p.up&&p.up.ready===d))||S.transit.some(t=>t.down===d))return false;
+  for(const c in S.pops){const p=S.pops[c];if(p.down===d||p.up===d)return false;}
+  return turboSig()===RW.rSig;}
+function* dayRun(){const d=yield* dayPreRun();if(d===false)return;if(!turboSkipRoute(d))yield;yield* dayPost(d);}
 // A step yields undefined (a routing), DAY_REST, or a sales trial ({trial}, 95-standing-orders.js) to answer with the
 // customer it signs off or null (dayAnswer()): here at once, in play by the route worker.
 const dayStep=(g,v)=>{UI.tick=true;try{return g.next(v);}finally{UI.tick=false;}};
@@ -165,7 +175,7 @@ function* dayPost(d){
   if(S.cash<-100000){if(rule('broke')==='rescue')catDo('money',rescueLoan);else{S.lost=true;track('bankrupt');showLose();return;}}
   if(UI.slot)rewindSnap(S,UI.slot);
   {const c=cal(d);if(c.m===0&&c.d===1&&[2,3,5].includes(c.y))track('game_year_'+c.y,true);}
-  if(d%10===0)save();
+  if(d%(UI.speed>=16?60:10)===0)save();
 }
 function spawnOffer(){if(hyper()){hsSpawn();return;} // a Hyperscaler sells cloud bundles, nothing else (37-hyper.js)
   const mine=spMine(Object.keys(S.pops).filter(bizCity)),lv=lvl();
