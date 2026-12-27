@@ -38,6 +38,26 @@ function cachePlan(city,boxes=S.caches){const p=S&&S.pops[city];if(!p)return nul
 // The plan with its quote: the ports it takes and those free (counting ports walks the whole network), the monthly rent.
 function utilityCaches(city){const add=cachePlan(city);if(!add)return null;
   return {add,ports:cachePortsAdd(city,add),key:add.map(c=>c.net+'@'+c.site).join(','),mo:add.reduce((a,x)=>a+cacheMo(x),0),free:Math.max(0,portsMax(city)-portsUsed(city))};}
+// Greedy subset of a city's planned cache boxes that fit into its currently free router ports.
+function utilityCachesFit(city,add){if(!S||!S.pops[city]||!add||!add.length)return [];
+  const free=portsMax(city)-portsUsed(city)+1e-9,n={a:0,b:0,c:0,d:0};
+  for(const x of cachesAt(city))n[x.site||'a']+=cacheG(x);
+  const base=cachePortsOf(city,n),fit=[];
+  for(const x of add){const s=x.site||'a',g=cacheG(x);n[s]+=g;
+    if(cachePortsOf(city,n)-base<=free)fit.push(x);else n[s]-=g;}
+  return fit;}
+// Network-wide missing caches that fit into each POP's free router ports, plus POPs still short on ports.
+function utilityCachesAll(){if(!S||hyper()||pzOn())return null;
+  const by=new Map();for(const x of S.caches){const a=by.get(x.city);if(a)a.push(x);else by.set(x.city,[x]);}
+  const list=[],full=[];let n=0,mo=0;
+  for(const c of Object.keys(S.pops).sort((a,b)=>cityName(a).localeCompare(cityName(b)))){
+    const add=cachePlan(c,by.get(c)||[]);if(!add||!add.length)continue;
+    const fit=utilityCachesFit(c,add);
+    if(fit.length<add.length)full.push(c);
+    if(!fit.length)continue;
+    const m=fit.reduce((a,x)=>a+cacheMo(x),0);
+    list.push({city:c,add:fit,n:fit.length,mo:m});n+=fit.length;mo+=m;}
+  return {list,full,n,mo,key:list.map(x=>x.city+':'+x.add.map(b=>b.net+'@'+b.site).join(',')).join(';')};}
 function utilityKit(city){const p=S&&S.pops[city];if(!p)return null;
   const gen=!p.gen,site=!p.site2,router=(p.routers||1)<2,g=p.rgen||0;
   const mv=utilityCacheMoves(city),moves=cacheMovesFit(city,mv,(p.routers||1)+(router?1:0))?mv:[];

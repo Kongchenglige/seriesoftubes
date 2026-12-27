@@ -48,7 +48,7 @@ function batchPeerBar(c){const out=modeOn('outcast'),ixs=ixIdsIn(c).filter(x=>S.
   let ixAct=0;for(const x of ixs){if(!out&&!S.rs[x])ixAct++;const set=ixSessions(x);for(const id of ixMembers(x))if(!set.has(id)&&!S.peers[id+'@'+x]&&peerOk(id,'ix',x).ok)ixAct++;}
   const pr=pniRows(c),wPni=pr.filter(r=>!r.pn&&r.chk&&r.chk.ok&&!r.chk.fee&&r.v&&r.v.worth),
     pCost=wPni.reduce((a,r)=>a+1500+PORT[Math.max(pniMin(r.n.id),r.v.tier||0)].setup/2,0);
-  const cReq=hyper()?[]:NETS.filter(n=>cacheOkAt(n,c)&&(R.demTo[n.id]||0)>=n.cache.min&&!S.caches.some(x=>x.city===c&&x.net===n.id));
+  const cReq=hyper()?[]:utilityCachesFit(c,cachePlan(c)||[]);
   const hotIx=ixs.filter(x=>{const cap=ixCap(x);return cap>0&&(R.useIx[x]||0)/cap>=0.8;}).length,
     hotPni=pr.filter(r=>r.pn&&pniOn(r.pn)&&!r.pn.up&&r.use>=0.8).length,hotN=hotIx+hotPni;
   const bs=[ixAct?btn('⚡ '+tr('batch.city_ix_n',{n:ixAct}),'batchCityIx',{city:c},'pink sm'):'',

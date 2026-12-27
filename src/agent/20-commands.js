@@ -734,6 +734,10 @@ const API_CMD={
    quote:a=>{const q=S?utilityCaches(a.city):null;return q?{key:q.key}:{};},
    pass:a=>({city:a.city,quote:a.quote??((utilityCaches(a.city)||{}).key)}),
    doc:'Request a cache from each eligible provider at each site of the city, as many as demand asks for. Pass the quote\'s key back; the game checks the list has not moved under it.'},
+ utilityCachesAll:{args:[['quote','string',false],['city','cityId',false],['one','cityId',false]],watch:['caches'],reads:'status',
+   quote:a=>{if(!S)return {setup:0};if(a.one){const fit=utilityCachesFit(a.one,cachePlan(a.one)||[]);return {setup:0,monthly:fit.reduce((s,x)=>s+cacheMo(x),0),key:fit.map(x=>x.net+'@'+x.site).join(',')};}const q=utilityCachesAll();return q?{setup:0,monthly:q.mo,key:q.key}:{setup:0};},
+   pass:a=>({city:a.city,one:a.one,quote:a.quote??(a.one?utilityCachesFit(a.one,cachePlan(a.one)||[]).map(x=>x.net+'@'+x.site).join(','):((S&&utilityCachesAll())||{}).key)}),
+   doc:'Request missing cache boxes across all POPs (or fill what fits in one POP when one is set), using available free router ports.'},
  utilityPeers:{args:[],watch:['peers'],reads:'status',
    doc:'Request peering with every eligible peer across every IX you have joined.'},
 /* ---------- the peering manager ---------- */

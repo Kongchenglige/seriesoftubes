@@ -750,6 +750,39 @@ test('more boxes while demand outgrows them, balanced across sites (#248)', t =>
   assert.equal(ev("S.caches.filter(c=>c.net==='cfl').length"), 4);
   assert.deepEqual(errors, []);
 });
+
+test('Utilities fills missing caches across all POPs in one click, fits partial free ports, and updates batchCityCache for new sites', t => {
+  const { ev, errors } = setup(t);
+  ev("ACT.buildPop({city:'ams'});for(const c of ['fra','ams']){Object.assign(S.pops[c],{site2:true,routers:2,rgen:1});}S.caches=[{id:'f1',city:'fra',net:'cfl',site:'a'},{id:'a1',city:'ams',net:'cfl',site:'a'}];compute();R.demTo={cfl:NET.cfl.cache.min};R.cityDem.fra=150/NSH.cfl;R.cityDem.ams=150/NSH.cfl;");
+  // Both POPs have site2 added with empty site b -> utilityCachesAll plans 1 box in each POP's site b.
+  const q0 = JSON.parse(ev('JSON.stringify(utilityCachesAll())'));
+  assert.equal(q0.n, 2);
+  assert.deepEqual(q0.list.map(x => x.city).sort(), ['ams', 'fra']);
+  assert.equal(q0.full.length, 0);
+  ev("ACT.utilities({city:'fra'})");
+  assert.ok(ev("!!document.querySelector('#modalCard [data-act=\"utilityCachesAll\"]')"), 'Utilities shows network-wide Fill missing caches button');
+  // Stale quote does nothing.
+  ev("ACT.utilityCachesAll({quote:'stale',city:'fra'})");
+  assert.equal(ev('S.caches.length'), 2);
+  // Valid quote fills both POPs in one go.
+  ev(`ACT.utilityCachesAll({quote:${JSON.stringify(q0.key)},city:'fra'})`);
+  assert.equal(ev("S.caches.filter(c=>c.city==='fra'&&c.site==='b').length"), 1);
+  assert.equal(ev("S.caches.filter(c=>c.city==='ams'&&c.site==='b').length"), 1);
+  assert.equal(ev('utilityCachesAll().n'), 0);
+
+  // Port-constrained POP: needs >2 boxes on a 100G-port router (rgen=1) with only 2 free ports -> fills 2 and flags full.
+  ev("S.pops.fra.routers=1;S.pops.fra.rgen=1;S.caches=[];R.demTo={cfl:NET.cfl.cache.min};R.cityDem.ams=0;R.cityDem.fra=2500/NSH.cfl;while(portsMax('fra')-portsUsed('fra')>2)S.caches.push({id:'p'+S.caches.length,city:'fra',net:'ggl',site:'a'});");
+  const q1 = JSON.parse(ev('JSON.stringify(utilityCachesAll())'));
+  assert.equal(q1.n, 2, 'fits exactly the 2 free ports');
+  assert.deepEqual(q1.full, ['fra'], 'flags fra as needing more router ports');
+  ev("ACT.utilities({city:'fra'})");
+  assert.ok(ev("[...document.querySelectorAll('#modalCard [data-act=\"utilityCachesAll\"]')].some(b=>JSON.parse(b.dataset.args||'{}').one==='fra')"), 'single-city section shows partial-fit fill button');
+  // Peering tab batchCityCache also uses cachePlan + fit, filling the 2 available slots even if site a already had a box.
+  const before = ev('S.caches.length');
+  ev("ACT.batchCityCache({city:'fra'})");
+  assert.equal(ev('S.caches.length') - before, 2);
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── where-things-happen ───────────────────────────────────────────────────────────────────────────────────────────

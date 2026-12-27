@@ -12,17 +12,24 @@ function utilityKitLine(city){const q=utilityKit(city);if(!q)return '';const tod
     ${todo?btn(tr('utilities.apply'),'utilityKit',{city,cost:q.cost},'pink sm',q.cost>0&&S.cash<q.cost,tr('utilities.apply_kit')):''}${btn(tr('utilities.title'),'utilities',{city},'ghost sm')}</div></section>`;}
 function utilityCachesHtml(city,modal=false){const q=utilityCaches(city);if(!q)return '';
   if(homeCut(city))return `<section><h3>${tr('common.embedded_caches')}</h3><p class="why">${tr('city_panel.lifeline_cut_off_lead')}</p></section>`;
+  const short=q.free+1e-9<q.ports,fit=short?utilityCachesFit(city,q.add):[],fitMo=fit.reduce((a,x)=>a+cacheMo(x),0),fitKey=fit.map(x=>x.net+'@'+x.site).join(',');
   return `<section><h3>${tr('common.embedded_caches')}</h3><p class="lead">${tr('utilities.cache_note')}</p>
     <p class="meta">${tr('utilities.cache_quote',{n:q.add.length,mo:fmt$(q.mo)})}</p>
-    ${q.free+1e-9<q.ports?`<p class="why">${tr('utilities.cache_ports',{need:q.ports,free:fmtPorts(q.free)})}</p>`:''}
-    <div class="btns">${btn(tr('utilities.request_caches',{n:q.add.length}),'utilityCaches',{city,quote:q.key,modal},'pink',!q.add.length||q.free+1e-9<q.ports)}</div></section>`;}
+    ${short?`<p class="why">${tr('utilities.cache_ports',{need:q.ports,free:fmtPorts(q.free)})}</p>`:''}
+    <div class="btns">${btn(tr('utilities.request_caches',{n:q.add.length}),'utilityCaches',{city,quote:q.key,modal},'pink',!q.add.length||short)}${short&&fit.length?btn(tr('utilities.caches_fit_partial',{fit:fit.length,all:q.add.length,mo:fmt$(fitMo)}),'utilityCachesAll',{city,one:city,quote:fitKey},'pink'):''}</div></section>`;}
 function utilitiesModal(city,message){if(!S)return;const cities=Object.keys(S.pops).sort((a,b)=>cityName(a).localeCompare(cityName(b)));
   city=S.pops[city]?city:UI.sel&&UI.sel.type==='city'&&S.pops[UI.sel.id]?UI.sel.id:S.pops[S.home]?S.home:cities[0];
   openModal(`<div style="display:flex;align-items:center"><h2 style="font-size:26px">${tr('utilities.title')}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div>
     ${message?`<p role="status" class="note">${esc(message)}</p>`:''}
-    ${utilityKitAllHtml(city)}${cacheUpHtml(city)}${lagSplitHtml(city)}${popTierAllHtml(city)}
+    ${utilityKitAllHtml(city)}${utilityCachesAllHtml(city)}${cacheUpHtml(city)}${lagSplitHtml(city)}${popTierAllHtml(city)}
     ${cities.length?`<section><label for="utilityCity">${tr('common.your_pop')}</label><div class="btns"><select id="utilityCity" style="max-width:100%">${cities.map(c=>`<option value="${c}"${c===city?' selected':''}>${esc(cityName(c))}</option>`).join('')}</select>${btn(tr('utilities.view_pop'),'utilityPick',{},'sm')}</div></section>${utilityKitHtml(city,true)}`:''}`);
 }
+function utilityCachesAllHtml(city){const q=utilityCachesAll();if(!q)return '';const M=8;
+  const rows=q.list.slice(0,M).map(x=>`<div class="kv"><span>${esc(cityName(x.city))}</span><b>${trn('common.n_box',x.n)} · +${tr('common.price_mo',{price:fmt$(x.mo)})}</b></div>`).join('');
+  return `<section><h3>${tr('utilities.caches_all_title')}</h3><p class="lead">${tr('utilities.caches_all_note')}</p>
+    ${q.n?`<p class="meta">${trn('utilities.caches_all_quote',q.n,{cities:q.list.length,mo:fmt$(q.mo)})}</p>${rows}${q.list.length>M?`<p class="meta">${trn('cache_up.more',q.list.length-M)}</p>`:''}
+    <div class="btns">${btn(trn('utilities.caches_all_apply',q.n,{mo:fmt$(q.mo)}),'utilityCachesAll',{city,quote:q.key},'pink')}</div>`:`<p class="meta">${tr('utilities.caches_all_done')}</p>`}
+    ${q.full.length?`<p class="why">${trn('utilities.caches_all_no_ports',q.full.length,{cities:q.full.slice(0,6).map(c=>esc(cityName(c))).join(', ')})}</p>`:''}</section>`;}
 // The kit everywhere (#317), and where new POPs get it: the intern's template, which the intern clicks through.
 function utilityKitAllHtml(city){const q=utilityKitAll();if(!q)return '';const tpl=opsHired()&&S.ops.tpl.kit;
   return `<section><h3>${tr('utilities.kit_everywhere')}</h3><p class="lead">${tr('utilities.kit_everywhere_note')}</p>

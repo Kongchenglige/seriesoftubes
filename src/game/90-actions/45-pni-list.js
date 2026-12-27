@@ -34,9 +34,10 @@ Object.assign(ACT,{
     let n=0;opsQuiet(()=>{for(const r of cands){const tier=Math.max(pniMin(r.n.id),r.v.tier||0),cost=1500+PORT[tier].setup/2;
       if(!portOk(city,tier)||portsMax(city)-portsUsed(city)<PORT_SLOT(tier)||S.cash<cost)continue;ACT.pni({city,net:r.n.id,tier});n++;}});
     if(n){sfx('build');after();toast(tr('batch.done_n',{n}),'good');}else{toast(tr('interface.not_enough_cash_wait_for_revenue'),'bad');sfx('err');}},
-  batchCityCache:({city})=>{if(!S||!S.pops[city]||hyper())return;const ns=NETS.filter(n=>cacheOkAt(n,city)&&(R.demTo[n.id]||0)>=n.cache.min&&!S.caches.some(x=>x.city===city&&x.net===n.id));
-    let n=0;opsQuiet(()=>{for(const x of ns){const box={site:'a',...cacheBox(city)};if(portsMax(city)-portsUsed(city)<cachePortsAdd(city,[box]))break;ACT.cache({city,net:x.id});n++;}});
-    if(n){sfx('build');after();toast(tr('batch.done_n',{n}),'good');}},
+  batchCityCache:({city})=>{if(!S||!S.pops[city]||hyper())return;const add=utilityCachesFit(city,cachePlan(city)||[]);
+    if(!add.length){toast(tr('utilities.caches_none_fit'),'bad');sfx('err');return;}
+    for(const c of add)S.caches.push({id:uid(),city,net:c.net,site:c.site,...(c.g?{g:c.g}:{})});
+    sfx('build');after();toast(tr('utilities.caches_requested',{n:add.length,city:cityName(city)}),'good');},
   batchCityPeerHot:({city})=>{if(!S||!S.pops[city])return;const ixs=ixIdsIn(city).filter(x=>S.ixp[x]!==undefined&&!S.myIx[x]&&ixCap(x)>0&&(R.useIx[x]||0)/ixCap(x)>=0.8),
       ps=S.pni.filter(p=>p.city===city&&pniOn(p)&&!p.up&&lagCap(pniG(p),p.n)>0&&(R.usePni[p.id]||0)/lagCap(pniG(p),p.n)>=0.8);
     let n=0;opsQuiet(()=>{for(const x of ixs)if(growHotPort('ix',x))n++;for(const p of ps)if(growHotPort('p',p.id))n++;});

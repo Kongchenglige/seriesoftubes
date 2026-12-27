@@ -32,6 +32,15 @@ Object.assign(ACT,{
    if(!portGate(city,q.ports))return;
    for(const c of q.add)S.caches.push({id:uid(),city,net:c.net,site:c.site,...(c.g?{g:c.g}:{})});
    sfx('build');after();const msg=tr('utilities.caches_requested',{n:q.add.length,city:cityName(city)});if(modal)utilitiesModal(city,msg);else toast(esc(msg),'good');},
+ utilityCachesAll:({quote,city,one})=>{if(!S||hyper())return;
+   if(one){const c=one;if(!S.pops[c])return;const fit=utilityCachesFit(c,cachePlan(c)||[]);if(!fit.length)return;
+     const key=fit.map(x=>x.net+'@'+x.site).join(',');if(quote!==undefined&&key!==quote){utilitiesModal(city||c,tr('utilities.quote_changed'));return;}
+     for(const x of fit)S.caches.push({id:uid(),city:c,net:x.net,site:x.site,...(x.g?{g:x.g}:{})});
+     sfx('build');after();utilitiesModal(city||c,tr('utilities.caches_requested',{n:fit.length,city:cityName(c)}));return;}
+   const q=utilityCachesAll();if(!q||!q.n)return;
+   if(quote!==undefined&&q.key!==quote){utilitiesModal(city,tr('utilities.quote_changed'));return;}
+   for(const row of q.list)for(const x of row.add)S.caches.push({id:uid(),city:row.city,net:x.net,site:x.site,...(x.g?{g:x.g}:{})});
+   sfx('build');after();utilitiesModal(city,trn('utilities.caches_all_applied',q.n,{cities:q.list.length,mo:fmt$(q.mo)}));},
  utilityPeers:()=>{if(!S)return;const rows=utilityPeers();let n=0;
    for(const row of rows)for(const id of row.requests){S.peers[id+'@'+row.ix]=true;n++;}
    if(n){sfx('build');after();}peeringModal(tr('utilities.peers_requested',{n}));},
