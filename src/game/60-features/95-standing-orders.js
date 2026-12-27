@@ -29,6 +29,13 @@ const OPS=[
  {k:'routers',i:'🧠',pop:1,cap:250000,t:N_('ops.o_routers'),d:N_('ops.o_routers_desc'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},how:{d:'auto',v:['auto','add','swap'],l:N_('ops.p_how'),f:v=>tr({auto:N_('ops.how_auto'),add:N_('ops.how_add'),swap:N_('ops.how_swap')}[v])},
    // A model to standardize on: every POP on a smaller one is swapped to it, busiest first, within the budget.
    model:{d:'next',ok:v=>v==='next'||(Number.isInteger(v)&&!!RG[v]),l:N_('ops.p_model'),f:v=>v==='next'?tr('ops.model_next'):RG[v].n}}},
+ {k:'infra',i:'🛡️',pop:1,cap:250000,caps:EXP_CAPS,t:N_('ops.o_infra'),d:N_('ops.o_infra_d'),p:{
+   gen:{d:true,v:[true,false],l:N_('ops.p_inf_gen'),f:v=>v?tr('common.on'):tr('common.off')},
+   site:{d:true,v:[true,false],l:N_('ops.p_inf_site'),f:v=>v?tr('common.on'):tr('common.off')},
+   r2:{d:true,v:[true,false],l:N_('ops.p_inf_r2'),f:v=>v?tr('common.on'):tr('common.off')},
+   spread:{d:true,v:[true,false],l:N_('ops.p_inf_spread'),f:v=>v?tr('common.on'):tr('common.off')},
+   scrub:{d:'auto',v:['off','auto',0,1,2,3],l:N_('ops.p_inf_scrub'),f:v=>v==='off'?tr('common.off'):v==='auto'?tr('ops.inf_scrub_auto'):SCRUB_TIERS[v].n},
+   sbuild:{d:true,v:[true,false],l:N_('ops.p_inf_sbuild'),f:v=>v?tr('common.on'):tr('common.off')}}},
  {k:'caches',i:'📦',pop:1,cap:5000,mo:1,t:N_('ops.o_caches'),d:N_('ops.o_caches_d'),p:{g:{d:5,v:[1,5,10,25,50],l:N_('ops.p_g'),f:v=>fmtG(v)},
    // Undersized boxes (#373) made the size a new box would be, before any new box is asked for.
    up:{d:false,v:[false,true],l:N_('ops.p_up'),f:v=>v?tr('common.on'):tr('common.off')}}},
@@ -66,7 +73,7 @@ const opsUse=k=>{const d=OPSK[k];return !opsModeOff(k)&&(!d.show||d.show());};
 const opsCtl=k=>own(OPSK,k)&&!opsModeOff(k)&&(opsTeam(k)||opsPst(k)?true:opsMine(k)&&opsHired());
 const OPS_TPL=['bb','transit','ix','kit'];
 // What the shift log can say. One line per day: "{name} did this, that and the other."
-const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),vxcup:N_('ops.l_vxcup'),nniup:N_('ops.l_nniup'),expand:N_('ops.l_expand'),expbb:N_('ops.l_expbb'),expdual:N_('ops.l_expdual'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze'),tpb:N_('ops.l_tpb'),tpc:N_('ops.l_tpc'),tpput:N_('ops.l_tpput'),tpcash:N_('ops.l_tpcash')};
+const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),vxcup:N_('ops.l_vxcup'),nniup:N_('ops.l_nniup'),expand:N_('ops.l_expand'),expbb:N_('ops.l_expbb'),expdual:N_('ops.l_expdual'),infkit:N_('ops.l_infkit'),infscrub:N_('ops.l_infscrub'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze'),tpb:N_('ops.l_tpb'),tpc:N_('ops.l_tpc'),tpput:N_('ops.l_tpput'),tpcash:N_('ops.l_tpcash')};
 // Fat fingers: rare, visible, harmless. Only the LAG one costs anything, and only a little.
 const OPS_FF=[N_('ops.ff_desc'),N_('ops.ff_hostname'),N_('ops.ff_typo'),N_('ops.ff_lag'),N_('ops.ff_ping')];
 const OPS_FF_RATE={oncall:1/150,bgp:1/60};
@@ -150,8 +157,8 @@ const opsMo$=v=>(v>0?'+':'')+fmt$(v);
 const opsPaid=e=>e.up||e.mo?' '+tr('ops.l_paid',{cost:fmt$(e.up||0),mo:opsMo$(e.mo||0)}):'';
 // What the network costs every month before traffic: what a job adds to the bill (ports, routers, rent, links, cache boxes).
 // PNIs count from the day they are ordered, at the size they are going to be.
-function opsMoNow(){let m=cachesMo();
-  for(const c in S.pops){const p=S.pops[c],rt=p.routers||1;m+=popMo(c)+(ruCity(c)?RU_BOX_MO:0)+(rt-1)*ROUTER_MO+cageMo(rt)+rt*RG[p.rgen||0].mo;}
+function opsMoNow(){let m=cachesMo()+scrubMo();
+  for(const c in S.pops){const p=S.pops[c],rt=p.routers||1;m+=popMo(c)+(ruCity(c)?RU_BOX_MO:0)+(p.gen?GEN_MO:0)+siteMo(p)+(rt-1)*ROUTER_MO+cageMo(rt)+rt*RG[p.rgen||0].mo;}
   for(const l of S.links)m+=(l.mo||0)+(l.kind==='df'?(l.spares?Math.round(150+(l.ch||[]).length*80):0)+(l.regen|0)*REGEN_MO:0);
   if(realEco())m+=txBill(S.transit);else for(const t of S.transit)m+=transitMo(t,0);
   for(const p of S.pni){const q=p.up||p,N=NET[p.net],v=(q.g1?Math.round(PORT[0].pni/2):PORT[q.tier].pni)*(q.n||1)+(N.pol==='paid'&&!paidFree(N)?N.paidFee:0);m+=p.sh&&txOn()?Math.round(v*(1-p.sh)):v;}
@@ -201,6 +208,54 @@ const rtrLoad=(c,u)=>Math.max((R.nodeLoad[c]||0)*opsAhead()/(R.nodeCap[c]||nodeC
 // after a job is only a place where a long shift may let a frame through (opsRun()), nothing changes there.
 const OPS_RUN={
  *repair(X){purgeInc();for(const i of S.inc.slice())if(i.type!=='ddos'&&i.until>S.day&&i.cost>0&&!(i.slow&&i.rushed)&&X.can('repair',i.cost)&&X.pay('repair',()=>ACT.fixInc({id:i.id}))){X.did('repair');yield;}},
+ // POP infrastructure redundancy (backup generator, second site, dual routers, site spread) and DDoS scrubbing rollout/upgrades.
+ // Runs before routers so adding a 2nd router lets the routers order immediately swap models hitlessly on the same shift.
+ *infra(X){
+   const gen=opsP('infra','gen'),site=opsP('infra','site'),r2=opsP('infra','r2'),spread=opsP('infra','spread');
+   const scrub=opsP('infra','scrub'),sbuild=opsP('infra','sbuild');
+   const cs=opsPops('infra').sort((a,b)=>((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)||(a<b?-1:1));
+   const affordMo=mo=>!R||!Number.isFinite(R.revMo)||!Number.isFinite(R.costMo)||R.revMo-R.costMo-mo>0;
+   // 1. Per-POP physical redundancy and cross-site spreading (each sub-feature individually toggleable).
+   for(const c of cs){const p=S.pops[c];
+     if(gen&&!p.gen&&X.can('infra',GEN_COST,GEN_MO)&&X.pay('infra',()=>{ACT.addGen({city:c});return !!p.gen;})){X.did('infkit',c+' +GEN');yield;}
+     if(site&&!p.site2&&X.can('infra',SITE2_COST,SITE2_MO)&&X.pay('infra',()=>{ACT.addSite({city:c});return !!p.site2;})){X.did('infkit',c+' +DC2');yield;}
+     if(r2&&(p.routers||1)<2&&rMax(c)>=2){const cost=addCost(c),mo=routerMo(p.rgen||0);
+       if(X.can('infra',cost,mo)&&X.pay('infra',()=>{ACT.addRouter({city:c});return (p.routers||1)>=2;})){X.did('infkit',c+' +R2');yield;}}
+     if(spread&&p.site2&&siteSpreadPlan(c).length){
+       if(X.pay('infra',()=>{const n0=siteSpreadPlan(c).length;ACT.siteSpread({city:c});return siteSpreadPlan(c).length<n0;})){X.did('infkit',c+' ⇧DC2');yield;}}}
+   // 2. DDoS scrubbing tier upgrades and regional rollout (30ms coverage).
+   if(scrub==='off')return;
+   const curLv=lvl()||1;let maxLv=-1;for(let i=0;i<SCRUB_TIERS.length;i++)if(curLv>=SCRUB_TIERS[i].lvl)maxLv=i;
+   if(maxLv<0)return;
+   const modeMul=S.scrubMode==='ondemand'?0.6:1;
+   const hasScrubBiz=S.biz.some(b=>b.type==='scrub');
+   for(const x of (S.scrubs||[]).slice().sort((a,b)=>((R.cityDem&&R.cityDem[b.city])||0)-((R.cityDem&&R.cityDem[a.city])||0))){
+     if(!opsHere('infra',x.city)||homeCut(x.city))continue;
+     const t0=x.tier||0;let want=t0;
+     if(typeof scrub==='number')want=Math.min(scrub,maxLv);
+     else{
+       const hot=ddosAll().some(a=>{const m=ddosReport(a);return m&&(m.tf<0.95||(m.scrubbed||0)<a.gbps*0.95)&&a.gbps>SCRUB_TIERS[t0].g*0.8;});
+       want=hot?Math.min(t0+1,maxLv):hasScrubBiz?Math.max(t0,Math.min(2,maxLv)):t0;}
+     if(want<=t0)continue;
+     const T=SCRUB_TIERS[want],cost=Math.round(T.cost*0.6),dmo=Math.round((T.mo-SCRUB_TIERS[t0].mo)*modeMul);
+     if(!affordMo(dmo)||!X.can('infra',cost,dmo))continue;
+     if(X.pay('infra',()=>{ACT.scrubUp({city:x.city,tier:want});return (x.tier||0)===want;})){X.did('infscrub',x.city+' '+SCRUB_TIERS[t0].n+'→'+T.n);yield;}}
+   if(!sbuild||ddosOff()||!cs.length)return;
+   const bTier=typeof scrub==='number'?Math.min(scrub,maxLv):Math.min(2,maxLv),T=SCRUB_TIERS[bTier];
+   const bCost=T.cost,bMo=Math.round(T.mo*((S.scrubs||[]).length?modeMul:1));
+   if(!affordMo(bMo)||!X.can('infra',bCost,bMo,true))return;
+   const scrubMs=c=>{if(!(S.scrubs||[]).length)return Infinity;let best=Infinity;
+     for(const x of S.scrubs){if(x.city===c)return 0;const lat=bestLat(c,x.city);best=Math.min(best,isFinite(lat)?lat:kmBetween(c,x.city)/100);}return best;};
+   const far=cs.filter(c=>!(S.scrubs||[]).some(x=>x.city===c)&&(scrubMs(c)>=SCRUB_FAR_MS||!!scrubFar(c)));
+   if(!far.length)return;
+   const needBuild=(!(S.scrubs||[]).length&&(cs.length>=2||S.biz.some(b=>b.type==='scrub'||BIZ_T[b.type].gaming||b.type==='host')))||
+     far.some(c=>!!scrubFar(c)||S.biz.some(b=>b.city===c&&(b.type==='scrub'||BIZ_T[b.type].gaming||b.type==='host')))||
+     far.reduce((s,c)=>s+((R.cityDem&&R.cityDem[c])||0),0)>=50;
+   if(!needBuild)return;
+   // Pick the hub in far that covers the most uncovered traffic within ~2800 km (~28 ms).
+   const scoreHub=h=>far.reduce((s,c)=>s+(kmBetween(h,c)<2800?((R.cityDem&&R.cityDem[c])||1):0),0);
+   const hub=far.slice().sort((a,b)=>scoreHub(b)-scoreHub(a)||((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)||(a<b?-1:1))[0];
+   if(hub&&X.can('infra',bCost,bMo)&&X.pay('infra',()=>{ACT.buildScrub({city:hub,tier:bTier});return (S.scrubs||[]).some(x=>x.city===hub);})){X.did('infscrub',hub+' +'+T.n);yield;}},
  // Ports in use are counted for every POP at once, after the model swaps: a router added or swapped here changes no other POP's count.
  *routers(X){const at=opsP('routers','at')/100,how=opsP('routers','how'),m=opsP('routers','model'),fix=m!=='next',cs=opsPops('routers'),load=rtrLoad;
    // A chosen model: swap every POP still on a smaller one to it, the busiest first, while the budget lasts. Never a
@@ -638,7 +693,7 @@ function promiseCheck(){let dg=null,ti=null,lg=null;const dv=new Map(),ld=new Ma
 // The links between each pair of cities, VXCs left out.
 function opsPairs(){const by=new Map();for(const l of S.links)if(l.kind!=='vxc'){const k=edgeKey(l);(by.get(k)||by.set(k,[]).get(k)).push(l);}return by;}
 const opsDecomWaits=()=>[...opsPairs().values()].some(ls=>ls.length>1&&ls.some(l=>l.kind==='wave'));
-const OPS_ORDER=['repair','routers','transit','ports','vxcup','fabric','optup','pair','optmod','optics','waveup','caches','ix','pni','expand','decom'];
+const OPS_ORDER=['repair','infra','routers','transit','ports','vxcup','fabric','optup','pair','optmod','optics','waveup','caches','ix','pni','expand','decom'];
 // The shift: once per game day from dayTick, after outages and events have had their turn.
 // One shift. Like a day (dayRun()), it is a generator: each yield is a compute() it needs, answered by the route worker
 // in play, so the shift never routes on the page. opsDay() runs it in one go.
