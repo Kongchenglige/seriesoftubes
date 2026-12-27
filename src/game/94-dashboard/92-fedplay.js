@@ -26,7 +26,10 @@ function fedDealState(d){const now=fedNow();
   return d.end===null?tr('fedplay.s_open'):trn('fedplay.s_left',Math.max(0,Math.ceil((d.end-now)/FED_DAY)));}
 function fedDealRow(d){const now=fedNow(),soon=d.st==='run'&&d.end!==null&&d.end-now<7*FED_DAY,renew=d.role!=='sell'&&d.deal!=='cofound'&&!fedRenewal(S.fed,d.id,d.key)&&(soon||d.st==='over'&&d.why!=='excluded'&&d.why!=='muted');
   const clBtn=d.deal==='transit'&&d.role==='buy'&&d.st!=='over'?btn(d.clean?tr('city_panel.clean_pipe_on'):tr('city_panel.clean_pipe_mo_mo_scrubs_ddos',{mo:fmt$(fedCleanMo(d))}),'fpClean',{id:d.id},d.clean?'green sm':'sm'):'';
-  return `<div class="row"><div class="grow"><div class="nm">${fedDealName(d.deal)}${d.role==='sell'?` <span class="meta">${tr('fedplay.you_sell')}</span>`:''}${d.terms&&fedOwn(d.terms,'founded')?` <span class="tag fp-new">${tr('fedplay.newcomer_price')}</span>`:''}</div><div class="meta">${esc(fedTermsText(d.deal,d.terms))}</div><div class="meta">${esc(fedDealState(d))}</div>${hsfRepLine(d)}</div>
+  let useHtml='';
+  if(d.deal==='transit'&&d.role==='buy'&&d.on){const cap=Math.max(1,(d.terms.mbps||1000)/1000*2)*Math.max(1,(d.terms.at||[]).length),u=fedExUse(d);
+    useHtml=`<div class="bar ${barCls(u/cap)}"><i style="width:${Math.min(100,u/cap*100)}%"></i></div><div class="meta">${tr('fedplay.port_use_meta',{u:fmtG(u),cap:fmtG(cap)})}</div>${u>=cap*0.95?`<p class="why">${tr('fedplay.port_full_hint')}</p>`:''}`;}
+  return `<div class="row"><div class="grow"><div class="nm">${fedDealName(d.deal)}${d.role==='sell'?` <span class="meta">${tr('fedplay.you_sell')}</span>`:''}${d.terms&&fedOwn(d.terms,'founded')?` <span class="tag fp-new">${tr('fedplay.newcomer_price')}</span>`:''}</div><div class="meta">${esc(fedTermsText(d.deal,d.terms))}</div><div class="meta">${esc(fedDealState(d))}</div>${useHtml}${hsfRepLine(d)}</div>
     ${clBtn}${renew?btn(tr('fedplay.renew'),'fpRenew',{id:d.id},'sm'):''}${d.st!=='over'?btn(d.deal==='peering'?tr('fedplay.depeer'):tr('fedplay.end'),'fpEnd',{id:d.id},'ghost sm'):''}</div>`;}
 
 /* ---------- the players card, at the top of the networks tab ---------- */
@@ -98,6 +101,8 @@ function fedCityTransitSec(c){
       const modeL=tr(fedOwn(FEDP_AUTO,r.mode)?FEDP_AUTO[r.mode]:FEDP_AUTO.review);
       h+=`<div class="row">${av}<div class="grow"><div class="nm">${r.ai?'🤖 ':''}${esc(r.name)} <span class="meta">AS${r.asn}</span>${r.d?` <span class="tag ${r.d.st==='run'?'st on':'fp-q'}">${r.d.st==='run'?tr('fedplay.city_transit_active'):tr('fedplay.s_wait')}</span>`:''}</div>`;
       if(r.d){
+        const cap=Math.max(1,(r.d.terms.mbps||1000)/1000*2),u=(R&&R.useT&&R.useT['fed:'+r.d.id+':'+c])||0;
+        if(r.d.st==='run')h+=`<div class="kv"><span>${tr('fedplay.port_cap_line',{cap:fmtG(cap)})}</span><b>${fmtG(u)} / ${fmtG(cap)}</b></div><div class="bar ${barCls(u/cap)}"><i style="width:${Math.min(100,u/cap*100)}%"></i></div>${u>=cap*0.95?`<p class="why">${tr('fedplay.port_full_hint')}</p>`:''}`;
         h+=`<div class="meta">${esc(fedTermsText('transit',r.d.terms))} · ${esc(fedDealState(r.d))}</div>`;
         h+=`<div class="btns">${btn(r.d.clean?tr('city_panel.clean_pipe_on'):tr('city_panel.clean_pipe_mo_mo_scrubs_ddos',{mo:fmt$(fedCleanMo(r.d))}),'fpClean',{id:r.d.id},r.d.clean?'green sm':'sm')}${btn(tr('fedplay.city_transit_manage'),'fpNet',{key:r.k,at:c,deal:'transit'},'ghost sm')}${btn(tr('fedplay.end'),'fpEnd',{id:r.d.id},'ghost sm quiet')}</div>`;
       }else{
@@ -152,8 +157,10 @@ function fedNetModal(key){const n=fedNetOf(key);if(!n){closeModal();return;}UI.f
   {const o=sel['peering.via']==='pni'?{via:'pni',at:sel['peering.at']}:{via:'ix',at:sel['peering.at']},cs=o.via==='pni'?p.pops:p.ix;
     h+=ask('peering',o,fpSel(tr('fedplay.via'),'peering.via',[['ix','IX'],['pni','PNI']],o.via)+(cs.length?fpSel(tr('fedplay.where'),'peering.at',(o.via==='ix'?[['',tr('fedplay.everywhere')]]:[]).concat(cs.map(c=>[c,fpCity(c)])),o.at||''):''));}
   if(R0.transit){const o={at:sel['transit.at']||p.pops[0],mbps:+sel['transit.mbps']||(R0.transit.commit[0]?R0.transit.commit[0].mbps:1000),term:+sel['transit.term']||R0.transit.term},ce=o.at?fedCeil(o.at):Infinity,x=fedOffer(key,'transit',o);
-    const tiers=[...new Set([1000,...R0.transit.commit.map(c=>c.mbps)])].sort((a,b)=>a-b);
-    h+=ask('transit',o,(p.pops.length?fpSel(tr('fedplay.where'),'transit.at',p.pops.map(c=>[c,fpCity(c)]),o.at):'')+fpSel(tr('fedplay.commit'),'transit.mbps',tiers.map(m=>[m,fpSpeed(m)]),o.mbps)+fpSel(tr('fedplay.term'),'transit.term',FEDP_TERMS.filter(t=>t>=R0.transit.term).concat(R0.transit.term).filter((t,i,l)=>l.indexOf(t)===i).sort((a,b)=>a-b).map(t=>[t,trn('fedplay.n_days',t)]),o.term),
+    const maxMb=Math.min(1e9,10*Math.max(1000,...R0.transit.commit.map(c=>c.mbps)));
+    const stdT=[1000,10000,100000,400000,1000000,4000000,10000000,40000000,100000000,400000000,1000000000];
+    const tiers=[...new Set([...stdT.filter(m=>m<=maxMb),...R0.transit.commit.map(c=>c.mbps)])].sort((a,b)=>a-b);
+    h+=ask('transit',o,(p.pops.length?fpSel(tr('fedplay.where'),'transit.at',p.pops.map(c=>[c,fpCity(c)]),o.at):'')+fpSel(tr('fedplay.commit'),'transit.mbps',tiers.map(m=>[m,tr('fedplay.commit_cap',{g:fpSpeed(m),cap:fpSpeed(Math.max(1000,m*2))})]),o.mbps)+fpSel(tr('fedplay.term'),'transit.term',FEDP_TERMS.filter(t=>t>=R0.transit.term).concat(R0.transit.term).filter((t,i,l)=>l.indexOf(t)===i).sort((a,b)=>a-b).map(t=>[t,trn('fedplay.n_days',t)]),o.term),
       x.terms&&ce<Infinity?`<p class="meta">${x.terms.perGbps>ce?tr('fedplay.dearer_than_computer',{price:fmt$(ce)}):tr('fedplay.cheaper_than_computer',{price:fmt$(ce)})}</p>`:'');}
   if(R0.pni){const o={at:sel['pni.at']||p.pops[0],mbps:+sel['pni.mbps']||R0.pni.ports[0].mbps};
     h+=ask('pni',o,(p.pops.length?fpSel(tr('fedplay.where'),'pni.at',p.pops.map(c=>[c,fpCity(c)]),o.at):'')+fpSel(tr('fedplay.port'),'pni.mbps',R0.pni.ports.map(x=>[x.mbps,fpSpeed(x.mbps)]),o.mbps));}
@@ -188,6 +195,7 @@ function fedTermsEdit(f,v){const D=fpDraft(),n=x=>{const k=Math.round(+x);return
   else if(f.startsWith('a.')&&FEDP_DEALS.includes(f.slice(2))&&fedOwn(FEDP_AUTO,v))D.auto[f.slice(2)]=D.pol==='restrictive'&&f==='a.peering'&&v==='auto'?'review':v;
   else if(f==='tr.on'){if(on)D.rates.transit=D.rates.transit||FEDP_DEF.transit();else delete D.rates.transit;}
   else if(f==='tr.price'&&D.rates.transit){const hi=window.__TUBES_TEST__?fedCeilMine():Math.max(fedCeilMine()*50,1e6);D.rates.transit.perGbps=Math.min(hi,Math.max(window.__TUBES_TEST__?1:0,n(v)));}else if(f==='tr.term'&&D.rates.transit&&FEDP_TERMS.includes(+v))D.rates.transit.term=+v;
+  else if(f==='tr.max'&&D.rates.transit){const m=Math.max(100000,Math.min(1e8,n(v))),all=[{mbps:10000,off:100},{mbps:100000,off:250},{mbps:1000000,off:350},{mbps:10000000,off:450},{mbps:100000000,off:550}];D.rates.transit.commit=all.filter(x=>x.mbps<=m);}
   else if(f==='pni.on'){if(on)D.rates.pni=D.rates.pni||FEDP_DEF.pni();else delete D.rates.pni;}
   else if(f==='pni.setup'&&D.rates.pni)D.rates.pni.setup=Math.min(1e9,n(v));else if(f==='pni.term'&&D.rates.pni&&FEDP_TERMS.includes(+v))D.rates.pni.term=+v;
   else if(/^pni\.m[01]$/.test(f)&&D.rates.pni){const p=D.rates.pni.ports[+f.slice(-1)];if(p)p.monthly=Math.min(1e9,n(v));}
@@ -223,7 +231,7 @@ function fedTermsModal(){UI.fpOpen={k:'terms'};const D=fpDraft(),c=D.cond,r=D.ra
   // A Hyperscaler never sells transit: the section says so instead.
   if(hyper())h+=`<h3 class="fp-sub">${tr('fedplay.d_transit')}</h3><p class="meta">🚫 ${tr('hyper_fed.never_transit')}</p><div>`;
   else{h+=`<h3 class="fp-sub">${tr('fedplay.d_transit')}</h3><div class="trsel fp-grid"><label>${tr('fedplay.sell')} ${yn('tr.on',!!r.transit)}</label>`;
-  if(r.transit)h+=`<label>${tr('fedplay.per_gbps')} ${inp('tr.price',r.transit.perGbps,6)}</label><label>${tr('fedplay.term')} ${sel('tr.term',terms,r.transit.term)}</label>`;}
+  if(r.transit){const mx=Math.max(100000,...r.transit.commit.map(x=>x.mbps));h+=`<label>${tr('fedplay.per_gbps')} ${inp('tr.price',r.transit.perGbps,6)}</label><label>${tr('fedplay.term')} ${sel('tr.term',terms,r.transit.term)}</label><label>${tr('fedplay.max_tier')} ${sel('tr.max',[[100000,'100G'],[1000000,'1T'],[10000000,'10T'],[100000000,'100T']],mx>=1e8?1e8:mx>=1e7?1e7:mx>=1e6?1e6:100000)}</label>`;}}
   const _cm=fedCeilMine();
   h+=`</div>${r.transit?`<div class="btns" style="margin:4px 0">${btn(tr('fedplay.price_free'),'fpEdit',{f:'tr.price',v:0},'ghost sm')}${btn(tr('fedplay.price_mkt'),'fpEdit',{f:'tr.price',v:Math.max(1,Math.round(_cm*0.8))},'ghost sm')}${btn('×10','fpEdit',{f:'tr.price',v:_cm*10},'ghost sm')}${btn('+3000%','fpEdit',{f:'tr.price',v:_cm*31},'ghost sm')}</div><p class="meta">${tr('fedplay.ceiling_note',{price:fmt$(_cm)})}</p>`:''}<h3 class="fp-sub">${tr('fedplay.d_pni')}</h3><div class="trsel fp-grid"><label>${tr('fedplay.sell')} ${yn('pni.on',!!r.pni)}</label>`;
   if(r.pni)h+=`<label>${tr('fedplay.setup')} ${inp('pni.setup',r.pni.setup)}</label>${r.pni.ports.slice(0,2).map((x,i)=>`<label>${fpSpeed(x.mbps)}/${tr('fedplay.month')} ${inp('pni.m'+i,x.monthly)}</label>`).join('')}<label>${tr('fedplay.term')} ${sel('pni.term',terms,r.pni.term)}</label>`;
