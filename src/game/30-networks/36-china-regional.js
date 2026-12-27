@@ -33,8 +33,8 @@ const CN_REG_ZH={},CN_REG_ALIAS={},CN_REG_W={};
   ['xjb','Xinjiang Broadnet','新疆广电网络',141125,['urc'],['cgb','ctc','cmb'],'#F4511E','新疆广电 天山云'],
  ];
  for(const [id,name,zh,asn,pops,up,col,alias] of PROV_CBN){
-  NETS.push({id,name,asn,type:'eye',cc:'CN',cn:true,pol:'open',up,share:.00001,col,pops,ix:cnIxOf(pops),blurb:tr('networks.cn_prov_cbn')});
-  CN_REG_ZH[id]=zh;CN_REG_ALIAS[id]=alias;CN_REG_W[id]=.00055;
+  NETS.push({id,name,asn,type:'eye',cc:'CN',cn:true,pol:'open',up,share:.00004,col,pops,ix:cnIxOf(pops),blurb:tr('networks.cn_prov_cbn')});
+  CN_REG_ZH[id]=zh;CN_REG_ALIAS[id]=alias;CN_REG_W[id]=.0016;
  }
  // 2-4 small regional IDCs per Mainland China province (73 total across all 31 provincial units).
  // [id, name, zh, pops, up, alias]
@@ -146,7 +146,7 @@ const CN_REG_ZH={},CN_REG_ALIAS={},CN_REG_W={};
  ];
  PROV_IDCS.forEach(([id,name,zh,pops,up,alias],i)=>{
   const h=hstr(id);
-  NETS.push({id,name,asn:141201+i,type:'cdn',cn:true,pol:'open',up,share:.000005,col:`hsl(${h%360} 52% 45%)`,pops,ix:cnIxOf(pops),blurb:tr('networks.cn_prov_idc')});
-  CN_REG_ZH[id]=zh;CN_REG_ALIAS[id]=alias;CN_REG_W[id]=.00012;
+  NETS.push({id,name,asn:141201+i,type:'cdn',cn:true,pol:'open',up,share:.00002,col:`hsl(${h%360} 52% 45%)`,pops,ix:cnIxOf(pops),blurb:tr('networks.cn_prov_idc')});
+  CN_REG_ZH[id]=zh;CN_REG_ALIAS[id]=alias;CN_REG_W[id]=.00045;
  });
 }
