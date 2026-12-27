@@ -78,6 +78,7 @@ test('domestic Tencent traffic cannot use Hong Kong as a primary path or an Auto
 test('a 10G IGW backhaul caps public IP in both directions but leaves the 100G L2 path alone', t => {
   const { ev, errors } = mainland(t, ['ctu', 'szx', 'gzh', 'hkg'],
     wave('main', 'ctu', 'szx', 2, 2000) + wave('border', 'szx', 'hkg', 2, 40) + wave('gateway', 'szx', 'gzh', 0, 90));
+  const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg ? msg + ': ' : ''}expected ${b}, got ${a}`);
   // Visit Guangzhou and return over the same span. Count the delay twice and the capacity once.
   const rtt = ev('2*(linkLat(S.links[0])+linkLat(S.links[1])+2*linkLat(S.links[2]))');
   for (const [src, dst, net] of [['ctu', 'hkg', 'cog'], ['hkg', 'ctu', 'ctc']]) {
@@ -85,24 +86,24 @@ test('a 10G IGW backhaul caps public IP in both directions but leaves the 100G L
       S.transit=[{id:'exit',city:'${dst}',net:'${net}',tier:2,carry:true}]`);
     for (const [on, script] of [[false, ''], [true, ''], [true, 'spill at 80% within 5 ms']]) {
       ev(`S.te.on=${on};S.te.script=${lit(script)};compute()`);
-      assert.equal(ev('R.useT.exit'), 10);
-      assert.equal(ev('R.gfwCross'), 10);
+      near(ev('R.useT.exit'), 10, 'R.useT.exit');
+      near(ev('R.gfwCross'), 10, 'R.gfwCross');
       assert.ok(ev(`R.citySrv.${src}>0&&R.citySrv.${src}<10`));
-      for (const id of ['main', 'border', 'gateway']) assert.equal(loadOn(ev, id), 10, id);
-      assert.equal(ev('R.nodeLoad.gzh'), 10);
-      assert.equal(ev('R.nodeLoad.szx'), 10);
+      for (const id of ['main', 'border', 'gateway']) near(loadOn(ev, id), 10, id);
+      near(ev('R.nodeLoad.gzh'), 10, 'nodeLoad.gzh');
+      near(ev('R.nodeLoad.szx'), 10, 'nodeLoad.szx');
       assert.equal(ev('R.teMoved'), 0);
-      assert.ok(Math.abs(ev(`R.latFar.${src}.ms`) - rtt) < 1e-9);
+      near(ev(`R.latFar.${src}.ms`), rtt, 'rtt');
     }
     assert.deepEqual(traceHops(ev(`traceroute('${src}',{net:'${net}'})`)), [src, 'szx', 'gzh', 'szx', dst]);
     assert.deepEqual(traceHops(ev(`traceroute('${src}',{city:'${dst}'})`)), [src, 'szx', dst]);
   }
   ev(circuit('leased', 100, 'ctu', 'hkg') + 'S.te.l2=true;compute()');
   assert.equal(got(ev, 'leased'), 100);
-  assert.equal(loadOn(ev, 'main'), 110);
-  assert.equal(loadOn(ev, 'border'), 110);
-  assert.equal(loadOn(ev, 'gateway'), 10);
-  assert.equal(ev('R.nodeLoad.gzh'), 10);
+  near(loadOn(ev, 'main'), 110, 'main+l2');
+  near(loadOn(ev, 'border'), 110, 'border+l2');
+  near(loadOn(ev, 'gateway'), 10, 'gateway+l2');
+  near(ev('R.nodeLoad.gzh'), 10, 'gzh+l2');
   ev('S.transit=[];compute()');
   assert.equal(got(ev, 'leased'), 100);
   assert.equal(loadOn(ev, 'main'), 100);

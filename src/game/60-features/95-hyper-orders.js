@@ -109,9 +109,9 @@ function* hsOpsAz(X){if(!hsOpsOn())return;const H=S.hs,mark=opsP('hsaz','out'),o
 // The intern's mood at a cloud (opsMood()): a region down first (in any outage), then on an ordinary day what is going
 // on, then flavour.
 function hsOpsMood(k){if(!hyper()||!S.hs||!S.ops)return '';if(k!=='quiet'&&k!==S.ops.intern&&k!=='outage')return '';const H=S.hs,name=opsName();
-  const dn=Object.keys(H.rg).filter(c=>hsOut(c)&&!(H.dx&&H.dx.c===c)).sort()[0];if(dn)return tr('hyper_ops.mood_down',{name,city:CITY[dn].name});
+  const dn=Object.keys(H.rg).filter(c=>hsOut(c)&&!(H.dx&&H.dx.c===c)).sort()[0];if(dn)return tr('hyper_ops.mood_down',{name,city:cityName(dn)});
   if(k==='outage')return '';
   const L=hsLf();if(L&&S.day<L.from&&L.from-S.day<=7)return tr('hyper_ops.mood_launch',{name,game:HS_GAMES[L.g]});
-  const lag=Object.keys(H.rg).find(c=>hsLagAt(c)>HS_RISK);if(lag)return tr('hyper_ops.mood_backlog',{name,city:CITY[lag].name});
-  const pc=Object.keys(H.prot).sort().find(c=>hsProt(c));if(pc)return tr('hyper_ops.mood_protest',{name,city:CITY[pc].name,grp:tr(HS_GRP[H.prot[pc].g])});
+  const lag=Object.keys(H.rg).find(c=>hsLagAt(c)>HS_RISK);if(lag)return tr('hyper_ops.mood_backlog',{name,city:cityName(lag)});
+  const pc=Object.keys(H.prot).sort().find(c=>hsProt(c));if(pc)return tr('hyper_ops.mood_protest',{name,city:cityName(pc),grp:tr(HS_GRP[H.prot[pc].g])});
   return tr(HS_OPS_MOOD[hstr(S.asn+'|hsmood|'+S.day)%HS_OPS_MOOD.length],{name});}

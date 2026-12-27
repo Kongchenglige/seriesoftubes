@@ -8,6 +8,6 @@ function taTier1(){const cur=GOALS.find(g=>S.done[g.id]===undefined),t=S.tx.t1,h
   if(why)h+=`<p class="why">${why}</p>`;
   h+=`<h3>${tr('tier1.tenders_h')}</h3><p class="meta" style="margin-top:0">${tr('tier1.tenders_d',{max:T1B_MAX})}</p>`;
   const cure=t1Cure()?tr('tier1.cure_until',{date:dateStr(t.l+T1B_CURE)}):'';
-  h+=bs.map(b=>`<div class="row ta-c"><div class="grow"><div class="nm">${esc(b.name)}</div><div class="meta">${esc(CITY[b.city].name)} · ${fmtG(b.bw)} · <b>${tr('common.price_mo',{price:fmt$(bizMo(b))})}</b></div>${cure?`<div class="meta" style="color:var(--warn)">${cure}</div>`:''}</div></div>`).join('');
-  if(o)h+=`<div class="row ta-c"><div class="grow"><div class="nm">${esc(o.name)}</div><div class="meta">${tr('tier1.open_offer',{city:esc(CITY[o.city].name),g:fmtG(o.bw),date:dateStr(o.exp)})}</div></div></div>`;
+  h+=bs.map(b=>`<div class="row ta-c"><div class="grow"><div class="nm">${esc(b.name)}</div><div class="meta">${esc(cityName(b.city))} · ${fmtG(b.bw)} · <b>${tr('common.price_mo',{price:fmt$(bizMo(b))})}</b></div>${cure?`<div class="meta" style="color:var(--warn)">${cure}</div>`:''}</div></div>`).join('');
+  if(o)h+=`<div class="row ta-c"><div class="grow"><div class="nm">${esc(o.name)}</div><div class="meta">${tr('tier1.open_offer',{city:esc(cityName(o.city)),g:fmtG(o.bw),date:dateStr(o.exp)})}</div></div></div>`;
   return h+'</div>';}

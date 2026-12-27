@@ -168,7 +168,7 @@ function sysGeom(P){const {lands,kinds,design}=P,n=lands.length,an=[],T=[],nodes
   nodes.push({i:T.length-1,n:lands[n-1]});
   const bus=[],taken=new Set(nodes.map(o=>o.i));let last=-1,lp=-1;
   for(let k=1;k<n-1;k++){if(kinds[k]!=='br')continue;const j=an.findIndex((x,m)=>x<k&&an[m+1]>k),pc=pieces[j],C=CITY[lands[k]];if(j!==lp){lp=j;last=pc.s;}
-    const bi=sysAt(T,[C.lon,C.lat],last,pc.e,taken);if(bi<0)return {why:tr('own_sys.no_spot_at_sea_for_a',{city:C.name})};
+    const bi=sysAt(T,[C.lon,C.lat],last,pc.e,taken);if(bi<0)return {why:tr('own_sys.no_spot_at_sea_for_a',{city:cityName(C.id)})};
     const leg=sysSurvey(T[bi],lands[k]);if(!leg)return {why:tr('own_cable.no_navigable_sea_route_connects')};bus.push({i:bi,c:lands[k],leg});taken.add(bi);last=bi;}
   for(const x of P.stubs){const ll=typeof x==='string'?[CITY[x].lon,CITY[x].lat]:x,bi=sysAt(T,ll,0,T.length-1,taken);if(bi<0)return {why:tr('own_sys.no_spot_at_sea_for_a_stub')};bus.push({i:bi,c:null});taken.add(bi);}
   bus.sort((x,y)=>x.i-y.i);bus.forEach((b,k)=>nodes.push({i:b.i,n:k}));nodes.sort((x,y)=>x.i-y.i);

@@ -36,11 +36,11 @@ function caiGrowth(fit){const H=(S.hist||[]).filter(r=>r.dem>0).slice(-fit);if(H
   return {rate:clamp(Math.exp(b)-1,-0.02,0.05),r2:clamp(r2,0,1),n};}
 // Everything that fills up: {k (l link, t transit, ix exchange port, p PNI, r routers), id, city, lab, u (how full now)}.
 function caiThings(){const out=[];
-  for(const l of S.links){if(linkDown(l)||l.ready>S.day)continue;const c=capOf(l);if(!(c>0))continue;out.push({k:'l',id:l.id,city:l.a,lab:`${CITY[l.a].name} ⇄ ${CITY[l.b].name} · ${capName(l)}`,u:((R.load&&R.load[l.id])||0)/c});}
-  for(const t of S.transit){if(t.down>S.day)continue;out.push({k:'t',id:t.id,city:t.city,lab:`${CITY[t.city].name} · ${tr('hot_ports_and_rank.net_transit_lag',{net:netName(t.net),lag:lagName(t.tier,t.n)})}`,u:(R.useT[t.id]||0)/lagCap(PORT[t.tier].g,t.n)});}
-  for(const x in S.ixp){const c=ixCap(x);if(!c)continue;out.push({k:'ix',id:x,city:ixCity(x),lab:`${CITY[ixCity(x)].name} · ${tr('common.port_port',{port:ixName(x)})}`,u:(R.useIx[x]||0)/c});}
-  for(const p of S.pni){if(!pniOn(p))continue;out.push({k:'p',id:p.id,city:p.city,lab:`${CITY[p.city].name} · ${tr('common.pni_with_net',{net:netName(p.net)})}`,u:(R.usePni[p.id]||0)/lagCap(pniG(p),p.n)});}
-  for(const c in S.pops){const cap=R.nodeCap[c];if(!cap)continue;out.push({k:'r',id:c,city:c,lab:`${CITY[c].name} · ${tr('common.routers')}`,u:(R.nodeLoad[c]||0)/cap});}
+  for(const l of S.links){if(linkDown(l)||l.ready>S.day)continue;const c=capOf(l);if(!(c>0))continue;out.push({k:'l',id:l.id,city:l.a,lab:`${cityName(l.a)} ⇄ ${cityName(l.b)} · ${capName(l)}`,u:((R.load&&R.load[l.id])||0)/c});}
+  for(const t of S.transit){if(t.down>S.day)continue;out.push({k:'t',id:t.id,city:t.city,lab:`${cityName(t.city)} · ${tr('hot_ports_and_rank.net_transit_lag',{net:netName(t.net),lag:lagName(t.tier,t.n)})}`,u:(R.useT[t.id]||0)/lagCap(PORT[t.tier].g,t.n)});}
+  for(const x in S.ixp){const c=ixCap(x);if(!c)continue;out.push({k:'ix',id:x,city:ixCity(x),lab:`${cityName(ixCity(x))} · ${tr('common.port_port',{port:ixName(x)})}`,u:(R.useIx[x]||0)/c});}
+  for(const p of S.pni){if(!pniOn(p))continue;out.push({k:'p',id:p.id,city:p.city,lab:`${cityName(p.city)} · ${tr('common.pni_with_net',{net:netName(p.net)})}`,u:(R.usePni[p.id]||0)/lagCap(pniG(p),p.n)});}
+  for(const c in S.pops){const cap=R.nodeCap[c];if(!cap)continue;out.push({k:'r',id:c,city:c,lab:`${cityName(c)} · ${tr('common.routers')}`,u:(R.nodeLoad[c]||0)/cap});}
   return out;}
 // The fix a row ships: the same action as the button a player would press, or null where it takes a decision (dark
 // fiber, a fabric) and the row only offers Inspect.

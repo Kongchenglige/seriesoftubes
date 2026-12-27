@@ -9,7 +9,7 @@ Object.assign(ACT,{
    if(q.cost&&!spend(q.cost))return;const p=S.pops[city];
    if(q.gen)p.gen=true;if(q.site){p.site2=true;p.site2Day=S.day;}if(q.router){const g=p.rgen||0,src=addSrc(g);const t=src==='shelf'?shelfTake(g,1):null;rMix(p,1,1,t?t.d:src?S.day-USED_AGE:S.day);p.ru=(p.ru||0)+(t?t.u:src?1:0);p.routers=2;}
    const moves=new Map(q.moves.map(m=>[m.id,m.site]));for(const c of S.caches)if(moves.has(c.id))c.site=moves.get(c.id);
-   after();const msg=tr('utilities.kit_applied',{city:CITY[city].name});if(modal)utilitiesModal(city,msg);else toast(esc(msg),'good');},
+   after();const msg=tr('utilities.kit_applied',{city:cityName(city)});if(modal)utilitiesModal(city,msg);else toast(esc(msg),'good');},
  // Every POP's kit in one go (#317), all or nothing on the quoted price, one redraw at the end.
  utilityKitAll:({cost,city})=>{const q=utilityKitAll();if(!q||!q.cities.length)return;
    if(q.cost!==+cost){utilitiesModal(city,tr('utilities.quote_changed'));return;}
@@ -31,7 +31,7 @@ Object.assign(ACT,{
    if(q.key!==quote){if(modal)utilitiesModal(city,tr('utilities.quote_changed'));else{renderPanel();toast(tr('utilities.quote_changed'));}return;}
    if(!portGate(city,q.ports))return;
    for(const c of q.add)S.caches.push({id:uid(),city,net:c.net,site:c.site,...(c.g?{g:c.g}:{})});
-   sfx('build');after();const msg=tr('utilities.caches_requested',{n:q.add.length,city:CITY[city].name});if(modal)utilitiesModal(city,msg);else toast(esc(msg),'good');},
+   sfx('build');after();const msg=tr('utilities.caches_requested',{n:q.add.length,city:cityName(city)});if(modal)utilitiesModal(city,msg);else toast(esc(msg),'good');},
  utilityPeers:()=>{if(!S)return;const rows=utilityPeers();let n=0;
    for(const row of rows)for(const id of row.requests){S.peers[id+'@'+row.ix]=true;n++;}
    if(n){sfx('build');after();}peeringModal(tr('utilities.peers_requested',{n}));},

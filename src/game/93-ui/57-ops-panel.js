@@ -34,8 +34,8 @@ function opsModal(){if(!S)return;const hired=opsHired();let h=`<div style="displ
   if(optxOn())h+=`<p class="note">${tr('optx.orders_moved',{name:opsName()})} ${btn(tr('optx.title'),'optxOpen',{},'ghost sm')}</p>`;
   if(pstOn())h+=`<p class="note">${esc(tr('pst.orders_moved',{name:pstName()}))} ${btn(tr('pst.title'),'pstOpen',{},'ghost sm')}</p>`;
   // Per POP: switch single orders off where the player wants to decide by hand.
-  const cities=Object.keys(S.pops).sort((a,b)=>CITY[a].name.localeCompare(CITY[b].name)),c=S.pops[UI.opsCity]?UI.opsCity:cities[0];
-  if(c)h+=`<section><h3>${tr('ops.per_pop')}</h3><div class="trsel"><label>${tr('common.your_pop')}<select data-chg="opsCity">${cities.map(x=>`<option value="${x}"${x===c?' selected':''}>${esc(CITY[x].name)}</option>`).join('')}</select></label></div>
+  const cities=Object.keys(S.pops).sort((a,b)=>cityName(a).localeCompare(cityName(b))),c=S.pops[UI.opsCity]?UI.opsCity:cities[0];
+  if(c)h+=`<section><h3>${tr('ops.per_pop')}</h3><div class="trsel"><label>${tr('common.your_pop')}<select data-chg="opsCity">${cities.map(x=>`<option value="${x}"${x===c?' selected':''}>${esc(cityName(x))}</option>`).join('')}</select></label></div>
     <div class="ops-p">${OPS_POP.filter(opsUse).map(k=>{const here=opsHere(k,c);return `<button class="b sm ${here?'green':'ghost'}" data-act="opsPop" data-args="${esc(JSON.stringify({k,city:c}))}" aria-pressed="${here}">${OPSK[k].i} ${tr(OPSK[k].t)}</button>`;}).join('')}</div>
     <p class="meta">${tr('ops.per_pop_note')}</p></section>`;
   h+=`<section><h3>${tr('ops.template')}</h3><p class="meta">${tr('ops.template_note',{name:opsName()})}</p><div class="ops-p">${OPS_TPL.filter(k=>(k!=='bb'||!hyper())&&(k!=='ix'||!modeOn('outcast'))).map(k=>`<button class="b sm ${O.tpl[k]?'green':'ghost'}" data-act="opsTpl" data-args='{"k":"${k}"}' aria-pressed="${O.tpl[k]}">${tr(OPS_TPL_L[k])}</button>`).join('')}</div></section>`;

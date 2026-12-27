@@ -1,7 +1,7 @@
 /* ---------- Keyboard shortcuts: arrows/WASD (ZQSD on AZERTY) move, [ ] step through your POPs, $ through the offers, - = zoom, n (then a letter) the NOC, ? lists every key ----------
    Space, 0–4 and Escape live with the map's input (96-map/90-input.js), / (and Ctrl+K) with Find. */
 // Your POPs in the order Find a city lists them, so [ and ] walk the same list.
-const popOrder=()=>S&&S.pops?Object.keys(S.pops).filter(isCity).sort((a,b)=>CITY[a].name.localeCompare(CITY[b].name)):[];
+const popOrder=()=>S&&S.pops?Object.keys(S.pops).filter(isCity).sort((a,b)=>cityName(a).localeCompare(cityName(b))):[];
 // Open offers in the Deals list's order, soonest to expire first, so $ walks the same list.
 const offerOrder=()=>S&&S.offers?S.offers.filter(o=>isCity(o.city)).sort((a,b)=>a.exp-b.exp):[];
 // n opens the NOC dashboard, and a letter within KEY_LEAD ms of it picks a tab (n c: Connections). n never closes the

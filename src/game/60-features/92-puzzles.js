@@ -82,7 +82,7 @@ const pzHit=(l,u)=>u===pzUnit(l)||pzCuts(l).includes(u);
 // Origins are transit ports the size of a content farm; circuits are L2VPN customers; eyeballs come with their POP.
 const PZ_NET='lvl',PZ_ORIG=5;
 const pzFlowId=i=>'pzf'+i;
-const pzFlowName=f=>f.t==='l2'?tr('puzzles.flow_circuit_a_b',{a:CITY[f.a].name,b:CITY[f.b].name}):tr('puzzles.flow_eyeballs_in_city',{city:CITY[f.a].name});
+const pzFlowName=f=>f.t==='l2'?tr('puzzles.flow_circuit_a_b',{a:cityName(f.a),b:cityName(f.b)}):tr('puzzles.flow_eyeballs_in_city',{city:cityName(f.a)});
 function pzDemand(){const P=S.pz;S.transit=P.src.map((c,i)=>({id:'pzo'+i,city:c,net:PZ_NET,tier:PZ_ORIG,n:1,pz:1,pref:'normal',hist:[]}));
   S.biz=P.dem.map((f,i)=>f.t==='l2'?{id:pzFlowId(i),type:'l2vpn',name:pzFlowName(f),city:f.a,city2:f.b,bw:f.g,rate:0,route:'normal',reqs:[],day:0}:null).filter(Boolean);}
 const pzEye=c=>{const f=pzOn()&&S.pz.dem.find(x=>x.t==='eye'&&x.a===c);return f?f.g:0;};

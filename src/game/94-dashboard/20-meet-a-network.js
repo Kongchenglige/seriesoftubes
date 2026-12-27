@@ -15,7 +15,7 @@ function meetSpots(id){const near=popNear();if(SPOTK!==NEARK){SPOTK=NEARK;SPOTM=
   return SPOTM[id]=Object.values(m).sort((a,b)=>(!!S.pops[b.c]-!!S.pops[a.c])||(near[a.c]-near[b.c])||(a.c<b.c?-1:1));}
 function meetLine(n,max){const sp=meetSpots(n.id);if(!sp.length)return '';
   const lab=x=>[x.pni?'PNI':'',...x.ix.map(ixName)].filter(Boolean).join(' · ');
-  return `<div class="meta" style="margin-top:4px"><b>${tr('meet_a_network.where_to_meet_them')}</b></div><div class="btns">${sp.slice(0,max).map(x=>btn(`${esc(CITY[x.c].name)} <small>${esc(lab(x))}</small>`,'meetGo',{city:x.c},S.pops[x.c]?'sm':'ghost sm')).join('')}${sp.length>max?btn(tr('dashboard.n_more',{n:sp.length-max}),'netFocus',{id:n.id},'ghost sm'):''}</div>`;}
+  return `<div class="meta" style="margin-top:4px"><b>${tr('meet_a_network.where_to_meet_them')}</b></div><div class="btns">${sp.slice(0,max).map(x=>btn(`${esc(cityName(x.c))} <small>${esc(lab(x))}</small>`,'meetGo',{city:x.c},S.pops[x.c]?'sm':'ghost sm')).join('')}${sp.length>max?btn(tr('dashboard.n_more',{n:sp.length-max}),'netFocus',{id:n.id},'ghost sm'):''}</div>`;}
 // The nearest place to meet a network you have no POP for, for one-line hints.
 function nearestSpot(id){const x=meetSpots(id)[0];return x&&!S.pops[x.c]?x:null;}
 // Networks you reach only through transit, biggest first: what stands between you and Tier 1.
@@ -36,5 +36,5 @@ function t1Card(){const cur=GOALS.find(g=>S.done[g.id]===undefined);if(!((cur&&c
 function t1CardRows(){const t=S.tx.t1,sh=txTShare(),sf=t1Sf(),cs=t1Cities();
   let h=pRow({l:tr('tier1.card_hold'),v:t.r,max:T1_HOLD,txt:`${t.r} / ${T1_HOLD}`});
   h+=pRow({l:tr('tier1.card_share'),v:sh<=T1_TX?1:T1_TX/sh,max:1,txt:`${t1Pc(sh)} / ${t1Pc(T1_TX)}`});
-  if(sh>T1_TX&&cs.length)h+=`<p class="why">${trn('tier1.card_cities',cs.length,{list:t1List(cs.map(x=>esc(CITY[x.c].name)))})}</p>`;
+  if(sh>T1_TX&&cs.length)h+=`<p class="why">${trn('tier1.card_cities',cs.length,{list:t1List(cs.map(x=>esc(cityName(x.c))))})}</p>`;
   return h+pRow({l:tr('tier1.card_served'),v:Math.min(sf,T1_SF),max:T1_SF,txt:`${t1Pc(sf)} / ${pct(T1_SF)}`});}

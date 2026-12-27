@@ -141,7 +141,7 @@ function txIxLoss(x,id,d){const M=S.myIx[x];if(M.lv&&d-M.lv[id]<TX_WAR_HOLD)retu
 function txIxwDay(d){const W=S.tx.ixw;for(const k in W){const e=W[k];if(d-e.d<TX_WAR_HOLD)continue;const was=e.p;e.n=0;
   if(was>0){e.p=Math.round(Math.max(0,was-TX_WAR_STEP)*100)/100;e.d=d;myIxBust();}if(!(e.p>0))delete W[k];if(was>0)txIxwSay(k,e.p,was);}}
 // In the log, with the way to the city. DE-KICKS calls its cut a loyalty discount.
-function txIxwSay(x,p,was){const c=ixCity(x),v={ix:esc(ixName(x)),city:esc(CITY[c].name),p:Math.round(p*100)},go=[{l:tr('common.show_me'),act:'focusCity',args:{city:c}}];
+function txIxwSay(x,p,was){const c=ixCity(x),v={ix:esc(ixName(x)),city:esc(cityName(c)),p:Math.round(p*100)},go=[{l:tr('common.show_me'),act:'focusCity',args:{city:c}}];
   if(p>was)toast(isDk(x)?tr('own_ix_market.cut_dk',v):was>0?tr('own_ix_market.cut_deeper',v):tr('own_ix_market.cut_new',v),'warn',go);
   else toast(p>0?tr('own_ix_market.cut_eased',v):tr('own_ix_market.cut_ended',v),'good',go);}
 // A public exchange's running cut against yours, one line (its panel and Transit Authority).

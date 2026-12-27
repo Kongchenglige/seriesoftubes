@@ -62,7 +62,7 @@ function clSign(b){if(!clOn(b))return b;b.mk=b.mk>0?b.mk:mkt();b.te=clTerm(b,S.d
 function clRenew(b,rate){b.rate=Math.max(0,b.type==='tcust'?txC(rate):Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;b.te=clTerm(b,b.te);txPortRefit(b);}
 // A transit customer that leaves gets no cool-down (Wholesale): its mood and your service decide when it comes back.
 function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);rvLeave(b);}
-const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
+const clWhere=b=>bCities(b).map(c=>cityName(c)).join(' ⇄ ');
 
 // Growing: the next size up their type sells, or twice the bandwidth past the top one. Fiber grows by renewing.
 // A type with a most (max) never grows past it (#137).
@@ -78,7 +78,7 @@ function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(bizName(b)),city:esc
   if(k==='acq'&&clR(b,'acqbig')<0.3&&clGrow(b)){clRenew(b,clFair(b));clNote('grew');out.ok.push(tr('lifecycle.acquired_stays_bigger',{...v,bw:fmtG(b.bw)}));return;}
   if(k==='moved'){const reg=CITY[b.city].reg,to=Object.keys(S.pops).filter(c=>c!==b.city&&CITY[c].reg===reg&&bizCity(c)).sort();
     const c2=to.length&&clR(b,'stay')<0.5?clPick(to,b,'to'):null;
-    if(c2){const from=CITY[b.city].name;b.city=c2;clRenew(b,clFair(b));clNote('ren');out.ok.push(tr('lifecycle.moved_stays',{name:v.name,from:esc(from),to:esc(CITY[c2].name)}));return;}}
+    if(c2){const from=cityName(b.city);b.city=c2;clRenew(b,clFair(b));clNote('ren');out.ok.push(tr('lifecycle.moved_stays',{name:v.name,from:esc(from),to:esc(cityName(c2))}));return;}}
   if(k==='multi'&&b.bw>=2){const keep=(T.net?TX_STEP:T.opts||[]).filter(x=>x<=b.bw/2).pop()||b.bw/2;b.bw=keep;clRenew(b,clFair(b));clNote('ren');out.ok.push(tr('lifecycle.multihomed_keeps',{...v,bw:fmtG(b.bw)}));return;}
   clGone(b,k);out.lost.push(tr(CL_WHY[k].left,v)+rvGot(b));}
 

@@ -29,10 +29,10 @@ function dlOffer(o,s){const k='o:'+o.id,op=dlOpen(k),due=rvDue(o),left=(due||o.e
   const tog=lab=>`<button class="dl-tg${s===2?' dl-st ok':' b ghost sm'}" data-act="dealsFold" data-args="${esc(JSON.stringify({k,o:op?0:1}))}" aria-expanded="${op}">${op?'▾':'▸'} ${lab}</button>`;
   // Ready: the state sits next to the buttons, and is what unfolds the fine print.
   const st=s===2?`✓ ${tr('deals.ready_to_sign')}${n?` · ${trn('hud_and_panels.n_special_requirement',n)}`:''}`:'';
-  const line=s===0?`<div class="dl-st bad">${tr('hud_and_panels.needs_a_pop_in_cities',{cities:miss.map(x=>CITY[x].name).join(', ')})}</div>`
+  const line=s===0?`<div class="dl-st bad">${tr('hud_and_panels.needs_a_pop_in_cities',{cities:miss.map(x=>cityName(x)).join(', ')})}</div>`
     :s===1&&un?`<div class="dl-st warn">${trn('deals.n_requirements_not_met',un)}</div>${reqList(o)}${reqFixHtml(o)}`:'';
   return `<div class="row dl-o"><div class="grow"><div class="nm">${esc(bizName(o))} <span class="dl-d${left<=DL_SOON?' soon':''}">${tr('ui.n_d_left',{n:left})}${due?' ⚔️':''}</span></div>
-    <div class="meta">${esc(BIZ_T[o.type].l)} · ${CITY[o.city].name}${o.city2?' ⇄ '+CITY[o.city2].name:''} · <b>${bTerms(o)}</b></div>${txWhy(o)}${line}${offerWarn(o)}${sky}${bRisk(o)}${slP()==='eng'&&salesBig(o.type)?`<div class="meta">${tr('sales.eng_too_big',{name:esc(slCap())})}</div>`:''}${op?more:''}
+    <div class="meta">${esc(BIZ_T[o.type].l)} · ${cityName(o.city)}${o.city2?' ⇄ '+cityName(o.city2):''} · <b>${bTerms(o)}</b></div>${txWhy(o)}${line}${offerWarn(o)}${sky}${bRisk(o)}${slP()==='eng'&&salesBig(o.type)?`<div class="meta">${tr('sales.eng_too_big',{name:esc(slCap())})}</div>`:''}${op?more:''}
     <div class="btns">${s?(rvMust(o)?'':btn(tr('common.accept'),'accept',{id:o.id},sky?'ghost sm':'green sm')):btn(tr('common.go_there'),'focusCity',{city:miss[0]},'ghost sm')}${btn(tr('common.decline'),'decline',{id:o.id},'ghost sm')}${s===2?(more?tog(st):`<span class="dl-st ok">${st}</span>`):more?tog(tr('noc.details')):''}</div></div></div>`;}
 function dlOffers(){const D=dlState(),all=S.offers.map(o=>[o,dlSt(o)]).sort((a,b)=>b[1]-a[1]||a[0].exp-b[0].exp);
   if(!all.length)return `<p class="empty">${S.biz.length?tr('hud_and_panels.no_open_offers_right_now_businesses'):tr('deals.no_offers_yet')}</p>`;
@@ -44,7 +44,7 @@ function dlOffers(){const D=dlState(),all=S.offers.map(o=>[o,dlSt(o)]).sort((a,b
   const N=rows.length<=D.n+2?rows.length:D.n;
   return h+rows.slice(0,N).map(([o,s])=>dlOffer(o,s)).join('')+(rows.length>N?`<div class="btns pnmore">${btn(tr('dashboard.n_more',{n:rows.length-N}),'dealsMore',{},'ghost sm')}</div>`:'');}
 function dlSeat(){const o=S.seatOff;if(!o||o.exp<=S.day)return '';const left=o.exp-S.day;
-  return dlSec('seat',`🚢 ${tr('specialist.consortium_seat_name',{name:esc(o.name)})}`,`${CITY[o.a].name} ⇄ ${CITY[o.b].name}`,`<span class="dl-d${left<=DL_SOON?' soon':''}">${tr('ui.n_d_left',{n:left})}</span>`,()=>seatSection());}
+  return dlSec('seat',`🚢 ${tr('specialist.consortium_seat_name',{name:esc(o.name)})}`,`${cityName(o.a)} ⇄ ${cityName(o.b)}`,`<span class="dl-d${left<=DL_SOON?' soon':''}">${tr('ui.n_d_left',{n:left})}</span>`,()=>seatSection());}
 function dlConf(){const up=upcomingConfs(75).slice(0,3),cb=S.conf&&S.conf.until>S.day?S.conf:null;if(!up.length&&!cb)return '';
   const nx=up[0],reg=up.filter(cf=>S.confReg&&S.confReg[cf.key]).length;
   const sum=cb?tr('conferences.name_glow_n_days_left',{name:esc(cb.name),n:cb.until-S.day}):`${up.map(cf=>esc(cf.n)).join(', ')} · ${nx.day===S.day?tr('common.today'):tr('conferences.in_n_days',{n:nx.day-S.day})}`;

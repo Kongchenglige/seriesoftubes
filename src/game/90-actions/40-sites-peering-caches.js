@@ -8,7 +8,7 @@ Object.assign(ACT,{
    if(n>1){p.sites=n+1;
      // The third building closes the ring: a cut in it is no outage any more, and nothing to pay a splicer for.
      if(p.ringcut){p.ringcut=0;S.inc=S.inc.filter(i=>!(i.type==='ring'&&i.ref===city));}
-     toast(tr('sites_peering_caches.next_site_live',{city:CITY[city].name,site:esc(siteName(city,'abcd'[n])),n:RMAX}),'good');sfx('build');after();return;}p.site2=true;p.site2Day=S.day;toast(tr('sites_peering_caches.second_site_live_in_city_b',{city:CITY[city].name,b:esc(siteName(city,'b')),a:esc(siteName(city,'a'))}),'good');sfx('build');after();},
+     toast(tr('sites_peering_caches.next_site_live',{city:cityName(city),site:esc(siteName(city,'abcd'[n])),n:RMAX}),'good');sfx('build');after();return;}p.site2=true;p.site2Day=S.day;toast(tr('sites_peering_caches.second_site_live_in_city_b',{city:cityName(city),b:esc(siteName(city,'b')),a:esc(siteName(city,'a'))}),'good');sfx('build');after();},
  rmSite:({city})=>{const p=S.pops[city];if(!p||!p.site2)return;const n=siteN(p);if((p.routers||1)>RMAX*(n-1)){toast(tr('sites_peering_caches.routers_in_site_x',{site:'ABCD'[n-1],n:RMAX*(n-1)}),'bad');sfx('err');return;}
    // Closing a dark building would bring its share of the routers back mid-outage.
    if(n>2&&siteDown(city,'abcd'[n-1])){toast(tr('sites_peering_caches.site_x_is_dark',{site:'ABCD'[n-1]}),'bad');sfx('err');return;}
@@ -37,7 +37,7 @@ Object.assign(ACT,{
  // Everything at the POP evened out over its buildings, for free (97-site-spread.js).
  siteSpread:({city})=>{const L=siteSpreadPlan(city);if(!L.length)return;
    UI.spread={S,city,L:L.map(x=>({...x,was:siteAt(x.k,x.id)}))};for(const x of L)sitePut(x.k,x.id,x.s);sfx('build');after();
-   toast(tr('site_plan.spread_done',{city:esc(CITY[city].name),n:siteN(S.pops[city])}),'good',[{l:'↶ '+tr('puzzles.undo'),act:'siteSpreadUndo',args:{}}]);},
+   toast(tr('site_plan.spread_done',{city:esc(cityName(city)),n:siteN(S.pops[city])}),'good',[{l:'↶ '+tr('puzzles.undo'),act:'siteSpreadUndo',args:{}}]);},
  // Back to how it was, but only what is still where the spread put it and still fits: the rest was changed since.
  siteSpreadUndo:()=>{const u=UI.spread;UI.spread=null;if(!u||u.S!==S||!S.pops[u.city])return;const p=S.pops[u.city];
    for(const x of u.L){const at=siteAt(x.k,x.id);if(at!==x.s||x.was!==siteIn(x.was,p)||x.k==='p'&&x.was.length<2&&pniTwoSites(siteConn('p',x.id)))continue;sitePut(x.k,x.id,x.was);}sfx('click');after();},
@@ -65,14 +65,14 @@ Object.assign(ACT,{
  // One tap and Undo (74-undo.js), like a transit port; two taps and the fee in its first month (37-supplier-terms.js).
  cancelPni:({id,ok})=>{const go=()=>{S.pni=S.pni.filter(p=>p.id!==id);UI.confirm=null;after();},p=S.pni.find(x=>x.id===id),fee=p?etfP(p):0;
    if(fee>0){if(!ok&&UI.confirm!==id){UI.confirm=id;renderPanel();return;}if(!etfPay(fee))return;return go();}
-   if(ok||!p)return go();undoDo(go,['pni','inc'],tr('undo.pni_removed',{net:esc(NET[p.net]?netName(p.net):p.net),city:esc(CITY[p.city]?CITY[p.city].name:p.city)}));},
- cache:({city,net})=>{const n=NET[net];if(!n||!n.cache||!S.pops[city]||hyper())return;if(!cacheOkAt(n,city)){toast(tr('china.no_foreign_cache',{net:esc(netName(n)),city:CITY[city].name}),'bad');sfx('err');return;}if((R.demTo[net]||0)<n.cache.min){toast(tr('sites_peering_caches.net_says_not_yet_send_them',{net:esc(netName(n)),min:n.cache.min}),'bad');sfx('err');return;}const hv=S.caches.filter(x=>x.city===city&&x.net===net),ss=[...sitesOf(S.pops[city])],hn=ss.map(s=>hv.filter(x=>(x.site||'a')===s).length),site=ss[hn.indexOf(Math.min(...hn))];const box={site,...cacheBox(city)};if(!portGate(city,cachePortsAdd(city,[box])))return;
-   S.caches.push({id:uid(),city,net,...box});toast(tr('sites_peering_caches.cache_installed_in_city_net_shipped',{cache:esc(n.cache.name),city:CITY[city].name,net:esc(netName(n)),mo:fmt$(cacheMo(box))}),'good');sfx('build');after();},
+   if(ok||!p)return go();undoDo(go,['pni','inc'],tr('undo.pni_removed',{net:esc(NET[p.net]?netName(p.net):p.net),city:esc(CITY[p.city]?cityName(p.city):p.city)}));},
+ cache:({city,net})=>{const n=NET[net];if(!n||!n.cache||!S.pops[city]||hyper())return;if(!cacheOkAt(n,city)){toast(tr('china.no_foreign_cache',{net:esc(netName(n)),city:cityName(city)}),'bad');sfx('err');return;}if((R.demTo[net]||0)<n.cache.min){toast(tr('sites_peering_caches.net_says_not_yet_send_them',{net:esc(netName(n)),min:n.cache.min}),'bad');sfx('err');return;}const hv=S.caches.filter(x=>x.city===city&&x.net===net),ss=[...sitesOf(S.pops[city])],hn=ss.map(s=>hv.filter(x=>(x.site||'a')===s).length),site=ss[hn.indexOf(Math.min(...hn))];const box={site,...cacheBox(city)};if(!portGate(city,cachePortsAdd(city,[box])))return;
+   S.caches.push({id:uid(),city,net,...box});toast(tr('sites_peering_caches.cache_installed_in_city_net_shipped',{cache:esc(cacheName(n)),city:cityName(city),net:esc(netName(n)),mo:fmt$(cacheMo(box))}),'good');sfx('build');after();},
  rmCache:({id})=>{S.caches=S.caches.filter(c=>c.id!==id);after();},
  // A CDN's undersized boxes at one POP made the size a new box would be (#373), as many as the free router ports take.
  cacheUp:({city,net})=>{if(!S.pops[city]||hyper())return;const xs=cachesAt(city).filter(x=>x.net===net&&cacheSmall(x));if(!xs.length)return;
    const fit=cacheUpFit(city,xs);if(!fit.length){portGate(city,cacheUpPorts(city,xs));return;}
-   const mo=cacheUpMo(fit);cacheUpSet(fit);toast(tr('cache_up.t_done',{n:fit.length,city:CITY[city].name,net:esc(netName(net)),g:fmtG(CACHE_BIG),mo:fmt$(mo)}),'good');sfx('build');after();},
+   const mo=cacheUpMo(fit);cacheUpSet(fit);toast(tr('cache_up.t_done',{n:fit.length,city:cityName(city),net:esc(netName(net)),g:fmtG(CACHE_BIG),mo:fmt$(mo)}),'good');sfx('build');after();},
  // Every undersized box on the network, after the list was shown (the first tap shows it, ok upgrades it).
  cacheUpAll:({quote,ok,city})=>{if(!S||hyper())return;const q=cacheUpAll();if(!q.n)return;
    if(!ok){UI.confirm='cacheUpAll';sfx('click');utilitiesModal(city);return;}UI.confirm=null;

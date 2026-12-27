@@ -63,8 +63,8 @@ const CITIES=[
  {id:'sin',name:'Singapore',x:1556,y:568,land:'eu',reg:'AS',cc:'SG',P:450,ix:'SGIX',dc:'Equinox SG',note:tr('cities.asia_s_hub_expensive_humid_very')},
  {id:'hkg',name:'Hong Kong',x:1645,y:440,land:'eu',reg:'AS',cc:'HK',P:600,arpu:1.1,ix:'HKIX',dc:'Mega-Eye Plus'},
  {id:'icn',name:'Seoul',x:1722,y:302,land:'eu',reg:'AS',cc:'KR',P:900,kr:true,ix:'KINX',dc:'Gasan Digital Complex',note:tr('cities.some_of_the_fastest_home_broadband')},
- {id:'pek',name:'Beijing',x:1652,y:318,land:'eu',reg:'AS',cc:'CN',P:1800,cn:true,arpu:0.55,ix:'CHN-IX Beijing',dc:'Zhongguancun DC',note:tr('cities.mainland_china_behind_the_great')},
- {id:'sha',name:'Shanghai',x:1680,y:388,land:'eu',reg:'AS',cc:'CN',P:2200,cn:true,arpu:0.55,ix:'SH-NIX Lingang',dc:'Lujiazui Data Center',note:tr('cities.mainland_china_enormous_market')},
+ {id:'pek',name:'Beijing',x:1652,y:318,land:'eu',reg:'AS',cc:'CN',P:2300,cn:true,arpu:0.55,ix:'CHN-IX Beijing',dc:'Zhongguancun DC',note:tr('cities.mainland_china_behind_the_great')},
+ {id:'sha',name:'Shanghai',x:1680,y:388,land:'eu',reg:'AS',cc:'CN',P:2600,cn:true,arpu:0.55,ix:'SH-NIX Lingang',dc:'Lujiazui Data Center',note:tr('cities.mainland_china_enormous_market')},
  {id:'tok',name:'Tokyo',x:1795,y:320,land:'jp',reg:'AS',cc:'JP',P:1400,ix:'JPNAP Tokyo',dc:'Otemachi Tower'},
  {id:'syd',name:'Sydney',x:1860,y:790,land:'oc',reg:'OC',cc:'AU',au:true,arpu:AU_ARPU,P:500,ix:'IX Straya',dc:'Next-Door-DC S#',dcN:3,dc2:'Equinox SY#',dc2N:7,note:tr('cities.the_harbour_the_bridge_and_most')},
 {id:'for',name:'Fortaleza',x:0,y:0,land:'sa',reg:'SA',cc:'BR',P:250,br:true,andes:'e',ix:'IX.br Fortaleza',ixCheap:0.3,dc:'Praia Landing Station',note:tr('cities.where_south_america_s_cables')},
@@ -499,9 +499,9 @@ const CITIES=[
  {id:'qcy',name:'Quincy',x:0,y:0,land:'am',reg:'AM',cc:'US',P:1,ix:'',dc:'Spud Field Compute',campus:true,note:tr('cities.potato_fields_and_columbia_river_hydro')},
  {id:'rlp',name:'Richland Parish',x:0,y:0,land:'am',reg:'AM',cc:'US',P:2,ix:'',dc:'Hyperbole Campus',campus:true,note:tr('cities.louisiana_farmland_now_a_city_sized')},
  {id:'sgh',name:'St. Ghislain',x:0,y:0,land:'eu',reg:'EU',cc:'BE',P:2,ix:'',dc:'Waffle Iron DC',campus:true,note:tr('cities.a_walloon_town_on_the_canal')},
- {id:'gya',name:"Gui'an",x:0,y:0,land:'eu',reg:'AS',cc:'CN',P:20,cn:true,arpu:0.55,ix:'',dc:'Karst Cave Cloud',campus:true,note:tr('cities.karst_hills_cool_air_and_cheap')},
- {id:'zhy',name:"Zhongwei",x:0,y:0,land:'eu',reg:'AS',cc:'CN',P:15,cn:true,arpu:0.55,ix:'ZW-NIX Zhongwei',dc:'Dune Data Oasis',campus:true,note:tr('cities.desert_sun_cheap_power_and_a')},
- {id:'zjk',name:"Zhangjiakou",x:0,y:0,land:'eu',reg:'AS',cc:'CN',P:40,cn:true,arpu:0.55,ix:'',dc:'Windfarm Server Steppe',campus:true,note:tr('cities.wind_farms_and_cold_air_north')},
+ {id:'gya',name:"Gui'an",x:0,y:0,land:'eu',reg:'AS',cc:'CN',P:35,cn:true,arpu:0.55,ix:'',dc:'Karst Cave Cloud',campus:true,note:tr('cities.karst_hills_cool_air_and_cheap')},
+ {id:'zhy',name:"Zhongwei",x:0,y:0,land:'eu',reg:'AS',cc:'CN',P:30,cn:true,arpu:0.55,ix:'ZW-NIX Zhongwei',dc:'Dune Data Oasis',campus:true,note:tr('cities.desert_sun_cheap_power_and_a')},
+ {id:'zjk',name:"Zhangjiakou",x:0,y:0,land:'eu',reg:'AS',cc:'CN',P:48,cn:true,arpu:0.55,ix:'',dc:'Windfarm Server Steppe',campus:true,note:tr('cities.wind_farms_and_cold_air_north')},
  // Asia: 48-cities-asia.js
  ...CITIES_ASIA,
 ];

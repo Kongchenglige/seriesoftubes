@@ -67,7 +67,7 @@ function compute(){RW.gen++;fedNetsSync();
   const txd=txOn();// Wholesale: a PNI with a network dark to you (48-peering-disputes.js), or one it stopped using (49-paid-peering.js), carries nothing
   for(const p of S.pni){if(!pniOn(p)||txd&&!txPniUse(p)||!popUp(p.city)||!liveN(p.city,p.site,p.n))continue;R2.sessions++;
     const x=mkEx('p',p.id,p.city,liveCap(pniG(p),p.city,p.site,p.n)*lagF(p)*(p.sacrif?0.5:1),2,p.pref||'normal',labOf(N_('common.pni_with_net'),'net',netName(p.net)),n=>CONE_S[p.net].has(n),CONE[p.net],p.net);x.sac=!!p.sacrif;x.pnc=!!NET[p.net].cn;E.push(x);}
-  for(const c of S.caches){if(!popUp(c.city)||siteDown(c.city,c.site||'a')||!cacheOkAt(NET[c.net],c.city))continue;E.push(mkEx('c',c.id,c.city,cacheG(c),0,'normal',labOf(N_('common.name_cache'),'name',NET[c.net].cache.name),n=>n===c.net,[c.net]));}
+  for(const c of S.caches){if(!popUp(c.city)||siteDown(c.city,c.site||'a')||!cacheOkAt(NET[c.net],c.city))continue;E.push(mkEx('c',c.id,c.city,cacheG(c),0,'normal',labOf(N_('common.name_cache'),'name',cacheName(c.net)),n=>n===c.net,[c.net]));}
   if(S.fed)fedExits(E);// deals with other players (89-fedplay-deals.js)
   if(txOn())txExits(E);// transit customers' ports (44-transit-exits.js)
   // After an update adds networks, a free courtesy route reaches the new ones you have no other way to (#46).
@@ -213,7 +213,7 @@ function compute(){RW.gen++;fedNetsSync();
   const msOf=(A,B)=>{const Bi=CIDX[B],Ai=CIDX[A];return SPD[B]&&SPD[B][Ai]<Infinity?walkI(SPP[B],Bi,Ai).path.reduce((n,e)=>n+e.lat,0):0;};
   let JK=0;const haul=(A,B,g,ek,from,clean)=>{if(!(g>0))return 0;const Ai=CIDX[A],Bi=CIDX[B];if(!SPD[B]||!(SPD[B][Ai]<Infinity))return 0;
     const {path,ni}=walkI(SPP[B],Bi,Ai);let amt=g;for(const l of path)amt=Math.min(amt,l.res);for(const i of ni)if(HAS[i])amt=Math.min(amt,NRES[i]);amt=Math.max(0,amt);if(amt<=1e-9)return 0;
-    if(!R2.egDesc[ek])R2.egDesc[ek]={lab:clean?labOf(N_('compute.scrubbed_traffic_from_city'),'city',CITY[A].name):labOf(N_('compute.attack_entering_in_city'),'city',CITY[from].name),city:B,k:'l2'};
+    if(!R2.egDesc[ek])R2.egDesc[ek]={lab:clean?labOf(N_('compute.scrubbed_traffic_from_city'),'city',cityName(A)):labOf(N_('compute.attack_entering_in_city'),'city',cityName(from)),city:B,k:'l2'};
     for(const i of ni)if(HAS[i])nodeTake(i,amt);for(const l of path){l.res-=amt;l.ld+=amt;if(!clean){l.jk=(l.jk||0)+amt;JK=1;}carry(l,ek,clean?NN+2:NN,Bi,amt);}return amt;};
   const pathOf=(A,B)=>{const Ai=CIDX[A],Bi=CIDX[B];if(!SPD[B]||!(SPD[B][Ai]<Infinity))return null;return walkI(SPP[B],Bi,Ai).path;};
   const DD=ddosLoad({E,okBy,R2,autoBh:!!(TRX&&TRX.blackhole),haul,ms:msOf,spd:SPD,path:pathOf});
@@ -222,13 +222,13 @@ function compute(){RW.gen++;fedNetsSync();
   // With Auto-TE, a haul spills like everything else (#453): the circuit router places it, each path carrying its share of every flow.
   const hTE=CH&&TE?l2TE||l2TeRouter({adj,HAS,NRES,CORE,OUT,TR,REACH,SPD,nodeTake,carry,NN,R2}):null;
   if(CH)for(const J of CH){const Vi=CIDX[J.v],{path,ni}=walkI(SPP[J.v],Vi,CIDX[J.o]);let amt=J.x,ms=0;
-    if(hTE&&J.x>0&&J.o!==J.v&&path.length&&path.every(e=>e.w!==Infinity)){const ek='cx:'+J.v;if(!R2.egDesc[ek])R2.egDesc[ek]={lab:labOf(N_('compute.backbone_to_city'),'city',CITY[J.v].name),city:J.v,k:'l2'};
+    if(hTE&&J.x>0&&J.o!==J.v&&path.length&&path.every(e=>e.w!==Infinity)){const ek='cx:'+J.v;if(!R2.egDesc[ek])R2.egDesc[ek]={lab:labOf(N_('compute.backbone_to_city'),'city',cityName(J.v)),city:J.v,k:'l2'};
       ms=path.reduce((n,e)=>n+e.lat,0);let far=0;
       const put=(r,a)=>{const f=a/J.x;let m=0;for(const e of r.path){m+=e.lat;for(let k=J.lo;k<J.hi;k++){const x=FREM[k]*f;if(x>0)carry(e,ek,FNJ[k],Vi,x);}}if(m>far)far=m;};
       amt=hTE(J.v,J.o,{id:ek,bw:J.x,route:'normal',latMax:0},[{path,ni,share:1}],put).amt;
       const f=amt/J.x;for(let k=J.lo;k<J.hi;k++)FREM[k]*=f;J.got=amt;J.ms=far||ms;continue;}
     for(const l of path){amt=Math.min(amt,l.res);ms+=l.lat;}for(const i of ni)if(HAS[i])amt=Math.min(amt,NRES[i]);amt=Math.max(0,amt);
-    const f=J.x>0?amt/J.x:0,ek='cx:'+J.v;if(!R2.egDesc[ek])R2.egDesc[ek]={lab:labOf(N_('compute.backbone_to_city'),'city',CITY[J.v].name),city:J.v,k:'l2'};
+    const f=J.x>0?amt/J.x:0,ek='cx:'+J.v;if(!R2.egDesc[ek])R2.egDesc[ek]={lab:labOf(N_('compute.backbone_to_city'),'city',cityName(J.v)),city:J.v,k:'l2'};
     for(const i of ni)if(HAS[i])nodeTake(i,amt);for(const l of path){l.res-=amt;l.ld+=amt;}
     for(let k=J.lo;k<J.hi;k++){const a=FREM[k]*f;if(a>0)for(const l of path)carry(l,ek,FNJ[k],Vi,a);FREM[k]=a;}J.got=amt;J.ms=ms;}
   R2.teMoved=R2.teMoved||0;const teCache=new Map(),SPILL=TR&&TR.spill?TR.spill:1,TT=TR&&TR.tiers.length?TR.tiers:null;

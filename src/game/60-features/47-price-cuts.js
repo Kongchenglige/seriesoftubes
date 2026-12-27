@@ -6,7 +6,7 @@
    the day's table (42-transit-market.js) read it, your own transit bill and transitPerG() never do. */
 const TX_WAR_N=2,TX_WAR_HOLD=365;
 // Said in the log, with the way to the city: a new or deeper cut, an easing, the end.
-function txWarSay(s,c,p,was){const v={net:esc(netName(s)),city:esc(CITY[c].name),p:Math.round(p*100)},go=[{l:tr('common.show_me'),act:'focusCity',args:{city:c}}];
+function txWarSay(s,c,p,was){const v={net:esc(netName(s)),city:esc(cityName(c)),p:Math.round(p*100)},go=[{l:tr('common.show_me'),act:'focusCity',args:{city:c}}];
   if(p>was)toast(was>0?tr('price_cuts.cut_deeper',v):tr('price_cuts.cut_new',v),'warn',go);
   else toast(p>0?tr('price_cuts.eased',v):tr('price_cuts.ended',v),'good',go);}
 // A network that buys from a seller signed with you (txSigned()): its seller in that city counts a loss, and every TX_WAR_N-th cuts deeper.
@@ -29,5 +29,5 @@ const txCutSec=c=>!txOn()?'':(txPx().w[c]||[]).map(([s,p])=>{const e=S.tx.war[s+
 // Transit Authority's section: every city with a cut, the deepest first, with its street price now and the way there.
 function taCuts(){const t=txPx(),l=Object.keys(t.w).filter(isCity).sort((a,b)=>txCutIn(t,b,null)-txCutIn(t,a,null)||(a<b?-1:1));if(!l.length)return '';
   return `<div class="panel2 ta-war"><h3>📉 ${tr('price_cuts.title')}</h3><p class="meta" style="margin-top:0">${tr('price_cuts.lead')}</p>`
-    +l.map(c=>`<div class="row ta-w"><div class="grow"><div class="nm">${CITY[c].name}</div>${txCutSec(c)}<div class="meta">${tr('transit_authority.street_price')} <b>${taPx(t.p[c])}</b>`
+    +l.map(c=>`<div class="row ta-w"><div class="grow"><div class="nm">${cityName(c)}</div>${txCutSec(c)}<div class="meta">${tr('transit_authority.street_price')} <b>${taPx(t.p[c])}</b>`
       +`${S.pops[c]?` · ${tr('transit_authority.your_price')} <b>${taPx(t.p[c]*(1-TX_CUT[S.tx.cut]))}</b>`:''}</div></div>${btn(tr('common.go_there'),'taGo',{city:c},'ghost sm')}</div>`).join('')+'</div>';}

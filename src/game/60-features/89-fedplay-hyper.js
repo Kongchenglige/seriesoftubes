@@ -99,7 +99,7 @@ function hsfRampDay(){const f=S.fed;if(!f||hyper())return;
     const from=Object.keys(S.pops).filter(c=>c!==d.terms.at&&popUp(c)&&bizCity(c)).sort();if(!from.length)continue;
     const T=BIZ_T.onramp,city=from[hstr(d.id+S.day)%from.length],bw=Math.min(T.opts[0],d.terms.mbps/1000);
     S.offers.push({id:uid(),city,city2:d.terms.at,name:tr('hyper_fed.ramp_name',{net:n.name}),type:'onramp',bw,rate:Math.round((150+kmBetween(city,d.terms.at)*0.08)*T.km),reqs:[],exp:S.day+40});
-    toast(tr('hyper_fed.ramp_call',{net:esc(n.name),city:esc(CITY[city].name)}),'goal');}}
+    toast(tr('hyper_fed.ramp_call',{net:esc(n.name),city:esc(cityName(city))}),'goal');}}
 
 /* ---------- the deals: exits, requests, the other side's checks ---------- */
 // Exits a running deal gives (fedDealExits): the host's node (rank 0), the on-ramp port on both sides.
@@ -135,7 +135,7 @@ function hsfTheirMiss(s,b,from){const T=b.terms,P=fedP(s),miss=[];
 const hsfNpcHosts=c=>{const I=CITY[c]&&ccInfo(CITY[c].cc);return I?I.nets.filter(([j])=>!NETS[j].fed).sort((a,b)=>b[1]-a[1]||(NETS[a[0]].id<NETS[b[0]].id?-1:1)).slice(0,3).map(([j,w])=>[NETS[j].id,w]):[];};
 const hsfNpcN=(c,net)=>S.hs.ne.filter(x=>x.c===c&&x.net===net).length;
 // A day (CX_DAY): computer-run nodes switch on; on-ramp customers call.
-function hsfDay(d){for(const x of S.hs.ne)if(x.ready===d&&NET[x.net])toast(tr('hyper_fed.npc_live',{net:esc(netName(x.net)),city:esc(CITY[x.c].name)}),'good',[],{a:'city',v:x.c});}
+function hsfDay(d){for(const x of S.hs.ne)if(x.ready===d&&NET[x.net])toast(tr('hyper_fed.npc_live',{net:esc(netName(x.net)),city:esc(cityName(x.c))}),'good',[],{a:'city',v:x.c});}
 CX_NEW.push(o=>{o.ne=[];});
 // Saves: every computer-run node a real city and a computer-run home ISP of its country, at most the cap each.
 CX_SAN.push((h0,o)=>{o.ne=[];const L=Array.isArray(h0.ne)?h0.ne:[];

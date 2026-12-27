@@ -30,16 +30,16 @@ function pieRdfCands(){if(!R||!R.pie||!R.pie.hubs.length)return [];const G=S.pie
 // The reserve grows with the town, up to a small one's worth: the fund is for the last mile, not for cities.
 const pieRdfAsk=c=>Math.round(PIE_RDF_MO*(1+Math.min(CITY[c].P,PIE_RDF_FAR)/PIE_RDF_P)/1e5)*1e5;
 function pieRdfOpen(c){const G=S.pie.gov,a={id:uid(),city:c,ask:pieRdfAsk(c),close:S.day+PIE_RDF_DAYS,riv:+(PIE_RDF_RIV+(1-PIE_RDF_RIV)*Math.random()).toFixed(3),rv:Math.floor(Math.random()*PIE_RIVALS.length)%PIE_RIVALS.length,bid:0};
-  G.auc.push(a);toast(`<b>🏛️ ${tr('pie_gov.t_auction_title')}</b><br>${tr('pie_gov.t_auction',{city:esc(CITY[c].name),mo:fmt$(a.ask),y:PIE_RDF_TERM/360,d:dateStr(a.close)})}`,'goal',[{l:tr('pie_gov.bid'),act:'pieGovOpen',args:{}}]);}
+  G.auc.push(a);toast(`<b>🏛️ ${tr('pie_gov.t_auction_title')}</b><br>${tr('pie_gov.t_auction',{city:esc(cityName(c)),mo:fmt$(a.ask),y:PIE_RDF_TERM/360,d:dateStr(a.close)})}`,'goal',[{l:tr('pie_gov.bid'),act:'pieGovOpen',args:{}}]);}
 // Bids close: the lower ask wins. Silent when you did not bid.
-function pieRdfClose(a){const G=S.pie.gov,c=esc(CITY[a.city].name);if(!a.bid)return;
+function pieRdfClose(a){const G=S.pie.gov,c=esc(cityName(a.city));if(!a.bid)return;
   if(a.bid<=a.riv&&G.aw.length<PIE_RDF_MAX){const d=S.day,w={id:a.id,city:a.city,mo:Math.round(a.ask*a.bid),start:d,due:d+PIE_RDF_DUE,end:d+PIE_RDF_TERM,s:0,n:0,k:0,paid:0};G.aw.push(w);
     S.stats.pieRdf=(S.stats.pieRdf||0)+1;toast(tr('pie_gov.t_won',{city:c,mo:fmt$(w.mo),p:pct(PIE_RDF_NEED),d:dateStr(w.due)}),'goal',[{l:tr('pie_gov.open'),act:'pieGovOpen',args:{}}]);sfx('coin');}
   else toast(tr('pie_gov.t_lost',{city:c,rival:tr(PIE_RIVALS[a.rv]),mo:fmt$(Math.round(a.ask*a.riv))}),'bad');}
 // Revoked: the award ends and part of what it paid goes back (the sandbox only keeps count).
 function pieRdfRevoke(w,avg){const P=S.pie,G=P.gov,claw=Math.round(Math.min(w.paid,12*w.mo)*PIE_RDF_CLAW);G.aw=G.aw.filter(x=>x!==w);
   if(!pieSand())S.cash-=claw;P.book.earned=Math.max(0,P.book.earned-claw);S.stats.pieRdfLost=(S.stats.pieRdfLost||0)+1;
-  toast(tr('pie_gov.t_revoked',{city:esc(CITY[w.city].name),p:pct(avg),need:pct(PIE_RDF_NEED),amt:fmt$(claw)}),'bad',[{l:tr('pie_gov.open'),act:'pieGovOpen',args:{}}]);sfx('err');}
+  toast(tr('pie_gov.t_revoked',{city:esc(cityName(w.city)),p:pct(avg),need:pct(PIE_RDF_NEED),amt:fmt$(claw)}),'bad',[{l:tr('pie_gov.open'),act:'pieGovOpen',args:{}}]);sfx('err');}
 // What the fund pays this month: every award in force (compute()).
 function pieGovMo(){const G=S.pie&&S.pie.gov;if(!G)return 0;let v=0;for(const w of G.aw)v+=w.mo;return v;}
 /* ---- The Ex-Im Pie Bank ---- */
@@ -72,10 +72,10 @@ function pieEximBreach(l,broken){const q=l.pie;if(!q)return;q.br=(q.br||0)+1;l.a
 /* ---- The day ---- */
 function pieGovDay(d){const P=S.pie;if(!P.co)return;const G=P.gov;
   if(G.auc.length)for(const a of G.auc.slice())if(d>=a.close){G.auc=G.auc.filter(x=>x!==a);pieRdfClose(a);}
-  for(const w of G.aw.slice()){if(w.start===d)continue;if(d>=w.end){G.aw=G.aw.filter(x=>x!==w);toast(tr('pie_gov.t_done',{city:esc(CITY[w.city].name),amt:fmt$(w.paid)}),'good');continue;}
+  for(const w of G.aw.slice()){if(w.start===d)continue;if(d>=w.end){G.aw=G.aw.filter(x=>x!==w);toast(tr('pie_gov.t_done',{city:esc(cityName(w.city)),amt:fmt$(w.paid)}),'good');continue;}
     w.paid+=w.mo/30;w.s+=pieRdfSrv(w.city);w.n++;
     if(w.n>=30){const avg=w.s/w.n;w.s=0;w.n=0;if(d<w.due||avg>=PIE_RDF_NEED){w.k=0;continue;}
-      if(w.k){pieRdfRevoke(w,avg);continue;}w.k=1;toast(tr('pie_gov.t_warn',{city:esc(CITY[w.city].name),p:pct(avg),need:pct(PIE_RDF_NEED)}),'bad',[{l:tr('pie_gov.open'),act:'pieGovOpen',args:{}}]);}}
+      if(w.k){pieRdfRevoke(w,avg);continue;}w.k=1;toast(tr('pie_gov.t_warn',{city:esc(cityName(w.city)),p:pct(avg),need:pct(PIE_RDF_NEED)}),'bad',[{l:tr('pie_gov.open'),act:'pieGovOpen',args:{}}]);}}
   if(!G.auc.length&&G.aw.length<PIE_RDF_MAX&&Math.random()<PIE_RDF_RATE){const cs=pieRdfCands();if(cs.length)pieRdfOpen(pick(cs));}
   pieEximOffer(d);
   // The books: the fund and Pitcairn's satellite grant, as compute() counted them.
@@ -102,11 +102,11 @@ function pieEximFix(s){const ccs=new Set(CITIES.map(c=>c.cc)),home=isCity(s.home
 function pieGovShow(){const P=S&&S.pie;return !!(P&&pieOn()&&(P.co||P.gov.auc.length||P.gov.aw.length||P.gov.ex||pieEximLoan()));}
 function pieGovBank(){return pieGovShow()?`<section class="bank-gov"><h3 id="bankGov" style="font-size:18px;margin-top:14px">🏛️ ${tr('pie_gov.section')}</h3><p class="meta">${tr('pie_gov.section_note')}</p>${pieGovHtml()}</section>`:'';}
 function pieGovHtml(){const P=S.pie,G=P.gov,can=pieCanBuild();let h=`<div class="ops-o"><div class="nm">🏛️ ${tr('pie_gov.rdf')}</div><p class="meta">${tr('pie_gov.rdf_note',{y:PIE_RDF_TERM/360,p:pct(PIE_RDF_NEED),c:pct(PIE_RDF_CLAW)})}</p>`;
-  for(const a of G.auc)h+=`<div class="kv"><span>${esc(CITY[a.city].name)} · ${tr('pie_gov.up_to',{mo:fmt$(a.ask)})}</span><b>${tr('pie_gov.closes',{d:dateStr(a.close)})}</b></div>
+  for(const a of G.auc)h+=`<div class="kv"><span>${esc(cityName(a.city))} · ${tr('pie_gov.up_to',{mo:fmt$(a.ask)})}</span><b>${tr('pie_gov.closes',{d:dateStr(a.close)})}</b></div>
     <div class="ops-p">${PIE_RDF_BIDS.map(f=>btn(tr('pie_gov.ask',{mo:fmt$(Math.round(a.ask*f))}),'pieBid',{id:a.id,f},a.bid===f?'pink sm':'ghost sm',!can)).join('')}</div>`;
   if(!G.auc.length)h+=`<p class="meta">${tr('pie_gov.no_auction')}</p>`;
   for(const w of G.aw){const s=pieRdfSrv(w.city),ok=s>=PIE_RDF_NEED;
-    h+=`<div class="kv"><span>${esc(CITY[w.city].name)} · ${tr('common.price_mo',{price:fmt$(w.mo)})}</span><b style="color:${ok?'var(--eye)':'var(--bad)'}">${tr('pie_gov.served',{p:pct(s)})}</b></div>
+    h+=`<div class="kv"><span>${esc(cityName(w.city))} · ${tr('common.price_mo',{price:fmt$(w.mo)})}</span><b style="color:${ok?'var(--eye)':'var(--bad)'}">${tr('pie_gov.served',{p:pct(s)})}</b></div>
     <div class="meta">${S.day<w.due?tr('pie_gov.due',{p:pct(PIE_RDF_NEED),d:dateStr(w.due)}):tr('pie_gov.until',{d:dateStr(w.end)})}${w.k?' · <b style="color:var(--bad)">'+tr('pie_gov.warned')+'</b>':''}</div>`;}
   h+=`</div><div class="ops-o"><div class="nm">🇵🇳 ${tr('pie_gov.pitcairn')}</div><p class="meta">${tr('pie_gov.pitcairn_note',{mo:fmt$(GRANT_MO),sky:fmt$(GRANT_SKY_MO)})}</p>${grantFact('pcn')}</div>`;
   const l=pieEximLoan(),o=G.ex;h+=`<div class="ops-o"><div class="nm">🏦 ${tr('pie_gov.exim')}</div>`;

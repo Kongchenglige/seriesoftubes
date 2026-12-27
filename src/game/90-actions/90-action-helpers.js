@@ -26,20 +26,20 @@ function dfNoWhy(a,b){const nt=noTalk(a,b);if(nt)return tr(nt);{const w=isleWhyA
 function dfAllowed(a,b){if(noTalk(a,b)||cnCity(a)||cnCity(b)||geoDfNo(a,b))return false;if(isSub(a,b))return !!subDfCable(a,b);return cnCity(a)===cnCity(b)&&!uaePair(a,b)&&!landX(a,b);}
 // A link starts at one of your POPs. The map only drags one from a POP, but a typed order (the agent API) names both ends.
 // Dark fiber (df) may also start at an optical site of yours (Real optics, 39-optical-grid.js).
-function linkFromWhy(a,df){return S.pops[a]||df&&osOn(a)?'':tr('action_helpers.you_have_no_pop_in_city',{city:CITY[a].name});}
+function linkFromWhy(a,df){return S.pops[a]||df&&osOn(a)?'':tr('action_helpers.you_have_no_pop_in_city',{city:cityName(a)});}
 function linkFromOk(a,df){const w=linkFromWhy(a,df);if(w){toast(w,'bad');sfx('err');}return !w;}
 // ...and ends at a city you could build a POP in (#203): a typed order can name one the map does not show.
 function linkToOk(b){if(S.pops[b]||cityOn(b))return true;toast(popOffWhy(b),'bad');sfx('err');return false;}
 // A retired small city (off: true) takes no new POP; the nearest open city in its country stands in for it.
-function popOffWhy(c){if(cnPark(CITY[c]))return tr('action_helpers.city_s_data_center_parks_are',{city:CITY[c].name});const C=CITY[c],near=CITIES.filter(o=>!o.off&&o.cc===C.cc).sort((x,y)=>kmBetween(c,x.id)-kmBetween(c,y.id))[0];
-  return tr('action_helpers.city_is_off_the_map_small',{city:C.name,near:near?near.name:''});}
+function popOffWhy(c){if(cnPark(CITY[c]))return tr('action_helpers.city_s_data_center_parks_are',{city:cityName(c)});const C=CITY[c],near=CITIES.filter(o=>!o.off&&o.cc===C.cc).sort((x,y)=>kmBetween(c,x.id)-kmBetween(c,y.id))[0];
+  return tr('action_helpers.city_is_off_the_map_small',{city:cityName(c),near:near?cityName(near.id):''});}
 // Why a city takes no exchange of your own. The reasons a POP would not fix come first.
 function foundIxWhy(c){const C=CITY[c];if(C.cn)return tr('link_panels.running_an_exchange_in_mainland');
-  {const x=myIxAt(c);if(x)return tr('action_helpers.you_already_run_ix_in_city',{ix:esc(S.myIx[x].name),city:C.name});}
+  {const x=myIxAt(c);if(x)return tr('action_helpers.you_already_run_ix_in_city',{ix:esc(S.myIx[x].name),city:cityName(c)});}
   // Outcast keeps you off the public one and out of competing with it (#555): its exchanges are the mode's wall.
   // Elsewhere a city with an exchange takes a rival of yours (#422).
-  if(C.ix&&modeOn('outcast'))return tr('action_helpers.outcast_ix_owns_city',{city:C.name,ix:esc(C.ix)});
-  return S.pops[c]?'':tr('action_helpers.you_have_no_pop_in_city_build',{city:C.name});}
+  if(C.ix&&modeOn('outcast'))return tr('action_helpers.outcast_ix_owns_city',{city:cityName(c),ix:esc(C.ix)});
+  return S.pops[c]?'':tr('action_helpers.you_have_no_pop_in_city_build',{city:cityName(c)});}
 /* Optics you unplug go on a spares shelf instead of in the bin (#45): the next channel of that type uses a spare
    for free (only the regen sites' transponders are new), or you sell it on eBuy for part of the price. */
 const SPARE_RESALE=0.4,spareN=o=>(S&&S.spares&&S.spares[o])|0,spareValue=o=>Math.round(optCost(o)*SPARE_RESALE);
@@ -54,7 +54,7 @@ function pairBtn(l){if(!l.own||!(isRdm(l.sys)||optRw()&&!l.sub)||l.ready>S.day)r
   // Real optics: the next pair's line system is chosen from the menu under it (pairRows()).
   if(optRw()&&!l.sub){const o=UI.pairSys&&UI.pairSys.id===l.id&&UI.pairSys.p===n;return btn(tr('action_helpers.light_fiber_pair_n_price',{n:n+1,price:fmt$(pairCost(l,pSys(l,n-1)))}),'pairSysOpen',{id:l.id,p:n},o?'pink sm':'ghost sm',!dfFull(l));}
   const full=dfFull(l),c=pairCost(l);return btn(l.sub||optRw()?tr('action_helpers.light_fiber_pair_n_price',{n:n+1,price:fmt$(c)}):tr('action_helpers.light_fiber_pair_n_price_mo',{n:n+1,price:fmt$(c),mo:fmt$(ampCount(l.km)*AMP_MO)}),'addPair',{id:l.id},full?'pink sm':'ghost sm',!full||S.cash<c);}
-function chWhy(l,o,u){const O=OPT[o];{const c=[l.a,l.b].find(c=>!S.pops[c]&&osOn(c));if(c)return tr('optical_grid.no_router_at_site',{city:CITY[c].name});}if(!techOk('opt',o,O.lvl))return tr('action_helpers.unlocks_at_customer_level_n',{n:O.lvl});if(optRw()?optGhz(o,l)>sysWmax(l):O.sys==='roadm'&&!isRdm(l.sys))return tr('action_helpers.needs_a_roadmaster_9000_line_system');const y=optRw()?sysFor(l,o):undefined;if(!optMode(o,l,y)){const mx=optModes(o,l,y).at(-1)[1];if(l.sub&&l.own&&!l.seat){const v={max:mx.toLocaleString(),span:spanKm(l).toLocaleString()};
+function chWhy(l,o,u){const O=OPT[o];{const c=[l.a,l.b].find(c=>!S.pops[c]&&osOn(c));if(c)return tr('optical_grid.no_router_at_site',{city:cityName(c)});}if(!techOk('opt',o,O.lvl))return tr('action_helpers.unlocks_at_customer_level_n',{n:O.lvl});if(optRw()?optGhz(o,l)>sysWmax(l):O.sys==='roadm'&&!isRdm(l.sys))return tr('action_helpers.needs_a_roadmaster_9000_line_system');const y=optRw()?sysFor(l,o):undefined;if(!optMode(o,l,y)){const mx=optModes(o,l,y).at(-1)[1];if(l.sub&&l.own&&!l.seat){const v={max:mx.toLocaleString(),span:spanKm(l).toLocaleString()};
     // Terminals and engineering only stretch the long-haul transponders: where they cannot help this optic, say what reaches instead.
     if(!optMode(o,withSubUps(l))){const alt=Object.keys(OPT).filter(x=>optOk(x)&&(OPT[x].sys!=='roadm'||isRdm(l.sys))&&optMode(x,withSubUps(l))).map(x=>OPT[x].n);if(alt.length)return tr('action_helpers.upgrades_cannot_stretch_this_optic',{...v,optics:alt.join(', ')});}
     return tr('action_helpers.this_channel_reaches_max_km_on',v);}return tr('action_helpers.too_far_even_at_its_slowest',{span:spanKm(l).toLocaleString(),max:mx.toLocaleString()});}
@@ -62,7 +62,7 @@ function chWhy(l,o,u){const O=OPT[o];{const c=[l.a,l.b].find(c=>!S.pops[c]&&osOn
   // room for more than stranded capacity; one over budget from before takes nothing new.
   if(optRw()){const f=ghzFree(l,u),w=optGhz(o,l),mw=mntWhy(l,o);if(mw)return mw;if(f>=0&&pwrFull(l,u))return tr('action_helpers.pair_at_its_power_limit');if(f<w||!ghzFit(l,o,u))return f<0?tr('action_helpers.over_budget_since_the_optical_rework'):tr('action_helpers.no_room_for_its_ghz',{sys:DF_SYS[l.sys].n,free:Math.max(0,f).toLocaleString(),w:w.toLocaleString()});}
   else if((l.ch||[]).length+soldSlots(l,u)>=chMax(l))return soldSlots(l,u)?tr('action_helpers.sys_is_full_max_channels_sold',{sys:DF_SYS[l.sys].n,max:chMax(l),sold:soldSlots(l,u)}):tr('action_helpers.sys_is_full_max_channels',{sys:DF_SYS[l.sys].n,max:chMax(l)});
-  for(const c of [l.a,l.b]){const p=S.pops[c];if(p&&RG[p.rgen||0].cls<O.rg)return tr('action_helpers.needs_routers_with_pn_ports_or',{pn:RG[mainRG(O.rg)].pn,city:CITY[c].name});}return '';}
+  for(const c of [l.a,l.b]){const p=S.pops[c];if(p&&RG[p.rgen||0].cls<O.rg)return tr('action_helpers.needs_routers_with_pn_ports_or',{pn:RG[mainRG(O.rg)].pn,city:cityName(c)});}return '';}
 function bbCost(c){return 15000+CITY[c].P*20;}
 /* A click that changes nothing routing reads (the log, offers, cash, names, settings…) keeps the routing it has:
    compute() gives the same R again for the same state (tests/route-cache.slow.test.js), so it is skipped. The key is the save

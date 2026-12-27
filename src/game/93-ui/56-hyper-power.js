@@ -10,15 +10,15 @@ function hsPwStat(){const H=S.hs;if(!H||!H.pw)return '';const cs=Object.keys(H.r
   return `<div class="meta">⚡ ${tr('hyper_power.card_line',{used:Math.round(used),max:Math.round(max),bill:fmt$(bill)})}</div>`;}
 // What needs you: a grid that cannot feed a region (1), a protest (1), a heatwave or a price spike (2).
 function hsPwAlerts(){const H=S.hs,out=[];if(!H||!H.pw)return out;
-  for(const c of Object.keys(H.rg).sort()){const f=hsCut(c);if(f<1)out.push({lv:1,h:`⚡ ${tr('hyper_power.card_cut',{city:esc(CITY[c].name),p:pct(f)})}`});}
-  for(const c of Object.keys(H.prot).sort()){const p=hsProt(c);if(p)out.push({lv:1,h:`📣 ${tr('hyper_power.card_prot',{grp:tr(HS_GRP[p.g]),city:esc(CITY[c].name)})} ${btn(tr('hyper_power.answer'),'popGo',{city:c},'sm')}`});}
+  for(const c of Object.keys(H.rg).sort()){const f=hsCut(c);if(f<1)out.push({lv:1,h:`⚡ ${tr('hyper_power.card_cut',{city:esc(cityName(c)),p:pct(f)})}`});}
+  for(const c of Object.keys(H.prot).sort()){const p=hsProt(c);if(p)out.push({lv:1,h:`📣 ${tr('hyper_power.card_prot',{grp:tr(HS_GRP[p.g]),city:esc(cityName(c))})} ${btn(tr('hyper_power.answer'),'popGo',{city:c},'sm')}`});}
   for(const e of H.pev)if(e.until>S.day)out.push({lv:2,h:e.k==='heat'?'🔥 '+tr('hyper_power.card_heat',{reg:WAVE_NAME[e.reg],date:dateStr(e.until)}):'💸 '+tr('hyper_power.card_crunch',{reg:WAVE_NAME[e.reg],date:dateStr(e.until)})});
   return out;}
 // The card's details: the tightest metro, and letters due from the utilities.
 function hsPwMore(){const H=S.hs;if(!H||!H.pw)return '';let h='';const cs=Object.keys(H.rg).sort();
   const tight=cs.filter(c=>hsMwFree(c)<HS_T[1].mw).sort((a,b)=>hsMwFree(a)-hsMwFree(b))[0];
-  if(tight&&hsCut(tight)>=1)h+=`<div class="meta">${tr('hyper_power.card_tight',{city:esc(CITY[tight].name),mw:Math.max(0,Math.floor(hsMwFree(tight)))})}</div>`;
-  for(const c of Object.keys(H.pw).sort()){const q=H.pw[c].q;if(q)h+=`<div class="meta">⏳ ${tr('hyper_power.card_queue',{util:tr(hsUtil(c)),mw:q.mw,city:esc(CITY[c].name),date:dateStr(q.ready)})}</div>`;}
+  if(tight&&hsCut(tight)>=1)h+=`<div class="meta">${tr('hyper_power.card_tight',{city:esc(cityName(tight)),mw:Math.max(0,Math.floor(hsMwFree(tight)))})}</div>`;
+  for(const c of Object.keys(H.pw).sort()){const q=H.pw[c].q;if(q)h+=`<div class="meta">⏳ ${tr('hyper_power.card_queue',{util:tr(hsUtil(c)),mw:q.mw,city:esc(cityName(c)),date:dateStr(q.ready)})}</div>`;}
   return h;}
 // The Cloud tab's power section: a summary (free megawatts, goodwill) and flags for a protest, a cut or an event.
 function hsPwSpec(c){const H=S.hs;if(!H||!hsSite(c))return null;const P=hsPw(c),d=H.rg[c],fl=[];

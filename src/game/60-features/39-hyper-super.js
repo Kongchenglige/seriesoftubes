@@ -43,7 +43,7 @@ function hsClMake(G,P,g,wk,list){const tb=Math.round(g*TB_DAY*wk*7);for(const [a
 function hsClOffer(d,rs,labs){const P=hsClPick(rs);if(!P)return;const H=S.hs,g=pick(HS_CL.g),wk=HS_CL.wk[0]+Math.floor(Math.random()*(HS_CL.wk[1]-HS_CL.wk[0]+1));
   const tb=Math.round(g*TB_DAY*wk*7)*P.legs.length,fee=Math.round(tb*HS_TB_FEE*HS_CL.prem/1000)*1000,n=labs.length?pick(labs).name:pick(CLOUD_TENANTS.lab.names);
   H.jo.push({id:uid(),n,cl:1,legs:P.legs,a:P.legs[0][0],b:P.legs[0][1],g,wk,tb,fee,exp:d+20});
-  toast(tr('hyper_super.offer',{lab:esc(n),a:CITY[P.rgs[0]].name,b:CITY[P.rgs[1]].name,c:CITY[P.rgs[2]].name,n:wk}),'');}
+  toast(tr('hyper_super.offer',{lab:esc(n),a:cityName(P.rgs[0]),b:cityName(P.rgs[1]),c:cityName(P.rgs[2]),n:wk}),'');}
 // Taking a lab's supercluster offer (from hsJobTake).
 function hsClTake(o){const H=S.hs,P={legs:o.legs},w=hsClWhy(P,o.g);if(w){toast(w,'bad');sfx('err');return false;}
   const G={id:o.id,n:o.n,k:'job',fee:o.fee,due:S.day+Math.ceil(o.wk*7*HS_SLACK),start:S.day,legs:[],paid:0};hsClMake(G,P,o.g,o.wk,H.jobs);(H.cl||(H.cl=[])).push(G);return true;}

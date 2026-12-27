@@ -47,7 +47,7 @@ const CITY_ALIAS={
   zhy:'zw',
   zjk:'zjk'
 };
-const cityName=c=>LANG==='zh'&&CITY_ZH[c]||CITY[c].name;
+// cityName() is defined in 20-world/51-city-zh.js so all modules can localize city names.
 const FIND_N=8;
 const fold=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 // Country names, built once per page: they never change while playing.

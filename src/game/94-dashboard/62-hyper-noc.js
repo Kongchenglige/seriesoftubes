@@ -46,7 +46,7 @@ function hnocCcSection(rows){const {k,d}=hnocSortOf(),val=r=>k==='name'?r.nm.toL
     if(r.ms>HS_MS[0])f.push(hnocTag('selective',tr('hyper_noc.f_far',{ms:Math.round(r.ms)})));
     if(!hsResMet(r.cc))f.push(hnocTag('selective',tr('hyper_noc.f_law')));
     if(o&&o.v&&S.hs.edge[o.v])f.push(hnocTag('st',tr('hyper_noc.f_edge')));
-    const way=o&&o.v?tr('hyper_noc.door_home',{door:esc(CITY[o.v].name),home:o.home?esc(CITY[o.home].name):'—'}):`<span class="hnoc-bad">${tr('hyper.no_door_yet')}</span>`;
+    const way=o&&o.v?tr('hyper_noc.door_home',{door:esc(cityName(o.v)),home:o.home?esc(cityName(o.home)):'—'}):`<span class="hnoc-bad">${tr('hyper.no_door_yet')}</span>`;
     return hnocRow(r.I.main,`<div class="nm">${esc(r.nm)} <span class="meta">${esc(REG[r.I.reg]||'')}</span></div>
       <div class="meta">${tr('city_panel.a_of_b',{a:fmtG(r.d),b:fmtG(hsPot(r.cc))})} · ${tr('common.price_mo',{price:fmt$(r.rev)})}</div><div class="meta">${way}</div>
       ${hsBar(r.q,bad)}${hnocFlags(f)}`,pct(r.q),bad);}).join('')+`</div>`;
@@ -62,10 +62,10 @@ function hnocRgSection(){const H=S.hs,o=R.hs,u=c=>{const x=o&&o.rg[c];return x&&
     if(hsCut(c)<1)f.push(hnocTag('restrictive',tr('hyper_ui.f_cut')));if(hsProt(c))f.push(hnocTag('restrictive',tr('hyper_ui.f_protest')));
     if(d.up)f.push(hnocTag('st',tr('hyper_ui.sum_building',{name:tr(HS_T[d.up.t].n),date:dateStr(d.up.ready)})));
     if(lag>HS_RISK)f.push(hnocTag('restrictive',tr('hyper_ui.f_backlog')));
-    h+=hnocRow(c,`<div class="nm">🏢 ${esc(CITY[c].name)} <span class="meta">${tr(T.n)}</span></div>
+    h+=hnocRow(c,`<div class="nm">🏢 ${esc(cityName(c))} <span class="meta">${tr(T.n)}</span></div>
       ${x?`<div class="meta">${tr('city_panel.a_of_b',{a:fmtG(x.load),b:fmtG(x.g)})} · ${tr('hyper.slots')} ${tr('city_panel.a_of_b',{a:hsSlotsUsed(c),b:hsSlots(c)})}</div>${hsBar(v,v>=0.95)}`:''}
       <div class="meta">⚡ ${tr('hyper_noc.power_line',{mw:+hsMwUsed(c).toFixed(1),grid:hsSupply(c),free:Math.floor(free)})}</div>
-      ${rep?`<div class="meta${lag>0?' hnoc-bad':''}">🔁 ${tr('hyper_noc.backlog_to',{city:esc(CITY[rep].name),tb:hsTb(lag)})}</div>`:''}${hnocFlags(f)}`,live&&x?pct(v):null,v>=0.95);}
+      ${rep?`<div class="meta${lag>0?' hnoc-bad':''}">🔁 ${tr('hyper_noc.backlog_to',{city:esc(cityName(rep)),tb:hsTb(lag)})}</div>`:''}${hnocFlags(f)}`,live&&x?pct(v):null,v>=0.95);}
   return h+`</div>`+hnocMore('hsrg',cs.length)+`</div>`;}
 // The hauls: what each front door was sent from each region, got against wanted, the fullest first.
 function hnocHaulSection(){const o=R.hs,hl=(o&&o.hl)||{},rows=Object.keys(hl).map(k=>{const [r,v]=k.split('>');return {r,v,w:hl[k][0],g:hl[k][1]};}).filter(x=>x.w>0.01&&CITY[x.r]&&CITY[x.v]);
@@ -73,7 +73,7 @@ function hnocHaulSection(){const o=R.hs,hl=(o&&o.hl)||{},rows=Object.keys(hl).ma
   let h=`<div class="panel2" id="hnocHl" style="margin-top:12px"><h3>${tr('hyper_noc.h_hauls')} <span class="meta">${rows.length}</span></h3>`;
   if(!rows.length)return h+`<p class="empty">${tr('hyper_noc.e_hauls')}</p></div>`;
   h+=`<div class="ilist">`+rows.slice(0,listN('hshl')).map(x=>{const short=x.w-x.g>0.5,f=x.w>0?x.g/x.w:1;
-    return hnocRow(x.v,`<div class="nm">${esc(CITY[x.r].name)} → ${esc(CITY[x.v].name)}</div><div class="meta">${tr('city_panel.a_of_b',{a:fmtG(x.g),b:fmtG(x.w)})}${short?` · <span class="hnoc-bad">${tr('hyper.haul_short',{g:fmtG(x.w-x.g)})}</span>`:''}</div>${hsBar(f,short)}`,pct(f),short);}).join('')+`</div>`;
+    return hnocRow(x.v,`<div class="nm">${esc(cityName(x.r))} → ${esc(cityName(x.v))}</div><div class="meta">${tr('city_panel.a_of_b',{a:fmtG(x.g),b:fmtG(x.w)})}${short?` · <span class="hnoc-bad">${tr('hyper.haul_short',{g:fmtG(x.w-x.g)})}</span>`:''}</div>${hsBar(f,short)}`,pct(f),short);}).join('')+`</div>`;
   return h+hnocMore('hshl',rows.length)+`</div>`;}
 /* Region pairs: each pair a replica or a run joins. rep: replication each way that uses it, runs: training between them,
    fo: failover each way where one is the other's replica ({a, b, I}). */
@@ -88,7 +88,7 @@ function hnocPairSection(pr){const H=S.hs,bad=p=>p.fo.some(x=>!(x.I&&x.I.ok))||p
   if(!pr.length)return h+`<p class="empty">${tr('hyper_noc.e_pairs')}</p></div>`;
   h+=`<p class="note" style="margin-top:0">${tr('hyper_noc.pairs_lead')}</p><div class="ilist">`+pr.slice(0,listN('hspr')).map(p=>{let b='',f=[];
     for(const r of p.rep){const lag=H.lag[hsLk(r.a,r.b)]||0,sh=r.got<r.want*0.999;
-      b+=`<div class="meta${sh?' hnoc-bad':''}">🔁 ${tr('hyper_noc.rep_line',{a:esc(CITY[r.a].name),b:esc(CITY[r.b].name),got:fmtG(r.got),want:fmtG(r.want)})}${lag>0?' · '+tr('hyper_traffic.card_lag',{tb:hsTb(lag)}):''}</div>`;
+      b+=`<div class="meta${sh?' hnoc-bad':''}">🔁 ${tr('hyper_noc.rep_line',{a:esc(cityName(r.a)),b:esc(cityName(r.b)),got:fmtG(r.got),want:fmtG(r.want)})}${lag>0?' · '+tr('hyper_traffic.card_lag',{tb:hsTb(lag)}):''}</div>`;
       if(lag>HS_RISK)f.push(hnocTag('restrictive',tr('hyper_ui.f_backlog')));}
     if(p.runs.length){let g=0,w=0;for(const r of p.runs){g+=r.got;w+=r.want;}
       // A supercluster leg over its latency limit moves data that does not count (#475).
@@ -96,9 +96,9 @@ function hnocPairSection(pr){const H=S.hs,bad=p=>p.fo.some(x=>!(x.I&&x.I.ok))||p
       b+=`<div class="meta${g<w*0.999||st?' hnoc-bad':''}">🤖 ${trn('hyper_noc.runs_line',p.runs.length,{got:fmtG(g),want:fmtG(w)})}${st?' · ⚠️ '+tr('hyper_super.leg_stalled_short',{ms:Math.round(st.r.ms*10)/10,lim:st.j.lim}):''}</div>`;
       if(st)f.push(hnocTag('restrictive',tr('hyper_super.f_stalled')));}
     for(const x of p.fo){const I=x.I,dd=H.drill[hsPk(x.a,x.b)];
-      b+=`<div class="meta">🧯 ${I?(I.ok?`<span class="hnoc-ok">✅ ${tr('hyper_noc.fo_ready',{a:esc(CITY[x.a].name),b:esc(CITY[x.b].name)})}</span>`:`<span class="hnoc-bad">⚠️ ${tr('hyper_noc.fo_not_ready',{a:esc(CITY[x.a].name),b:esc(CITY[x.b].name),need:fmtG(I.need),room:fmtG(I.room),bw:fmtG(I.bw)})}</span>`):tr('hyper_noc.fo_not_live',{a:esc(CITY[x.a].name)})}${dd?' · '+tr('hyper_fail.drilled_on',{date:dateStr(dd)}):''}</div>`;
+      b+=`<div class="meta">🧯 ${I?(I.ok?`<span class="hnoc-ok">✅ ${tr('hyper_noc.fo_ready',{a:esc(cityName(x.a)),b:esc(cityName(x.b))})}</span>`:`<span class="hnoc-bad">⚠️ ${tr('hyper_noc.fo_not_ready',{a:esc(cityName(x.a)),b:esc(cityName(x.b)),need:fmtG(I.need),room:fmtG(I.room),bw:fmtG(I.bw)})}</span>`):tr('hyper_noc.fo_not_live',{a:esc(cityName(x.a))})}${dd?' · '+tr('hyper_fail.drilled_on',{date:dateStr(dd)}):''}</div>`;
       f.push(I&&I.ok?hnocTag('open',tr('hyper_ui.f_ready')):hnocTag('restrictive',tr('hyper_ui.f_not_ready')));if(!dd)f.push(hnocTag('selective',tr('hyper_ui.f_undrilled')));}
-    return hnocRow(p.a,`<div class="nm">${esc(CITY[p.a].name)} ⇄ ${esc(CITY[p.b].name)}</div>${b}${hnocFlags([...new Set(f)])}`,null,false);}).join('')+`</div>`;
+    return hnocRow(p.a,`<div class="nm">${esc(cityName(p.a))} ⇄ ${esc(cityName(p.b))}</div>${b}${hnocFlags([...new Set(f)])}`,null,false);}).join('')+`</div>`;
   return h+hnocMore('hspr',pr.length)+`</div>`;}
 function hsNocTab(){if(!S.hs||!hyper())return '';const rows=hnocCountries(),pr=hnocPairs();
   return hnocTiles(rows,pr)+`<p class="note">${tr('hyper_noc.map_legend')}</p>`+hpPlanSection()+hpCalSection()+hnocCcSection(rows)+hnocRgSection()+hnocPairSection(pr)+hnocHaulSection();}

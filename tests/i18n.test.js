@@ -254,3 +254,28 @@ test('Chinese cable planner localizes landings and explains unavailable 2-char C
   assert.deepEqual(errors, []);
 });
 
+test('Chinese UI localizes domestic cache names, tier badges, city names, and fixed telecom terms', () => {
+  const { ev, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  ev("ACT.pickStart({city:'pek'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=10;");
+  assert.equal(ev("cacheName('dyc')"), '火山引擎边缘节点');
+  assert.equal(ev("cacheName('tcs')"), '腾讯云 EdgeOne');
+  assert.equal(ev("cacheName('bil')"), '哔哩哔哩边缘节点');
+  assert.equal(ev("cacheName('iqy')"), '爱奇艺 HCDN');
+  assert.equal(ev("cacheName('wsc')"), '网宿边缘 CDN');
+  assert.equal(ev("cacheName('nfx')"), 'Open Connect');
+  assert.equal(ev("tierText('Tier 1')"), 'T1');
+  assert.equal(ev("tierText('Tier 3')"), 'T3');
+  assert.equal(ev("tr('common.open')"), '打开');
+  assert.equal(ev("tr('common.no')"), '拒绝');
+  assert.equal(ev("tr('common.decommission')"), '下线拆除');
+  assert.equal(ev("tr('dashboard.in_in_out_out',{in:'$1',out:'$2'})"), '收入 $1 · 支出 $2');
+  assert.equal(ev("tr('common.jan')"), '1月');
+  assert.equal(ev("cityName('pek')"), '北京');
+  ev("ACT.buyIx({city:'pek',tier:1,signed:true});compute();selectCity('pek');ACT.tab({t:'peer'})");
+  const peerTxt = ev("document.getElementById('panelBody').textContent");
+  assert.match(peerTxt, /抖音集团 \/ 火山引擎|火山引擎边缘节点/);
+  assert.doesNotMatch(peerTxt, /Volcano Edge Cache|Bilibili Edge Cache|Wangsu Edge CDN/);
+  assert.deepEqual(errors, []);
+});
+
+

@@ -20,7 +20,7 @@ function hotPorts(){const out=[];if(!R||!S)return out;
   for(const c in S.ixp){const cap=ixCap(c);if(!cap)continue;const u=(R.useIx[c]||0)/cap;if(u>=HOT)out.push({k:'ix',city:ixCity(c),lab:tr('common.port_port',{port:ixName(c)}),u,tip:modeOn('outcast')&&S.myIx[c]?tr('hot_ports_and_rank.outcast_upgrade_your_ix_fabric'):tr('hot_ports_and_rank.upgrade_the_ix_port_or_add')});}
   for(const p of S.pni){if(!pniOn(p))continue;const cap=lagCap(pniG(p),p.n),u=(R.usePni[p.id]||0)/cap;if(u>=HOT)out.push({k:'p',city:p.city,lab:tr('common.pni_with_net',{net:netName(p.net)}),u,tip:tr('hot_ports_and_rank.add_a_lag_member_or_upgrade')});}
   const cc={};for(const x of S.caches){const k=x.city+'|'+x.net;(cc[k]=cc[k]||{city:x.city,net:x.net,used:0,cap:0,n:0});cc[k].used+=R.useCache[x.id]||0;cc[k].cap+=cacheG(x);cc[k].n++;}
-  for(const k in cc){const x=cc[k],u=x.used/x.cap;if(u>=HOT)out.push({k:'c',city:x.city,lab:x.n>1?tr('hot_ports_and_rank.name_caches',{name:NET[x.net].cache.name}):tr('common.name_cache',{name:NET[x.net].cache.name}),u,tip:tr('hot_ports_and_rank.ask_for_another_box_the_overflow')});}
+  for(const k in cc){const x=cc[k],u=x.used/x.cap;if(u>=HOT)out.push({k:'c',city:x.city,lab:x.n>1?tr('hot_ports_and_rank.name_caches',{name:cacheName(x.net)}):tr('common.name_cache',{name:cacheName(x.net)}),u,tip:tr('hot_ports_and_rank.ask_for_another_box_the_overflow')});}
   for(const c in S.pops){const cap=R.nodeCap[c];if(!cap)continue;const u=(R.nodeLoad[c]||0)/cap;if(u>=HOT)out.push({k:'r',city:c,lab:tr('common.routers'),u,tip:tr('hot_ports_and_rank.upgrade_the_router_or_add_a')});}
   return out.sort((a,b)=>b.u-a.u);}
 function hotByCity(){const m={};for(const h of hotPorts())(m[h.city]=m[h.city]||{})[h.k]=Math.max((m[h.city]||{})[h.k]||0,h.u);return m;}
@@ -40,5 +40,6 @@ function isTier1(){if(txOn())return t1Held();return t1Need().every(n=>S.pni.some
 // What you are now, not what you once were (#46): buying transit again or losing reach drops the label.
 // A Hyperscaler has no Tier 1 win to keep: being transit-free and peering with every Tier 1 is the label (37-hyper.js).
 function tierLabel(){return (S.won||hyper())&&isTier1()?'Tier 1':isTier2()?'Tier 2':'Tier 3';}
+const tierText=(t=tierLabel())=>LANG==='zh'&&t?t.replace(/^Tier /,'T'):t;
 function t1Why(){if(txOn())return t1WhyTx();if(S.transit.length)return tr('hot_ports_and_rank.you_buy_transit_again');const miss=t1Need().filter(n=>!S.pni.some(p=>p.net===n.id&&pniOn(p)));if(miss.length)return tr('hot_ports_and_rank.no_pni_with_list',{list:miss.map(n=>esc(netName(n))).join(', ')});{const lost=NETS.filter(n=>!R.reachable[n.id]&&!n.fed).sort((a,b)=>NSH[b.id]-NSH[a.id]);if(lost.length)return tr('hot_ports_and_rank.you_cannot_reach_list_outside_cones',{list:lost.slice(0,3).map(n=>esc(netName(n))).join(', ')+(lost.length>3?' '+tr('hot_ports_and_rank.and_n_more',{n:lost.length-3}):'')});}return tr('hot_ports_and_rank.your_reach_is_p_not_100',{p:reachPct(reachSolo())});}
 

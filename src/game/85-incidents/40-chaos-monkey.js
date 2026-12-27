@@ -70,11 +70,11 @@ function mkAim(w,k0){const ks=MK_KINDS.filter(([k])=>k!==k0&&mkAims(k).length);i
    a second router or a generator took it, dry: nothing changed, so there is nothing to route}. A drill's incidents
    (drill) can't be paid away, count in no statistic and never stretch: the player ordered them. */
 function mkBreak({k,o},dur,drill){const d=S.day+dur,bare=mkBare(k,o),add=x=>{x.type=x.type||k;x.until=d;if(drill){x.cost=0;x.id=uid();x.start=S.day;S.inc.push(x);}else addInc(x,'');return S.inc[S.inc.length-1];};
-  if(k==='cut'){const trc=cutUnit(o),hit=S.links.filter(x=>cutHits(x,trc)),msg=tr(pick(MK_SNIPS),{a:CITY[o.a].name,b:CITY[o.b].name});hit.forEach(x=>x.cut=Math.max(x.cut||0,d));
+  if(k==='cut'){const trc=cutUnit(o),hit=S.links.filter(x=>cutHits(x,trc)),msg=tr(pick(MK_SNIPS),{a:cityName(o.a),b:cityName(o.b)});hit.forEach(x=>x.cut=Math.max(x.cut||0,d));
     return {a:o.a,b:o.b,msg,h:bare?'path':'room',i:add({ref:trc,msg,cost:Math.max(4000,Math.round(hit.reduce((a,x)=>a+x.mo,0)*0.5))})};}
-  if(k==='transit'){const msg=tr('chaos_monkey.hit_transit',{net:netName(o.net),city:CITY[o.city].name});o.down=d;return {a:o.city,msg,h:bare?'transit':'room',i:add({ref:o.id,msg,cost:0})};}
+  if(k==='transit'){const msg=tr('chaos_monkey.hit_transit',{net:netName(o.net),city:cityName(o.city)});o.down=d;return {a:o.city,msg,h:bare?'transit':'room',i:add({ref:o.id,msg,cost:0})};}
   if(k==='ixloop'){const msg=tr('chaos_monkey.hit_ix',{ix:ixName(o)});(S.ev.ixdown=S.ev.ixdown||{})[o]=d;return {a:ixCity(o),msg,h:'ix',i:add({ref:o,msg,cost:0})};}
-  const p=S.pops[o],city=CITY[o].name;
+  const p=S.pops[o],city=cityName(o);
   if(k==='crash'){const msg=tr('chaos_monkey.hit_router',{city});if(!bare){p.rdown=d;return {a:o,msg,h:'room',i:null};}
     p.down=Math.max(p.down||0,d);return {a:o,msg,h:'router',i:add({ref:o,msg,cost:2500,fix:tr('failures.turn_it_off_and_on_again_0872')})};}
   const s=p.site2?'abcd'[Math.floor(Math.random()*siteN(p))]:'a',msg=tr('chaos_monkey.hit_power',{site:siteName(o,s),city});
@@ -100,8 +100,8 @@ function* mkHitRun(h,dur0,G){const M=S.monkey,r0=R,fib=mkFiber(),x=mkBreak(h,G?1
   const w=x.dry?{f:false,c:null,p:0}:mkScore(r0,R,fib);if(i)i.impact=Math.max(0,r0.served-R.served);
   mkNote(G||M,{k:h.k,a:x.a,b:x.b,f:w.f,c:w.c,p:w.p,h:x.h});M.c=x.a;
   if(!G){M.n++;if(w.f)M.hurt++;else S.stats.survived++;if(!i)S.stats.incidents++;}
-  const lost=w.f&&w.c&&w.p>=0.01?' '+tr('chaos_monkey.lost',{city:CITY[w.c].name,p:pct(w.p)}):'';
-  toast(w.f?`<b>🐒 ${incTitle(h.k)}</b><br>${esc(x.msg+lost)}`:h.k==='cut'?tr('chaos_monkey.rerouted',{a:CITY[x.a].name,b:CITY[x.b].name}):`<b>🐒 ${tr('chaos_monkey.nice_try')}</b><br>${esc(x.msg)} ${tr('chaos_monkey.nobody_noticed')}`,w.f?'bad':'good',[],i&&incOpen(i)||{a:'city',v:x.a});sfx(w.f?'err':'alert');
+  const lost=w.f&&w.c&&w.p>=0.01?' '+tr('chaos_monkey.lost',{city:cityName(w.c),p:pct(w.p)}):'';
+  toast(w.f?`<b>🐒 ${incTitle(h.k)}</b><br>${esc(x.msg+lost)}`:h.k==='cut'?tr('chaos_monkey.rerouted',{a:cityName(x.a),b:cityName(x.b)}):`<b>🐒 ${tr('chaos_monkey.nice_try')}</b><br>${esc(x.msg)} ${tr('chaos_monkey.nobody_noticed')}`,w.f?'bad':'good',[],i&&incOpen(i)||{a:'city',v:x.a});sfx(w.f?'err':'alert');
   if(typeof mkRun==='function'){if(!UI.mk&&CITY[M.c])mkStart(M.c);mkRun(h.k==='cut'?h.o:x.a,1400,w.f);}}
 // why: 'banana' (bribed), 'quiet' (the rules or the game changed under it), or nothing (its time was up).
 function mkLeave(why){const M=S.monkey,d=S.day,done=!why&&M.n>0,ok=done&&M.hurt===0,b=done?mkPay(M):0;M.on=0;M.next=d+(mkSpicy()?rint(220,181):rint(360,361));

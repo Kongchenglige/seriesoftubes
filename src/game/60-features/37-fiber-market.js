@@ -119,7 +119,7 @@ function cmSpare(l,p,hold=cmHoldL(l)){
   if(p==='spec')return Math.max(0,freeCh(l)-Math.ceil(hold/100*wwMax(l)));
   if(p==='iru')return l.own&&pairFree(l)&&!(l.cut>S.day)?1:0;
   return cmOptG(l)<CM_G[p]?0:Math.max(0,Math.floor(Math.min(cmFreeG(l,hold),optRw()?cmTpG(l)-mwG(l):Infinity)/CM_G[p]));}
-const cmWhat=(l,p,n)=>p==='spec'?wwWhat(l,n):p==='iru'?tr('requirements.a_spare_fiber_pair_in_your',{a:CITY[l.a].name,b:CITY[l.b].name}):trn('market.n_g_wave_on',n,{g:fmtCap(CM_G[p]),a:CITY[l.a].name,b:CITY[l.b].name});
+const cmWhat=(l,p,n)=>p==='spec'?wwWhat(l,n):p==='iru'?tr('requirements.a_spare_fiber_pair_in_your',{a:cityName(l.a),b:cityName(l.b)}):trn('market.n_g_wave_on',n,{g:fmtCap(CM_G[p]),a:cityName(l.a),b:cityName(l.b)});
 // A sale: a new carrier on this fiber, or more of the same product for one that already rents here.
 function cmSell(l,p,n,rate,up){const t=p==='spec'?'wwave':p==='iru'?'dfpair':'mwave',T=BIZ_T[t];if(t==='wwave')rate=Math.round(rate*wwOpenX(l));const nm=()=>{const list=T.names.filter(x=>!S.usedNames.includes(x)),x=list.length?pick(list):pick(T.names);useName(x);return x;};
   const g=CM_G[p],name=nm(),more=t!=='dfpair'&&S.biz.find(b=>b.type===t&&b.link===l.id&&b.name===name&&(t!=='mwave'||b.g===g));
@@ -141,7 +141,7 @@ const CM_NEWS={
 function cmNews(why,x,d){const N=CM_NEWS[why],s={why,from:d,until:d+N.days,m:N.m,...x};if(N.p)s.p=N.p.slice();S.cm.sh.push(s);
   S.cm.news.unshift({d,why,a:x.a||x.c||null,b:x.b||null});S.cm.news.length=Math.min(S.cm.news.length,8);
   const rs=cmRoutes();if([...rs.values()].some(r=>cmHits(s,r)))toast(cmNewsText(S.cm.news[0]),N.m>1?'info':'warn',[{l:tr('market.open'),act:'marketOpen',args:{}}]);}
-const cmNewsText=n=>tr(CM_NEWS[n.why].t,{a:n.a?CITY[n.a].name:'',b:n.b?CITY[n.b].name:''});
+const cmNewsText=n=>tr(CM_NEWS[n.why].t,{a:n.a?cityName(n.a):'',b:n.b?cityName(n.b):''});
 function cmShocks(d){const C=S.cm;C.sh=C.sh.filter(x=>x.until>d);
   for(const i of S.inc)if(LINKCUT_TR.includes(i.type)&&!['splice','bupow','buwss'].includes(i.type)&&!C.seen.includes(i.id)){C.seen.push(i.id);if(C.seen.length>40)C.seen.shift();
     if(i.type==='redsea'){cmNews('redsea',{sub:1},d);continue;}
@@ -187,7 +187,7 @@ const cmFc=(r,p,t)=>cmDem(r,p,S.day+t,true);
    now and then to move all its waves up one size. With room on the fiber (after what you keep back) it moves at once
    and pays more (a bigger wave, at a lower price per bit); without, it tells you, at most twice a year. */
 function cmGrow(d){for(const b of S.biz){if(b.type!=='mwave')continue;const i=CM_W.indexOf(cmWP(b.g)),q=CM_W[i+1];if(!q||cmShare(q,d)<0.15||Math.random()>=1/300)continue;
-    const l=S.links.find(x=>x.id===b.link);if(!l||!fiberOk(b)||optTop(l)<CM_G[q])continue;const g1=CM_G[q],extra=(g1-b.g)*(b.slots||1),sub=l.sub?1:0,arg={name:esc(b.name),n:b.slots||1,g0:fmtCap(b.g),g1:fmtCap(g1),a:CITY[l.a].name,b:CITY[l.b].name};
+    const l=S.links.find(x=>x.id===b.link);if(!l||!fiberOk(b)||optTop(l)<CM_G[q])continue;const g1=CM_G[q],extra=(g1-b.g)*(b.slots||1),sub=l.sub?1:0,arg={name:esc(b.name),n:b.slots||1,g0:fmtCap(b.g),g1:fmtCap(g1),a:cityName(l.a),b:cityName(l.b)};
     if(cmOptG(l)>=g1&&cmFreeG(l)>=extra){const p0=cmWP(b.g);b.rate=Math.round(b.rate*CM_X[q][sub]/CM_X[p0][sub]*0.85);b.g=g1;b.what=cmWhat(l,q,b.slots||1);CM_V++;
       toast(tr('market.upgraded',{...arg,price:fmt$(b.rate)}),'good');}
     else if(!(b.gw>d-180)){b.gw=d;toast(tr('market.wants_more',arg),'warn',[{l:tr('lease_swaps.open_your_fiber'),act:'dashLink',args:{id:l.id}}]);}}}

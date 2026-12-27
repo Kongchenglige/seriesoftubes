@@ -52,19 +52,19 @@ function hsIncFire(k,d=S.day){const H=S.hs;if(!hyper()||!H)return null;const h=h
   if(k==='pow'){const cs=hiPows();if(!cs.length)return null;const c=cs[h%cs.length];
     // One feed's trouble: with a zone on another feed, the region loses only that zone (38-hyper-zones.js).
     hsAzLocal(c);const az=hsAzHold(c);
-    i=hiAdd({type:'hspow',ref:c,until:d+1+(h>>>4)%2,msg:az?tr('hyper_az.pow_msg',{city:CITY[c].name,util:tr(hsUtil(c)),zone:hsAzWho(c),p:pct(hsAzLossF(c))}):hiMsg('hspow',h>>>8,{city:CITY[c].name,util:tr(hsUtil(c))}),cost:Math.max(20000,HS_T[H.rg[c].t].mo),fix:tr('hyper_inc.fix_pow')});}
+    i=hiAdd({type:'hspow',ref:c,until:d+1+(h>>>4)%2,msg:az?tr('hyper_az.pow_msg',{city:cityName(c),util:tr(hsUtil(c)),zone:hsAzWho(c),p:pct(hsAzLossF(c))}):hiMsg('hspow',h>>>8,{city:cityName(c),util:tr(hsUtil(c))}),cost:Math.max(20000,HS_T[H.rg[c].t].mo),fix:tr('hyper_inc.fix_pow')});}
   else if(k==='storm'){const cs=hiStorms();if(!cs.length)return null;const c=cs[h%cs.length],b=R.hs.rep[c].b;
-    i=hiAdd({type:'hsstorm',ref:c,until:d+3+(h>>>4)%3,msg:hiMsg('hsstorm',h>>>8,{city:CITY[c].name,b:CITY[b].name,x:HI_STORM}),cost:25000,fix:tr('hyper_inc.fix_storm')});}
+    i=hiAdd({type:'hsstorm',ref:c,until:d+3+(h>>>4)%3,msg:hiMsg('hsstorm',h>>>8,{city:cityName(c),b:cityName(b),x:HI_STORM}),cost:25000,fix:tr('hyper_inc.fix_storm')});}
   else if(k==='dns'){const ts=hiDnsTen();if(!ts.length||hiAct('hsdns'))return null;for(const b of ts)b.mood=Math.max(1,(b.mood===undefined?70:b.mood)-HI_DNS_MOOD);
     i=hiAdd({type:'hsdns',ref:'route66',until:d+1,msg:hiMsg('hsdns',h>>>8,{n:ts.length}),cost:15000,fix:tr('hyper_inc.fix_dns')});}
   else if(k==='cert'){const cs=hiDoors().filter(c=>!hiAct('hscert',c));if(!cs.length)return null;const c=cs[h%cs.length];
-    i=hiAdd({type:'hscert',ref:c,until:d+1+(h>>>4)%2,msg:hiMsg('hscert',h>>>8,{city:CITY[c].name}),cost:500,fix:tr('hyper_inc.fix_cert')});}
+    i=hiAdd({type:'hscert',ref:c,until:d+1+(h>>>4)%2,msg:hiMsg('hscert',h>>>8,{city:cityName(c)}),cost:500,fix:tr('hyper_inc.fix_cert')});}
   if(i)hiToast(i);return i;}
 /* A launch night on a region too small for it: the studio's traffic was not all served tonight, and the dice say the
    retry storm wins (HI_MELT_P times the chaos multiplier). The region melts until the launch is over. */
 function hsMeltDay(d,cm){const L=hsLf();if(!L||!hsLfOn(L)||!R.hs)return null;const b=S.biz.find(x=>x.id===L.id&&x.type==='cloud'),T=b&&R.hs.ten[b.id];if(!T||!T.r||hiAct('hsmelt',T.r))return null;
   if(hsLfServed(R,b)>=HS_LF_OK||hiRoll('melt|'+T.r,d)>=Math.min(1,HI_MELT_P*cm))return null;const h=hstr(S.asn+'|meltm|'+T.r+d);
-  const i=hiAdd({type:'hsmelt',ref:T.r,until:L.until,msg:hiMsg('hsmelt',h,{game:HS_GAMES[L.g],name:b.name,city:CITY[T.r].name}),cost:Math.max(50000,2*HS_T[S.hs.rg[T.r]?S.hs.rg[T.r].t:0].mo),fix:tr('hyper_inc.fix_melt')});
+  const i=hiAdd({type:'hsmelt',ref:T.r,until:L.until,msg:hiMsg('hsmelt',h,{game:HS_GAMES[L.g],name:b.name,city:cityName(T.r)}),cost:Math.max(50000,2*HS_T[S.hs.rg[T.r]?S.hs.rg[T.r].t:0].mo),fix:tr('hyper_inc.fix_melt')});
   i.until=L.until;// it ends with the launch, however spicy the night (stretchInc)
   hiToast(i);return i;}
 // A day of cloud outages, after the routing.

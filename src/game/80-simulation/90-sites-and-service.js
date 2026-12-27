@@ -25,7 +25,7 @@ function routerModels(c){const p=S.pops[c],g=p.rgen||0,rt=p.routers||1,fo=rgFavO
 function portNote(c){const p=S.pops[c];if(!p)return '';const g=p.rgen||0;return RG[g].maxP<PORT.length-1?`<p class="note" style="margin-top:0">${tr('sites_and_service.your_model_here_tops_out_at',{model:esc(RG[g].n),pn:RG[g].pn})}</p>`:'';}
 // Service: what you deliver, times how it feels. Traffic backhauled far to transit is slow, and users notice.
 const latSlow=c=>!!(R&&R.latF&&R.latF[c]<0.97&&R.latFar[c]);
-function latNote(c){if(!latSlow(c))return '';const f=R.latFar[c];const v={p:pct(Math.min(1,f.share)),city:esc(CITY[c].name),to:esc(CITY[f.to].name),ms:Math.round(f.ms)};return `<div class="latwarn">🐢 ${CITY[c].kr&&scnRule('sender')?tr('sites_and_service.p_of_city_s_traffic_comes_from_kr',v):f.ho?tr('sites_and_service.p_of_city_s_content_comes_from',v):tr('sites_and_service.p_of_city_s_traffic_is',v)}</div>`;}
+function latNote(c){if(!latSlow(c))return '';const f=R.latFar[c];const v={p:pct(Math.min(1,f.share)),city:esc(cityName(c)),to:esc(cityName(f.to)),ms:Math.round(f.ms)};return `<div class="latwarn">🐢 ${CITY[c].kr&&scnRule('sender')?tr('sites_and_service.p_of_city_s_traffic_comes_from_kr',v):f.ho?tr('sites_and_service.p_of_city_s_content_comes_from',v):tr('sites_and_service.p_of_city_s_traffic_is',v)}</div>`;}
 // Evening congestion on transit toward the big content networks (22-handoff.js), once it costs a percent and a half of service.
 const eveNote=c=>R&&R.eve&&R.eve[c]>=0.015?`<div class="latwarn">🌆 ${tr('sites_and_service.at_peak_hours_your_carriers_ports',{p:pct(R.eve[c])})}</div>`:'';
 const LAT_OK=20,LAT_BAD=50,latLoss=rtt=>rtt<=LAT_OK?0:rtt<=LAT_BAD?0.2*(rtt-LAT_OK)/(LAT_BAD-LAT_OK):0.5;
@@ -39,8 +39,8 @@ const offerCut=o=>cutOff(R,o);
 // The offers that came in since `had` (the offers before) and touch a cut-off POP go again. Draws nothing.
 // The way back for a cut-off POP (city panel): the nearest POP still on home's island, and links to it still being built.
 function cutWayBack(c){let to=null,km=Infinity;for(const x in S.pops){if(x===c||R.untethered[x]||!popUp(x))continue;const k=kmBetween(c,x);if(k<km){km=k;to=x;}}
-  let h=to?`<p class="meta">${tr('city_panel.lifeline_nearest_home',{city:esc(CITY[to].name),km:Math.round(km).toLocaleString()})}</p>`:'';
-  for(const l of S.links){if((l.a!==c&&l.b!==c)||!(l.ready>S.day))continue;const o=l.a===c?l.b:l.a;h+=`<p class="meta">${tr('city_panel.lifeline_link_coming',{city:esc(CITY[o].name),date:dateStr(l.ready)})}</p>`;}
+  let h=to?`<p class="meta">${tr('city_panel.lifeline_nearest_home',{city:esc(cityName(to)),km:Math.round(km).toLocaleString()})}</p>`:'';
+  for(const l of S.links){if((l.a!==c&&l.b!==c)||!(l.ready>S.day))continue;const o=l.a===c?l.b:l.a;h+=`<p class="meta">${tr('city_panel.lifeline_link_coming',{city:esc(cityName(o)),date:dateStr(l.ready)})}</p>`;}
   return h;}
 function cutOffersDrop(had){if(had&&R&&R.untethered)S.offers=S.offers.filter(o=>had.has(o)||!offerCut(o));}
 /* The same for business customers. They buy bandwidth and hold you to it: what homes miss toward content, because the carrier

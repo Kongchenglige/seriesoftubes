@@ -45,7 +45,7 @@ function* dayPreRun(){
   if(S.scn&&S.scn.id==='redsea')S.stats.asiaRun=asiaG()>=RS_G?(S.stats.asiaRun||0)+1:0;
   if(S.ev.php===d)ntc('world',tr('day_tick.the_internet_is_back_half_of'),'good');
   for(const k in S.peers){const [id,c]=k.split('@'),sn=snub(id,c);if(!sn)continue;delete S.peers[k];S.stats.depeered=(S.stats.depeered||0)+1;
-    {const v={net:esc(netName(id)),ix:esc(ixName(c)),city:esc(CITY[ixCity(c)].name),why:esc(sn.why)};catDo('peer',()=>toastT1(ixNamesCity(c)?tr('day_tick.net_de_peered_you_at_ix',v):tr('day_tick.net_de_peered_you_at_ix_caef',v),'bad'));}}
+    {const v={net:esc(netName(id)),ix:esc(ixName(c)),city:esc(cityName(ixCity(c))),why:esc(sn.why)};catDo('peer',()=>toastT1(ixNamesCity(c)?tr('day_tick.net_de_peered_you_at_ix',v):tr('day_tick.net_de_peered_you_at_ix_caef',v),'bad'));}}
   if(S.cnLic&&S.cnLic.state==='pending'&&d>=S.cnLic.ready){S.cnLic.state='ok';ntc('goal',tr('day_tick.license_granted_your_joint_venture'),'goal');sfx('coin');}
   // cable ships: home again, sent to waiting cuts (50-cable-ships.js)
   catDo('inc',shipDay);
@@ -54,7 +54,7 @@ function* dayPreRun(){
   // a shunt fault on a branch leg may give way into a cut (25-branch-faults.js)
   catDo('inc',()=>buShuntDay(d));
   // resolve incidents
-  for(const i of S.inc.slice())if(i.until<=d){const o=incOpen(i),l=o&&o.a==='link'&&S.links.find(x=>x.id===o.v),where=l?CITY[l.a].name+'–'+CITY[l.b].name:o&&o.a==='city'?CITY[o.v].name:'';clearInc(i);
+  for(const i of S.inc.slice())if(i.until<=d){const o=incOpen(i),l=o&&o.a==='link'&&S.links.find(x=>x.id===o.v),where=l?cityName(l.a)+'–'+cityName(l.b):o&&o.a==='city'?cityName(o.v):'';clearInc(i);
     ntc('inc',where?tr('day_tick.resolved_what_where_is_back_to',{what:incTitle(i.type),where:esc(where)}):tr('day_tick.resolved_what',{what:incTitle(i.type)}),'good',[],o);}
   // Real optics: line-system migrations booked a week ago (39-line-systems.js, #537).
   mntDay(d);
@@ -63,7 +63,7 @@ function* dayPreRun(){
   yield DAY_REST;
   // eyeball growth / churn uses last computed service
   for(const c in S.pops){const p=S.pops[c];if(!p.bb)continue;const sf=sfOf(R,c)*((R.bbF&&R.bbF[c])??1)*rvBbSf(c),P=eyeP(c)*rvBbCap(c)*repCap(c);// Rival ISPs share the city (38-rival-isps.js), and reputation caps it (38-reputation.js)
-    if(sf>=0.9){const g=(CITY[c].be&&!(p.boost>d)?0.35:1)*0.025*(scnRule('boom')?1.5:1)*(p.boost>d?2:1)*sf*(0.7+0.6*(R.peerShare||0))*(CITY[c].reg==='AS'&&!CITY[c].cn?1.6:1);p.bb.d+=g*p.bb.d*(1-p.bb.d/P);}
+    if(sf>=0.9){const g=(CITY[c].be&&!(p.boost>d)?0.35:1)*0.025*(scnRule('boom')?1.5:1)*(p.boost>d?2:1)*sf*(0.7+0.6*(R.peerShare||0))*(CITY[c].cn?1.3:CITY[c].reg==='AS'?1.6:1);p.bb.d+=g*p.bb.d*(1-p.bb.d/P);}
     else p.bb.d=Math.max(Math.min(3,P),p.bb.d*(1-(0.9-sf)*0.04*repSour())-repOver(p.bb.d,P));
     repDay(c,sf);}
   return d;}
@@ -78,13 +78,13 @@ function* dayPost(d){
   S.hist=S.hist||[];S.hist.push({d,dem:+R.demand.toFixed(2),srv:+R.served.toFixed(2),c:+(R.egT.c||0).toFixed(2),p:+(R.egT.p||0).toFixed(2),ix:+(R.egT.ix||0).toFixed(2),t:+(R.egT.t||0).toFixed(2),l2:+(R.egT.l2||0).toFixed(2),rev:Math.round(R.revMo),cost:Math.round(R.costMo),cash:Math.round(S.cash),inc:S.inc.length});if(S.hist.length>180)S.hist.shift();
   {const top=custLevel();if(top>(S.lvl||1)){for(let lv=(S.lvl||1)+1;lv<=top;lv++){track('level_'+lv);ntc('goal',lvToast(lv),'goal');}S.lvl=top;sfx('coin');}}
   for(const l of S.links){if(l.kind!=='df')continue;
-    if(l.ready===d){delete l.lay;ntc('build',`<b>${l.own?tr('day_tick.your_fiber_is_finished_a_b',{a:CITY[l.a].name,b:CITY[l.b].name}):tr('day_tick.dark_fiber_handed_over_a_b',{a:CITY[l.a].name,b:CITY[l.b].name})}</b><br>${(l.ch||[]).length?tr('day_tick.channels_are_lighting_up_now'):tr('day_tick.it_is_dark_add_optics_to')}`,'goal',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);sfx('coin');}
-    if(l.own&&l.ready>d&&!sysFollow(l,d)&&Math.random()<0.012){const extra=10+Math.floor(Math.random()*40);setCableReady(l,l.ready+leadDays(extra));ntc('build',tr('day_tick.construction_delay_n_days_why_a',{n:leadDays(extra),why:pick(l.sub?SEA_DELAYS.map(x=>tr(x)):[tr('day_tick.archaeologists_found_a_roman'),tr('day_tick.a_protected_hamster_species_lives'),tr('day_tick.the_railway_changed_its_mind_about'),tr('day_tick.the_drilling_crew_hit_a_granite'),tr('day_tick.a_town_council_wants_a_public'),tr('day_tick.somebody_else_s_gas_main_was'),tr('day_tick.the_permit_office_lost_your_permit')]),a:CITY[l.a].name,b:CITY[l.b].name}),'');}}
+    if(l.ready===d){delete l.lay;ntc('build',`<b>${l.own?tr('day_tick.your_fiber_is_finished_a_b',{a:cityName(l.a),b:cityName(l.b)}):tr('day_tick.dark_fiber_handed_over_a_b',{a:cityName(l.a),b:cityName(l.b)})}</b><br>${(l.ch||[]).length?tr('day_tick.channels_are_lighting_up_now'):tr('day_tick.it_is_dark_add_optics_to')}`,'goal',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);sfx('coin');}
+    if(l.own&&l.ready>d&&!sysFollow(l,d)&&Math.random()<0.012){const extra=10+Math.floor(Math.random()*40);setCableReady(l,l.ready+leadDays(extra));ntc('build',tr('day_tick.construction_delay_n_days_why_a',{n:leadDays(extra),why:pick(l.sub?SEA_DELAYS.map(x=>tr(x)):[tr('day_tick.archaeologists_found_a_roman'),tr('day_tick.a_protected_hamster_species_lives'),tr('day_tick.the_railway_changed_its_mind_about'),tr('day_tick.the_drilling_crew_hit_a_granite'),tr('day_tick.a_town_council_wants_a_public'),tr('day_tick.somebody_else_s_gas_main_was'),tr('day_tick.the_permit_office_lost_your_permit')]),a:cityName(l.a),b:cityName(l.b)}),'');}}
   // DDoS protection SLA: a protected customer under attack who goes down, or is blackholed, is paid out (once per attack).
   for(const a of ddosAll()){
     for(const b of S.biz)if(b.type==='scrub'&&b.id===a.tgt&&!(a.sla||[]).includes(b.id)&&(a.bh||ddosSf(a)<0.85)){
       (a.sla||(a.sla=[])).push(b.id);b.slaFor=a.start;S.cash-=SLA_PEN;b.mood=Math.max(0,b.mood-18);S.stats.sla=(S.stats.sla||0)+1;
-      ntc('cust',tr('day_tick.sla_breach_name_the_attack_on',{name:esc(bizName(b)),city:CITY[a.city].name,pen:fmt$(SLA_PEN)}),'bad');sfx('err');}}
+      ntc('cust',tr('day_tick.sla_breach_name_the_attack_on',{name:esc(bizName(b)),city:cityName(a.city),pen:fmt$(SLA_PEN)}),'bad');sfx('err');}}
   // businesses mood
   const ids=linkIds(),rOk=reachSolo()>0.99,frr=(coreFrr()&&S.links.some(l=>l.cut)?.5:1)*(rule('moods')==='patient'?.5:1);const bhT=new Set(ddosAll().filter(a=>a.bh).map(a=>a.tgt));let nb=0;TERR={S,gen:RW.gen,m:null};NCAT='cust';try{for(const b of S.biz.slice()){if(++nb%256===0)yield DAY_REST;if(eventTick(b,d)||capPendTick(b,d))continue;b.pm=b.mood;if(bhT.has(b.id))continue;const sf=bizSf(b,ids),reachOk=BIZ_T[b.type].l2||BIZ_T[b.type].fiber||rOk||scnRule('local'),scrubOk=b.type!=='scrub'||(hasScrub()&&!scrubFar(b.city)),divOk=reqOk(b),lcX=lcBreach(b,d);
     if(sf>=0.95&&reachOk&&scrubOk&&divOk)b.mood=Math.min(100,b.mood+2);
@@ -94,11 +94,11 @@ function* dayPost(d){
       if(BIZ_T[b.type].orbit&&sf>=0.95&&reachOk)b.mood=Math.max(b.mood,Math.min(b.pm,PIE_GRUMBLE));
       // A transit customer (Wholesale) leaving mid-term is a lost network: cool-down, tally, and a sourer mood.
       if(govHeld(b))b.mood=Math.max(b.mood,GOV_FLOOR);// they complain and bill first (govSlaDay)
-      if(b.mood<=0){if(b.type==='tcust'&&txOn()){clGone(b,'sad');txMood(b.net,'svcDn',txPers(b.net).svc);}else{S.biz=S.biz.filter(x=>x!==b);rvLeave(b);}toast(tr('day_tick.name_cancelled_too_many_outages_and',{name:esc(bizName(b)),city:CITY[b.city].name})+rvGot(b),'bad');sfx('err');}
+      if(b.mood<=0){if(b.type==='tcust'&&txOn()){clGone(b,'sad');txMood(b.net,'svcDn',txPers(b.net).svc);}else{S.biz=S.biz.filter(x=>x!==b);rvLeave(b);}toast(tr('day_tick.name_cancelled_too_many_outages_and',{name:esc(bizName(b)),city:cityName(b.city)})+rvGot(b),'bad');sfx('err');}
       else if(b.mood<30&&!b.warned){b.warned=b.warn60=true;const why=bizWhy(b)[0];
-        toast(tr('day_tick.name_is_furious_fix_service_in',{name:esc(bizName(b)),city:CITY[b.city].name})+(why?`<br><i>${esc(why)}</i>`:''),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('err');}
+        toast(tr('day_tick.name_is_furious_fix_service_in',{name:esc(bizName(b)),city:cityName(b.city)})+(why?`<br><i>${esc(why)}</i>`:''),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('err');}
       // A Hyperscaler's tenants say so in the NOC log first; the toast waits until they are furious (38-hyper-director.js).
-      else if(b.mood<60&&!b.warn60&&pref('warnUnhappy')){b.warn60=true;const why=bizWhy(b)[0];(hsQuiet()?logNote:toast)(tr('day_tick.name_is_getting_unhappy_happiness_p',{name:esc(bizName(b)),p:Math.round(b.mood),city:CITY[b.city].name})+(why?`<br><i>${esc(why)}</i>`:''),'',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);}}
+      else if(b.mood<60&&!b.warn60&&pref('warnUnhappy')){b.warn60=true;const why=bizWhy(b)[0];(hsQuiet()?logNote:toast)(tr('day_tick.name_is_getting_unhappy_happiness_p',{name:esc(bizName(b)),p:Math.round(b.mood),city:cityName(b.city)})+(why?`<br><i>${esc(why)}</i>`:''),'',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);}}
     if(b.mood>60)b.warned=false;if(b.mood>75)b.warn60=false;}}finally{TERR=null;NCAT=null;}
   yield DAY_REST;
   // contracts: renewals, growth, haggles and leaving (75-customer-lifecycle.js)

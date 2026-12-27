@@ -76,7 +76,7 @@ function hsAzSoft(i){if(!i||!hyper()||!S.hs||!HS_AZ_SOFT.includes(i.type))return
 /* A region failure that is one building's trouble (k: its message's index) with a zone to take it: one zone out
    instead, and true. Otherwise false, and the region fails as before. */
 function hsAzFail(c,dur,k){if(!HS_AZ_HIT[k])return false;hsAzLocal(c);if(!hsAzHold(c))return false;
-  hsAzHit(c,S.day+dur,tr(HS_AZ_HIT[k],{city:CITY[c].name,zone:hsAzWho(c),p:pct(hsAzLossF(c))}),Math.round(HS_FAIL_FIX/4),tr('hyper_az.fix'));return true;}
+  hsAzHit(c,S.day+dur,tr(HS_AZ_HIT[k],{city:cityName(c),zone:hsAzWho(c),p:pct(hsAzLossF(c))}),Math.round(HS_FAIL_FIX/4),tr('hyper_az.fix'));return true;}
 CX_ORG.push(c=>S.hs&&hyper()&&S.inc.length&&hsAzDown(c)?hsAzLossF(c):1);
 HS_MW_X.push(c=>S.hs&&hsAzOk(c)?hsAzN(c)*hsAzMw1(c):0);
 /* Cages. */
@@ -88,7 +88,7 @@ const hsColoPrice=c=>Math.round(hsPwPrice(c)*HS_COLO_MARK);
 const hsColoPw=c=>{const d=S.hs.rg[c];return d&&d.t===HS_CAGE&&d.ready<=S.day?Math.round(hsColoMw(c)*hsColoPrice(c)):0;};
 // Why a cage cannot be leased in c now, or ''. A moratorium does not stop one: the building and its power are there.
 function hsColoWhy(c){const H=S.hs,T=HS_T[HS_CAGE];if(!H||!isCity(c))return tr('hyper.not_a_region_metro');if(H.rg[c])return tr('hyper_colo.why_region');
-  if(!hsSite(c))return tr('hyper.not_a_region_metro');if(!S.pops[c])return tr('hyper_colo.why_pop',{city:esc(CITY[c].name)});
+  if(!hsSite(c))return tr('hyper.not_a_region_metro');if(!S.pops[c])return tr('hyper_colo.why_pop',{city:esc(cityName(c))});
   if(T.lv>lvl())return tr('hyper.tier_needs_level',{name:tr(T.n),lv:T.lv});return '';}
 // Why the cage in c cannot be moved out of now, or ''.
 function hsColoOutWhy(c){const d=S.hs&&S.hs.rg[c];if(!d||d.t!==HS_CAGE)return tr('hyper_colo.why_no_cage');if(d.ready>S.day)return tr('hyper_az.why_building');
@@ -101,7 +101,7 @@ function hsColoAt(c){const H=S.hs,mine=Object.keys(S.pops).filter(x=>!H.rg[x]&&h
 /* A day: zones open (with the lesson), and zones of a region that is gone go with it. */
 function hsAzDay(d){const H=S.hs;if(!H||!hyper())return;if(!H.az)H.az={};
   for(const c of Object.keys(H.az)){if(!hsAzOk(c)){delete H.az[c];continue;}hsAzL(c).forEach((z,i)=>{if(z.r!==d||d<=0)return;const T=hsAzT(c);
-    toast(tr('hyper_az.live',{zone:hsAzName(c,i),city:esc(CITY[c].name),g:fmtG(T.g*HS_AZ_G),n:Math.ceil(T.slots*HS_AZ_G)})+`<br><i>${tr('hyper_az.lesson')}</i>`,'goal',[],{a:'city',v:c});sfx('coin');});}}
+    toast(tr('hyper_az.live',{zone:hsAzName(c,i),city:esc(cityName(c)),g:fmtG(T.g*HS_AZ_G),n:Math.ceil(T.slots*HS_AZ_G)})+`<br><i>${tr('hyper_az.lesson')}</i>`,'goal',[],{a:'city',v:c});sfx('coin');});}}
 CX_DAY.push(hsAzDay);
 // The month: each zone's running cost, and the provider's power bill for each live cage (the lease is the tier's mo).
 CX_COST.push(()=>{const H=S.hs;if(!H||!hyper())return 0;let m=0;for(const c in H.az)if(hsAzOk(c))m+=hsAzL(c).length*hsAzMo(c);for(const c in H.rg)m+=hsColoPw(c);return m;});

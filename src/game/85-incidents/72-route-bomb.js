@@ -28,7 +28,7 @@ function govBombDay(d){if(d<GOV_BOMB_START||govR('bomb|'+d)>=govBombRisk())retur
   const n=(slip?1:K.n)*(govIcOf(b)==='c'?2:1),hit=[];for(const c of b.sites)if(inCore(c)&&popUp(c)&&hit.length<n)hit.push(c);
   const rest=Object.keys(S.pops).filter(c=>inCore(c)&&popUp(c)&&!hit.includes(c)).sort((x,y)=>kmBetween(b.city,x)-kmBetween(b.city,y)||(x<y?-1:1));
   while(hit.length<n&&rest.length)hit.push(rest.shift());if(!hit.length)return;
-  const msg=tr(slip?N_('gov.bomb_slip'):K.msg,{name,list:hit.map(c=>CITY[c].name).join(', ')});
+  const msg=tr(slip?N_('gov.bomb_slip'):K.msg,{name,list:hit.map(c=>cityName(c)).join(', ')});
   for(const c of hit){S.pops[c].down=Math.max(S.pops[c].down||0,d+1);addInc({type:'crash',ref:c,until:d+1,msg,cost:2500,fix:tr('failures.turn_it_off_and_on_again')});}
   S.stats.govBombs=(S.stats.govBombs||0)+1;toast(msg,'bad',[{l:tr('gov.defences'),act:'routingOpen',args:{}}]);sfx('alert');}
 // The backbone panel's section (93-ui/45-core-panel.js): shown once a customer's routes can reach your routers.

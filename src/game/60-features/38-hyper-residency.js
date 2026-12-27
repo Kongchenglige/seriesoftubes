@@ -44,5 +44,5 @@ const hsResLine=cc=>{const k=hsResOf(cc),v={country:esc(ccName(cc))};return k===
 function hsResDay(d){const H=S.hs;if(!H||!hyper())return;const o=R.hs;if(!o)return;
   for(const b of hsTen().slice()){if(!Array.isArray(b.p)||!b.p.includes('sov')||!b.rg||!hsOut(b.rg)||H.dx&&H.dx.c===b.rg)continue;
     const T=o.ten[b.id];if(T&&T.r)continue;S.biz=S.biz.filter(x=>x!==b);
-    toast(tr('hyper_law.sov_left',{name:esc(b.name),country:esc(ccName(CITY[b.city].cc)),city:esc(CITY[b.rg].name)}),'bad');sfx('err');}}
+    toast(tr('hyper_law.sov_left',{name:esc(b.name),country:esc(ccName(CITY[b.city].cc)),city:esc(cityName(b.rg))}),'bad');sfx('err');}}
 CX_DAY.push(hsResDay);

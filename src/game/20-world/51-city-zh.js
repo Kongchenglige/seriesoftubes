@@ -547,3 +547,4 @@ const CITY_ZH={
   zjk:'张家口',
   zrh:'苏黎世'
 };
+function cityName(c){return LANG==='zh'&&CITY_ZH[c]||CITY[c]&&CITY[c].name||'';}

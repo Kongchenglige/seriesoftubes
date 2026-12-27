@@ -178,8 +178,8 @@ test('a flood loads the backbone and the victim as on main, whatever order the P
     remoteTransit(ev, flip);
     assert.ok(ev("sfOf(R,'fra')") > 0.95, 'fine before the attack');
     ev("S.day=60;ddosAttack();Object.assign(S.ev.ddos,{city:'fra',tgt:'bb:fra',vec:'http',gbps:300});compute()");
-    assert.equal(ev('R.load.L'), 100, 'the junk fills the wave between the transit and the victim');
-    assert.ok(ev('R.nodeLoad.fra') >= 100, "and the victim's router");
+    assert.ok(Math.abs(ev('R.load.L') - 100) < 1e-9, 'the junk fills the wave between the transit and the victim');
+    assert.ok(ev('R.nodeLoad.fra') >= 100 - 1e-9, "and the victim's router");
     assert.ok(ev("sfOf(R,'fra')") < 0.05, 'the victim goes dark');
     assert.equal(ev("sfOf(R,'ams')"), 1);
     out.push(ev("JSON.stringify([R.load.L,Object.values(R.useT)[0],sfOf(R,'fra'),R.ddos.length])"));

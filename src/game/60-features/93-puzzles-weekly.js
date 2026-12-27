@@ -32,7 +32,7 @@ const PZ_WK_THEMES={
 // What each {placeholder} in those labels holds: c a city id, r a region code, n a whole number.
 const PZ_WK_P={a:'c',b:'c',hub:'c',reg:'r',ms:'n',n:'n'};
 const pzCityOk=c=>isCity(c)&&!CITY[c].off&&!CITY[c].cn;
-const pzTxt=o=>{const v={};for(const k in o.p){const x=o.p[k],t=PZ_WK_P[k];v[k]=t==='c'?CITY[x].name:t==='r'?WAVE_NAME[x]:x;}return tr(o.l,v);};
+const pzTxt=o=>{const v={};for(const k in o.p){const x=o.p[k],t=PZ_WK_P[k];v[k]=t==='c'?cityName(x):t==='r'?WAVE_NAME[x]:x;}return tr(o.l,v);};
 // ---------- the file: never trusted. Only known fields, known cities, known labels and sane numbers get through ----------
 const pzObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 function pzWkTxt(o,list){if(!pzObj(o)||typeof o.l!=='string'||!list.includes(o.l))return null;const p=o.p==null?{}:o.p;if(!pzObj(p))return null;

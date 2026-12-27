@@ -25,7 +25,7 @@ function siteUplinks(c){const L=[];
   for(const p of S.pni)if(p.city===c)L.push({k:'p',id:p.id,nm:'PNI '+netName(p.net)});
   for(const x of L)Object.assign(x,siteState(x.k,x.id));
   const by=new Map();for(const b of cachesAt(c))by.set(b.net,siteIn((by.get(b.net)||'')+(b.site||'a'),S.pops[c]));
-  for(const [net,v] of by)L.push({k:'c',id:net,nm:NET[net].cache.name,v,n:0});return L;}
+  for(const [net,v] of by)L.push({k:'c',id:net,nm:cacheName(net),v,n:0});return L;}
 // The plan: a line per uplink, and one button that evens it all out.
 function sitePlan(c,L){if(!L.length)return `<p class="empty">${tr('city_panel.nothing_plugged_in_here_yet')}</p>`;const one=new Set(L.map(x=>x.v)).size===1&&L[0].v.length===1;
   return `<h4 class="sph">${tr('site_plan.title')}</h4>${one?`<p class="why">${tr('site_plan.all_in_one')}</p>`:''}<div class="btns">${btn(tr('site_plan.spread'),'siteSpread',{city:c},one?'pink sm':'sm',!siteSpreadPlan(c).length)}</div>${siteDark(c,S.pops[c])||siteDown(c,'a')?`<p class="note">${tr('site_plan.wait_dark')}</p>`:''}

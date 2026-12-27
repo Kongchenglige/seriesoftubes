@@ -5,11 +5,11 @@
    power, and the move to your own Server Barn), or a cage to lease where you have a POP in a region metro and no region. */
 function hsAzStat(){const H=S.hs;if(!H)return '';let h='';
   const zs=Object.keys(H.az||{}).filter(c=>hsAzOk(c)&&hsAzL(c).length).sort();
-  if(zs.length)h+=`<div class="meta">🧱 ${tr('hyper_az.card_zones',{list:zs.map(c=>`${esc(CITY[c].name)} ${hsAzL(c).length+1}`).join(', ')})}</div>`;
-  for(const c of Object.keys(H.rg).filter(hsIsCage).sort())h+=`<div class="meta">🔐 ${tr('hyper_colo.card_cage',{city:esc(CITY[c].name),prov:tr(hsColoP(c)),mo:fmt$(HS_T[HS_CAGE].mo+hsColoPw(c))})}</div>`;
+  if(zs.length)h+=`<div class="meta">🧱 ${tr('hyper_az.card_zones',{list:zs.map(c=>`${esc(cityName(c))} ${hsAzL(c).length+1}`).join(', ')})}</div>`;
+  for(const c of Object.keys(H.rg).filter(hsIsCage).sort())h+=`<div class="meta">🔐 ${tr('hyper_colo.card_cage',{city:esc(cityName(c)),prov:tr(hsColoP(c)),mo:fmt$(HS_T[HS_CAGE].mo+hsColoPw(c))})}</div>`;
   return h;}
 function hsAzAlerts(){const H=S.hs,out=[];if(!H||!hyper()||!S.inc.length)return out;
-  for(const c of Object.keys(H.rg).sort()){const i=hsAzDown(c);if(i)out.push({lv:3,h:`🧱 ${tr('hyper_az.card_out',{city:esc(CITY[c].name),date:dateStr(i.until),p:pct(hsAzLossF(c))})}`});}
+  for(const c of Object.keys(H.rg).sort()){const i=hsAzDown(c);if(i)out.push({lv:3,h:`🧱 ${tr('hyper_az.card_out',{city:esc(cityName(c)),date:dateStr(i.until),p:pct(hsAzLossF(c))})}`});}
   return out;}
 // The Cloud tab's section for city c (or null).
 function hsAzSpec(c){if(!hyper()||!S.hs)return null;const H=S.hs,d=H.rg[c];

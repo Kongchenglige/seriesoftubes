@@ -79,7 +79,7 @@ function shipDay(){if(!S.fleet)S.fleet={};
 // What the ship on a cut is doing, for the panels and the NOC.
 function shipStatus(i){if(!shipSea(i))return '';const l=shipLink(i);if(!l)return '';
   if(i.seaq){const D=shipFrom(i,l),z=shipZone(D);return tr('cable_ships.every_club_ship_is_out',{club:SHIP_CLUBS[z]?SHIP_CLUBS[z].n:''});}
-  const s=SHIP[i.ship],f=S.fleet[i.ship];if(!s||!f)return '';const d=S.day,home=CITY[s.home].name,end=Math.max(1,f.done-d);
+  const s=SHIP[i.ship],f=S.fleet[i.ship];if(!s||!f)return '';const d=S.day,home=cityName(s.home),end=Math.max(1,f.done-d);
   if(d<f.arr)return tr('cable_ships.ship_sails_from_home',{ship:s.n,home,n:f.arr-d,m:end});
   if(d<f.arr+(i.sp||0))return tr('cable_ships.ship_waits_for_a_permit',{ship:s.n,n:f.arr+(i.sp||0)-d,m:end});
   return trn('cable_ships.ship_is_splicing',end,{ship:s.n});}

@@ -212,7 +212,7 @@ function hsMoney(R2,V,C){const H=S.hs;if(!H||!R2.hs)return;let u=0;for(const cc 
 const hsServed=r=>{const o=r&&r.hs;if(!o)return 1;let d=0,q=0;for(const cc in o.cc){d+=o.cc[cc].D;q+=o.cc[cc].D*hsQ(r,cc);}return d>1e-9?q/d:1;};
 /* A day, after its routing: regions open, users come and go, tenants keep a live region, offers stay cloud. */
 function hsDay(d){const H=S.hs;if(!H||!hyper())return;
-  siteUpDay(H.rg,d,(c,x)=>{x.mw=HS_T[x.t].mw;toast(tr('hyper.region_live',{name:tr(HS_T[x.t].n),city:CITY[c].name,g:fmtG(HS_T[x.t].g)}),'goal',[],{a:'city',v:c});sfx('coin');});
+  siteUpDay(H.rg,d,(c,x)=>{x.mw=HS_T[x.t].mw;toast(tr('hyper.region_live',{name:tr(HS_T[x.t].n),city:cityName(c),g:fmtG(HS_T[x.t].g)}),'goal',[],{a:'city',v:c});sfx('coin');});
   // Users whose data must stay in a country or bloc with no region there yet neither grow nor leave (residency); users
   // of a region that is out keep it as their home until it is back (they are only visiting its replica).
   for(const cc in H.cc){const x=H.cc[cc];if(hsResMet(cc))cxGrow(x,hsQ(R,cc),hsPot(cc),HS_GROW,cc);const o=R.hs&&R.hs.cc[cc];if(o&&o.home&&!(x.home&&hsOut(x.home)))x.home=o.home;}
@@ -241,7 +241,7 @@ function hsGolf(d){const mine=Object.keys(S.pops).filter(c=>popUp(c)&&bizCity(c)
   const k=Object.keys(CLOUD_TENANTS).filter(x=>CLOUD_TENANTS[x].lv<=lvl()).pop(),K=CLOUD_TENANTS[k],at=K.p.includes('sov')?mine.filter(c=>hsRgs().some(r=>CITY[r].cc===CITY[c].cc)):mine;
   const city=at.sort((a,b)=>CITY[b].P-CITY[a].P||(a<b?-1:1))[0];if(!city)return;
   const o=hsOffer(k,city,K.opts[K.opts.length-1],0.7*mkt()),b=offerCustomer(o);b.by='ceo';b.mk=mkt();b.rg=hsRgFor(city,null,o.p);if(!b.rg)return;S.biz.push(clSign(b));
-  toast(tr('hyper.ceo_golf',{name:esc(o.name),city:esc(CITY[city].name),list:esc(cloudList(o.p))}),'goal',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('coin');}
+  toast(tr('hyper.ceo_golf',{name:esc(o.name),city:esc(cityName(city)),list:esc(cloudList(o.p))}),'goal',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('coin');}
 /* Goals: from launching at home to Cloud Nine (38-hyper-win.js), roughly in the order a cloud meets them. The win is
    its own (cloud9): Tier 1 is only a side achievement here, with a badge, never the win. */
 const HYPER_GOALS=[

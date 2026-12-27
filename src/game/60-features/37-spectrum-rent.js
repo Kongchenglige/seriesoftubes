@@ -52,19 +52,19 @@ function rsChWhy(l,o){const O=OPT[o],H=rsH(l);if(!O)return '';if(!techOk('opt',o
   if(optGhz(o,l)>H.w)return tr('spectrum.host_refuses_wider',{host:WAVECO[l.host],w:H.w,g:optGhz(o,l)});
   if(!optMode(o,l))return tr('spectrum.too_far_no_regen',{span:spanKm(l).toLocaleString(),max:optModes(o,l).at(-1)[1].toLocaleString()});
   if(rsFit(l,o)<1)return tr('spectrum.no_room',{free:Math.max(0,rsGhz(l)-rsUsed(l)).toLocaleString(),w:optGhz(o,l)});
-  for(const c of [l.a,l.b]){const p=S.pops[c];if(p&&RG[p.rgen||0].cls<O.rg)return tr('action_helpers.needs_routers_with_pn_ports_or',{pn:RG[mainRG(O.rg)].pn,city:CITY[c].name});}return '';}
+  for(const c of [l.a,l.b]){const p=S.pops[c];if(p&&RG[p.rgen||0].cls<O.rg)return tr('action_helpers.needs_routers_with_pn_ports_or',{pn:RG[mainRG(O.rg)].pn,city:cityName(c)});}return '';}
 // The tenant's troubles, each also callable on its own (tests, a scenario).
 function rsMaint(l){l.cut=Math.max(l.cut||0,S.day+1);delete l.mw;
-  const i={type:'specmw',ref:l.id,until:S.day+1,msg:tr('spectrum.maintenance_tonight',{host:WAVECO[l.host],a:CITY[l.a].name,b:CITY[l.b].name}),cost:0};addInc(i);
+  const i={type:'specmw',ref:l.id,until:S.day+1,msg:tr('spectrum.maintenance_tonight',{host:WAVECO[l.host],a:cityName(l.a),b:cityName(l.b)}),cost:0};addInc(i);
   ntc('inc',`<b>${incTitle(i.type)}</b><br>${esc(i.msg)}`,'bad',[],incOpen(i));return i;}
 function rsCut(l,dur=3+Math.floor(Math.random()*6)){const ref=l.trench||rsTrench(l.a,l.b,l.host);for(const x of S.links)if(cutHits(x,ref))x.cut=Math.max(x.cut||0,S.day+dur);
-  const i={type:'speccut',ref,until:S.day+dur,msg:tr('spectrum.host_cut',{host:WAVECO[l.host],a:CITY[l.a].name,b:CITY[l.b].name,n:dur}),cost:0};addInc(i);
+  const i={type:'speccut',ref,until:S.day+dur,msg:tr('spectrum.host_cut',{host:WAVECO[l.host],a:cityName(l.a),b:cityName(l.b),n:dur}),cost:0};addInc(i);
   ntc('inc',`<b>${incTitle(i.type)}</b><br>${esc(i.msg)}`,'bad',[],incOpen(i));return i;}
 function rsNoise(l,days=3+Math.floor(Math.random()*8)){l.noisy=S.day+days;
-  ntc('inc',tr('spectrum.noisy_neighbour',{host:WAVECO[l.host],a:CITY[l.a].name,b:CITY[l.b].name,n:days}),'bad',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);}
+  ntc('inc',tr('spectrum.noisy_neighbour',{host:WAVECO[l.host],a:cityName(l.a),b:cityName(l.b),n:days}),'bad',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);}
 // A day of renting: handovers, renewals, windows announced and held, neighbours, cuts. No dice without a rented link.
 function rsDay(d){const ls=S.links.filter(l=>l.kind==='spec');if(!ls.length)return;const cm=chaosMul();
-  for(const l of ls){const v={host:WAVECO[l.host],a:CITY[l.a].name,b:CITY[l.b].name},go=[{l:tr('common.open'),act:'selLink',args:{id:l.id}}];
+  for(const l of ls){const v={host:WAVECO[l.host],a:cityName(l.a),b:cityName(l.b)},go=[{l:tr('common.open'),act:'selLink',args:{id:l.id}}];
     if(l.ready===d)ntc('build',trn('spectrum.handed_over',l.blocks,v),'good',go);
     if(l.ready<=d&&l.end<=d){l.mo=rsBlockMo(l.a,l.b,l.term)*l.blocks;l.end=d+365*l.term;ntc('money',trn('spectrum.renewed',l.term,{...v,price:fmt$(l.mo)}),'',go);}
     if(l.mw===d)rsMaint(l);

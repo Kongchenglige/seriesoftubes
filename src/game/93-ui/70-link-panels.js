@@ -8,7 +8,7 @@ function ixBlock(c,multi){const city=ixCity(c),C=CITY[city],ix=ixName(c),X=XIXM[
     else if(!ix){h+=`<p class="lead">${tr('link_panels.there_s_no_ix_in_city',{city:cityName(city)})}</p>${S.pops[city]?btn(tr('link_panels.found_your_own_ix_cost_mo',{cost:fmt$(MYIX_COST),mo:fmt$(MYIX_MO)}),'foundIx',{city:c},'pink',S.cash<MYIX_COST):'<p class="note">'+tr('link_panels.build_a_pop_here_first')+'</p>'}`;}
     else if(S.ixp[c]===undefined){h+=`<p class="lead">${tr('link_panels.ix_is_a_shared_switch_one',{ix:esc(ix),list:(()=>{const m=ixMembers(c),big=m.filter(id=>!NET[id].tail),t=m.length-big.length;return (big.map(id=>esc(netName(id))).join(', ')||tr('common.nobody_yet'))+(t?trn('link_panels.plus_n_small_network',t):'');})()})}</p>${S.pops[city]?'':REMOTE_WARN}${X?`<p class="note">${esc(X.blurb)} ${X.freeTo!==undefined?tr('link_panels.ports_up_to_port_are_free',{port:PORT[X.freeTo].n}):tr('link_panels.ports_at_p_of_the_usual',{p:Math.round(ixMul(c)*100)})}</p>`:''}${CITY[city].ixCheap?`<p class="note">${tr('link_panels.run_by_a_nonprofit_public_prices')}</p>`:''}${isDk(c)?`<p class="note">${tr('link_panels.run_by_de_kicks_group_no')}</p>`:''}${modeOn('outcast')?`<p class="why">${tr('sold_out.outcast_blocks_public_ix_peering')} ${tr('link_panels.outcast_found_your_own')}</p>`:`<div class="btns">${PORT.map((P2,i)=>btn(isDk(c)?tr('link_panels.port_port_price_on_request',{port:P2.n}):tr('link_panels.port_port_price',{port:P2.n,price:portMo(ixPortMo(c,i))}),'buyIx',{city:c,tier:i},pnVet()?'sm':'',(!isDk(c)&&S.cash<ixPortMo(c,i))||(!!S.pops[city]&&!portOk(city,i))||(!S.pops[city]&&i>1))).join('')}</div>`}`;}
     else{const mine=!!S.myIx[c],u=R.useIx[c]||0,cap=ixCap(c),set=ixSessions(c),xdown=S.ev.ixdown&&S.ev.ixdown[c]>S.day;
-      h+=`<div class="kv"><span>${mine?tr('link_panels.your_own_fabric_name',{name:myFab(c).n}):lagName(S.ixp[c],(S.ixn||{})[c])}${xdown?' · <b style="color:var(--bad)">FABRIC DOWN</b>':''}</span><b>${fmtG(u)}</b></div><div class="bar ${barCls(u/cap)}"><i style="width:${u/cap*100}%"></i></div>${prefCtl('ix',c,S.ixPref&&S.ixPref[c])}${S.pops[city]?siteCtl('ix',c,city):''}`;
+      h+=`<div class="kv"><span>${mine?tr('link_panels.your_own_fabric_name',{name:myFab(c).n}):lagName(S.ixp[c],(S.ixn||{})[c])}${xdown?` · <b style="color:var(--bad)">${tr('common.fabric_outage')}</b>`:''}</span><b>${fmtG(u)}</b></div><div class="bar ${barCls(u/cap)}"><i style="width:${u/cap*100}%"></i></div>${prefCtl('ix',c,S.ixPref&&S.ixPref[c])}${S.pops[city]?siteCtl('ix',c,city):''}`;
       if(isDk(c)&&S.dk){const ad=S.dk.add[c]||[],rt=S.dk.ret[c];h+=`<p class="note">${rt&&rt>S.day?tr('link_panels.de_kicks_personalised_pricing_p_of',{p:Math.round(dkMult(c)*100),n:rt-S.day}):tr('link_panels.de_kicks_personalised_pricing_p_of_3d4f',{p:Math.round(dkMult(c)*100)})}</p>`;
         for(const x of ad)h+=`<div class="row"><div class="grow"><div class="nm">${esc(x.n)} <span class="tag paid">${tr('common.auto_enrolled')}</span></div><div class="meta">${esc(x.blurb)} · ${tr('common.price_mo',{price:fmt$(x.mo)})}</div></div>${btn(UI.confirm==='dk'+c+x.n?tr('link_panels.lose_exclusive_benefits'):tr('common.opt_out'),'dkOptOut',{city:c,n:x.n},'ghost sm')}</div>`;}
       if(isRemote(c))h+=`<p class="note">${trn('link_panels.remote_port_via_a_reseller_1',ixMembers(c).filter(noRemote).length)}</p>`;
@@ -20,12 +20,13 @@ function ixBlock(c,multi){const city=ixCity(c),C=CITY[city],ix=ixName(c),X=XIXM[
       // A short page at a time (an exchange can have hundreds): first the members you could ask now, biggest first,
       // then the ones that say no (and why), then the ones you already reach.
       const mk=id=>set.has(id)?2:peerOk(id,'ix',c).ok?0:1,imf=!mine&&UI.ixMemF||'all',
-        kept=ixMembers(c).filter(id=>netKeep(NET[id],set.has(id)));
+        kept=ixMembers(c).filter(id=>netKeep(NET[id],set.has(id))),
+        ixSh=id=>cnCity(city)?(NSH_CN[id]||0):netShare(id);
       if(!mine&&kept.length>6){const nEl=kept.filter(id=>!set.has(id)&&peerOk(id,'ix',c).ok).length,nOn=kept.filter(id=>set.has(id)).length;
         h+=`<div class="btns" style="margin-bottom:4px">${[['all',tr('batch.ix_all',{n:kept.length})],['elig',tr('batch.ix_elig',{n:nEl})],['on',tr('batch.ix_on',{n:nOn})]].map(([k,l])=>btn(l,'ixMemF',{f:k},imf===k?'sm':'ghost sm')).join('')}</div>`;}
-      const ml0=kept.filter(id=>imf==='all'||(imf==='elig'?!set.has(id)&&peerOk(id,'ix',c).ok:set.has(id))).map(id=>[id,mine?1:mk(id)]).sort((a,b)=>a[1]-b[1]||NSH[b[0]]-NSH[a[0]]).map(x=>x[0]),ml=mine&&txOn()?myIxOrder(c,ml0):ml0;
-      for(const id of ml.slice(0,pnN('ix:'+c,ml.length,4))){const n=NET[id],on=set.has(id),viaRs=on&&!S.peers[id+'@'+c]&&!mine,chk=peerOk(id,'ix',c);
-        h+=`<div class="row">${logo(n)}<div class="grow"><div class="nm">${esc(netName(n))}</div><div class="meta"><span class="tag ${n.type}">${TYPE_L[n.type]}</span> <span class="tag ${n.pol}">${npolL(n.pol)}</span> · ${(netShare(id)*100).toFixed(netShare(id)<0.01?1:0)}%${n.tail?' <span class="tag st">'+tr('common.tiny')+'</span>':''}</div>${!on&&!chk.ok?`<div class="why">${esc(chk.why)}</div>`:''}${mine?myIxRowMeta(c,id):''}</div>
+      const ml0=kept.filter(id=>imf==='all'||(imf==='elig'?!set.has(id)&&peerOk(id,'ix',c).ok:set.has(id))).map(id=>[id,mine?1:mk(id)]).sort((a,b)=>a[1]-b[1]||ixSh(b[0])-ixSh(a[0])).map(x=>x[0]),ml=mine&&txOn()?myIxOrder(c,ml0):ml0;
+      for(const id of ml.slice(0,pnN('ix:'+c,ml.length,4))){const n=NET[id],on=set.has(id),viaRs=on&&!S.peers[id+'@'+c]&&!mine,chk=peerOk(id,'ix',c),sh=ixSh(id);
+        h+=`<div class="row">${logo(n)}<div class="grow"><div class="nm">${esc(netName(n))}</div><div class="meta"><span class="tag ${n.type}">${TYPE_L[n.type]}</span> <span class="tag ${n.pol}">${npolL(n.pol)}</span> · ${(sh*100).toFixed(sh<0.01?1:0)}%${n.tail?' <span class="tag st">'+tr('common.tiny')+'</span>':''}</div>${!on&&!chk.ok?`<div class="why">${esc(chk.why)}</div>`:''}${mine?myIxRowMeta(c,id):''}</div>
         ${on?(viaRs||mine?`<span class="tag st on">${mine?tr('common.member_fef5'):tr('common.via_rs')}</span>`:btn(tr('common.peered_ce2f'),'unpeer',{city:c,net:id},'green sm',false,tr('link_panels.click_to_tear_down'))):btn(tr('common.request'),'peer',{city:c,net:id},'sm',!chk.ok)}</div>`;}
       h+=pnMore('ix:'+c,ml.length,n=>trn('hud_and_panels.n_more_networks',n),4)+`</div>`;}
   if(ix)h+=fedIxPlayers(c,city);
@@ -126,6 +127,7 @@ function cnChannelInfo(a,b){
   return `<p class="lead"><b>${isCnIgw(cnEnd(a,b))?tr('china.public'):tr('china.physical')}</b></p><p class="note">${tr('china.backhaul')}</p>`;}
 function chinaSection(c){const st=S.cnLic?S.cnLic.state:'none',loss=gfwLoss(false,S.ev.gfw>S.day);
   let h=`<section><h3>${tr('link_panels.behind_the_great_firewall')}</h3><p class="lead">${tr('link_panels.mainland_china_plays_by_its_own',{list:CN_BLOCKED.slice(0,4).map(esc).join(', '),pct:pct(loss)})}</p>`;
+  h+=`<div class="kv"><span>${tr('china.traffic_mix')}</span><b>${tr('china.traffic_mix_val',{dom:Math.round(CN_DOM_SH*100),intl:Math.round((1-CN_DOM_SH)*100)})}</b></div>`;
   if(isCnIgw(c)){const list=CN_IGW[c].map(id=>esc(netName(id))).join(' · ');
     h+=`<p class="note">${isCnIgwExclusive(c)?tr('china.exclusive',{list}):tr('china.licensed',{list})}</p>`;}
   else if(CN_CLS.includes(c)||landing(c)||S.pops[c])h+=`<p class="note">${tr('china.backhaul')}</p>`;
@@ -142,7 +144,7 @@ function subUpgradePanel(l){return `<h4 class="sub4">${tr('common.submarine_tran
 // Waves other carriers rent on a route of your own branched system ride its pairs over every segment it runs over,
 // legs included: which parts, so a cut there is no surprise. '' on a cable of one segment or with nothing sold.
 function sysWaveNote(l){const s=sysUnits(l)&&sysOf(l);if(!s||!(soldSlots(l)||mwG(l)))return '';const parts=[];
-  for(const i of l.cg){const g=s.segs[i],x=g.l?tr('cut_where.the_city_branch',{city:CITY[sysEnds(s,i)[0]].name}):tr('cut_where.the_trunk');if(parts[parts.length-1]!==x)parts.push(x);}
+  for(const i of l.cg){const g=s.segs[i],x=g.l?tr('cut_where.the_city_branch',{city:cityName(sysEnds(s,i)[0])}):tr('cut_where.the_trunk');if(parts[parts.length-1]!==x)parts.push(x);}
   let list;try{list=new Intl.ListFormat(LANG,{type:'conjunction'}).format(parts);}catch(e){list=parts.join(', ');}
   return `<p class="note">${esc(tr('link_panels.waves_sold_ride_list',{list}))}</p>`;}
 // The cable ship on a subsea cut (50-cable-ships.js), under the cut's story.
@@ -273,13 +275,13 @@ function offTransitHint(id,city){const n=NET[id],out=modeOn('outcast'),has=x=>ix
   // Wholesale: a customer buys rather than peers; a network your policy refuses gets no session, so no route server either.
   const rf=txRefuses(id);if(rf&&txCust(id))return tr('sold_out.they_buy_transit_from_you');
   const ixc=Object.keys(S.pops).flatMap(ixIdsIn).filter(has),here=city&&ixIdsIn(city).find(has)||null,pick1=here||ixc.find(x=>S.ixp[x]!==undefined)||ixc[0];
-  if(n.pol==='open'&&!out&&!rf){if(pick1)return here||ixNamesCity(pick1)?tr('link_panels.open_peer_join_the_route_server',{ix:ixName(pick1)}):tr('link_panels.open_peer_join_the_route_server_01a1',{ix:ixName(pick1),city:CITY[ixCity(pick1)].name});const x=nearestSpot(id);return x?tr('link_panels.open_peer_but_not_on_any',{city:cityName(x.c)}):tr('link_panels.open_peer_but_not_on_any_bfbb');}
+  if(n.pol==='open'&&!out&&!rf){if(pick1)return here||ixNamesCity(pick1)?tr('link_panels.open_peer_join_the_route_server',{ix:ixName(pick1)}):tr('link_panels.open_peer_join_the_route_server_01a1',{ix:ixName(pick1),city:cityName(ixCity(pick1))});const x=nearestSpot(id);return x?tr('link_panels.open_peer_but_not_on_any',{city:cityName(x.c)}):tr('link_panels.open_peer_but_not_on_any_bfbb');}
   if(n.pol==='paid')return paidFree(n)?tr('link_panels.peers_with_you_for_free_over'):n.freeLv?tr('link_panels.paid_peering_only_a_pni_costs',{price:fmt$(n.paidFee),n:n.freeLv}):tr('link_panels.paid_peering_only_a_pni_costs_921d',{price:fmt$(n.paidFee)});
   const pniC=Object.keys(S.pops).filter(c=>n.pops.includes(c));const ixOk=pick1?peerOk(id,'ix',pick1):null,pOk=pniC.length?peerOk(id,'pni',pniC.includes(city)?city:pniC[0]):null;
-  if(pOk&&pOk.ok)return tr('link_panels.ready_for_a_pni_in_city',{city:CITY[pniC.includes(city)?city:pniC[0]].name});
+  if(pOk&&pOk.ok)return tr('link_panels.ready_for_a_pni_in_city',{city:cityName(pniC.includes(city)?city:pniC[0])});
   if(ixOk&&ixOk.ok)return tr('link_panels.will_peer_at_ix_request_a',{ix:ixName(pick1)});
   if(ixOk)return `${ixName(pick1)}: ${ixOk.why}`;
-  if(pniC.length)return tr('link_panels.pni_in_city_why',{city:CITY[pniC[0]].name,why:pOk.why});{const x=out?meetSpots(id).find(s=>s.pni&&!S.pops[s.c]):nearestSpot(id);return x?tr('link_panels.not_in_your_cities_yet_nearest',{city:cityName(x.c)}):tr('link_panels.not_present_in_any_of_your');}}
+  if(pniC.length)return tr('link_panels.pni_in_city_why',{city:cityName(pniC[0]),why:pOk.why});{const x=out?meetSpots(id).find(s=>s.pni&&!S.pops[s.c]):nearestSpot(id);return x?tr('link_panels.not_in_your_cities_yet_nearest',{city:cityName(x.c)}):tr('link_panels.not_present_in_any_of_your');}}
 function transitTop(ids,k=5){const m={};for(const id of ids)for(const [n,v] of Object.entries(R.tNet[id]||{}))m[n]=(m[n]||0)+v;return Object.entries(m).filter(([,v])=>v>0.01).sort((a,b)=>b[1]-a[1]).slice(0,k);}
 // The broker: what is listed and how the route's market looks, or the buttons to list some (#203).
 function brListHtml(l,fc){if(osEnd(l))return `<p class="note">${osNoSale(l)}</p>`;const L=l.list,free=cmRoomSpec(l),pf=l.own&&pairFree(l)&&!(L&&L.p),cut=Math.round((1-cmCut())*100),go=`<div class="btns">${btn(tr('market.open'),'marketOpen',{k:edgeKey(l)},'ghost sm')}</div>`;

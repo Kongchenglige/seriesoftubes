@@ -33,14 +33,14 @@ const txPortRoom=(c,p,was)=>portsUsed(c)-(was?txPortSlots(was):0)+txPortSlots(p)
 /* Signing (ACT.accept): the customer's port goes on your router and it pays the setup. False where the router takes
    no such port or has no room for it, saying so unless quiet (the sales desk signing for you): the request waits. */
 function txPortTake(o,b,quiet){if(o.type!=='tcust'||!txOn())return true;const c=o.city,p=txPort(c,o.bw);
-  if(!p||!txPortRoom(c,p)){if(!quiet){toast(p?tr('transit_sales.port_none',{port:txIxPortN(p),city:esc(CITY[c].name)}):tr('actions.your_router_can_t_take_a',{port:txPortWant(o.bw),city:esc(CITY[c].name)}),'bad');sfx('err');}return false;}
+  if(!p||!txPortRoom(c,p)){if(!quiet){toast(p?tr('transit_sales.port_none',{port:txIxPortN(p),city:esc(cityName(c))}):tr('actions.your_router_can_t_take_a',{port:txPortWant(o.bw),city:esc(cityName(c))}),'bad');sfx('err');}return false;}
   b.pt=p;S.cash+=txPortSetup(p);return true;}
 // A renewal fits the port again (a new size, a bigger router), where the router has room for it.
 function txPortRefit(b){if(!b.pt)return;const p=txPort(b.city,b.bw);if(p&&txPortRoom(b.city,p,b.pt))b.pt=p;}
 // Growing to bw: its port grows with it, or it does not grow (no such port, no room).
 function txPortGrow(b,bw){if(!b.pt)return true;const p=txPort(b.city,bw);if(!p||!txPortRoom(b.city,p,b.pt))return false;b.pt=p;return true;}
 // On a request's card: the port it takes and what it pays for it, or that your router has none for it.
-function txPortLine(o){if(!o||o.type!=='tcust'||!S.pops[o.city])return '';const p=txPort(o.city,o.bw),city=esc(CITY[o.city].name);
+function txPortLine(o){if(!o||o.type!=='tcust'||!S.pops[o.city])return '';const p=txPort(o.city,o.bw),city=esc(cityName(o.city));
   if(!p)return `<div class="meta">⚠️ ${tr('transit_sales.port_small',{port:txPortWant(o.bw),city})}</div>`;
   if(!txPortRoom(o.city,p))return `<div class="meta">⚠️ ${tr('transit_sales.port_none',{port:txIxPortN(p),city})}</div>`;
   return `<div class="meta">🔌 ${tr('transit_sales.port_line',{port:txIxPortN(p),mo:fmt$(p[1]*PORT[p[0]].tmo),setup:fmt$(txPortSetup(p))})}</div>`;}

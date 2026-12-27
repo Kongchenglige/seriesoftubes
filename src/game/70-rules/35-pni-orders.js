@@ -10,7 +10,7 @@ function pniQuote(city,net,tier,reserved=0,at=null){tier=+tier;const g1=tier===-
   else if(txOn()&&txCust(net))why=tr('pni_orders.net_is_your_transit_customer',{net:esc(netName(net))});
   else{const r=peerOk(net,'pni',city);if(!r.ok)why=tr('sites_peering_caches.net_declined_the_pni_why',{net:esc(netName(net)),why:esc(r.why)});
     else if(!g1&&tier<pniMin(net))why=tr('sites_peering_caches.net_does_not_do_port_pnis',{net:esc(netName(net)),port:PORT[tier].n});
-    else if(slots>0&&used(city)+reserved+slots>portsMax(city)+1e-9)why=tr('ports.no_free_router_ports_in_city',{city:esc(CITY[city].name),u:fmtPorts(used(city)+reserved),m:portsMax(city)});}
+    else if(slots>0&&used(city)+reserved+slots>portsMax(city)+1e-9)why=tr('ports.no_free_router_ports_in_city',{city:esc(cityName(city)),u:fmtPorts(used(city)+reserved),m:portsMax(city)});}
   return {city,net,tier,g1,ex,cost,slots,why};}
 function pniPlace(q){const {city,net,tier,g1,ex}=q,lead=pniLead(net);
   if(S.conf&&S.conf.until>S.day)S.stats.beerPni=1;

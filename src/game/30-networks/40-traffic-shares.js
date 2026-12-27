@@ -3,14 +3,25 @@ const NET=Object.fromEntries(NETS.map(n=>[n.id,n])),NET_IDS=NETS.map(n=>n.id);
 // Non-Chinese carriers stay in their canonical English names; RouteScript and DNS labels always use NET[].name.
 const NET_ZH={
   ctc:'中国电信',cun:'中国联通',cmb:'中国移动',cgb:'中国广电',cer:'教育网 CERNET',csn:'中国科技网 CSTNET',
-  cnt:'中信网络',gwb:'长城宽带',ctm:'澳门电讯 CTM',mtel:'澳门电讯 MTel',pcc:'电讯盈科国际 PCCW Global',
+  cnt:'中信网络',gwb:'长城宽带',geh:'歌华有线',ocn:'东方有线',tpw:'天威视讯',wsu:'华数传媒',
+  gdcn:'广东广电网络',jsc:'江苏有线',cqb:'重庆广电网络',fdr:'方正宽带',ctt:'中移铁通',vnt:'世纪互联',gds:'万国数据',
+  ctm:'澳门电讯 CTM',mtel:'澳门电讯 MTel',pcc:'电讯盈科国际 PCCW Global',
   hgc:'环球全域电讯 HGC',hkb:'香港宽频 HKBN',hkt:'香港电讯 HKT',cht:'中华电信',fet:'远传电信',
   abc:'阿里云（中国）',ali:'阿里云国际',tcs:'腾讯云（中国）',tgi:'腾讯云国际',hwc:'华为云（中国）',hwi:'华为云国际',
-  dyc:'抖音集团 / 火山引擎',bdc:'字节跳动国际 / TikTok',byd:'百度智能云',kua:'快手 / 哔哩哔哩'
+  dyc:'抖音集团 / 火山引擎',bdc:'字节跳动国际 / TikTok',byd:'百度智能云',kua:'快手',bil:'哔哩哔哩',
+  iqy:'爱奇艺',ntes:'网易',jdc:'京东云',mtn:'美团',ksc:'金山云 / 小米',wsc:'网宿科技',sna:'新浪微博'
 };
 function netName(n){
   const x=typeof n==='string'?NET[n]:n;
   return LANG==='zh'&&!x.fed&&NET_ZH[x.id]||x.name;
+}
+const CACHE_ZH={
+  dyc:'火山引擎边缘节点',tcs:'腾讯云 EdgeOne',kua:'快手视频边缘节点',bil:'哔哩哔哩边缘节点',
+  iqy:'爱奇艺 HCDN',ksc:'金山云边缘节点',wsc:'网宿边缘 CDN'
+};
+function cacheName(n){
+  const x=typeof n==='string'?NET[n]:n;
+  return LANG==='zh'&&x&&CACHE_ZH[x.id]||x&&x.cache&&x.cache.name||'';
 }
 /* Customer cones (#85): a network announces to its peers itself and everyone who buys transit from it, and their
    customers in turn. So a PNI or a session with a network reaches its whole cone, and peering with every Tier 1 brings
@@ -39,14 +50,17 @@ for(const X of XIX){X.members=NETS.filter(n=>Array.isArray(n.ix)&&n.ix.includes(
 const NSH={}; {const t=NETS.reduce((a,n)=>a+n.share,0); NETS.forEach(n=>NSH[n.id]=n.share/t);}
 // After Glitch leaves Korea, Seoul viewers watch half as much of it and the rest moves to everyone else.
 const NSH_KRX={}; {const w=id=>NSH[id]*(id==='amz'?0.5:1),t=NETS.reduce((a,n)=>a+w(n.id),0); NETS.forEach(n=>NSH_KRX[n.id]=w(n.id)/t);}
+// Mainland China traffic split: ~95% domestic (content/CDN + national/regional/broadnet ISPs), ~5% international outbound.
 const CN_W={
-  dyc:.18,tcs:.18,abc:.12,ctc:.11,cmb:.10,cun:.07,hwc:.04,kua:.04,byd:.03,
-  cgb:.005,cer:.003,csn:.002,gwb:.003,cnt:.002,
-  msf:.03,akm:.03,amz:.02,cfl:.015,ali:.007,tgi:.006,hwi:.004,drz:.003
+  dyc:.160,tcs:.155,abc:.095,kua:.045,bil:.040,iqy:.032,hwc:.028,wsc:.024,byd:.020,jdc:.018,ntes:.014,ksc:.010,mtn:.008,sna:.006,
+  ctc:.095,cmb:.080,cun:.050,cgb:.006,cer:.004,cnt:.003,csn:.002,
+  ctt:.008,gwb:.006,vnt:.006,gds:.006,geh:.005,ocn:.005,gdcn:.005,tpw:.004,wsu:.004,jsc:.003,fdr:.002,cqb:.001,
+  msf:.012,akm:.012,amz:.008,cfl:.007,ali:.004,tgi:.003,hwi:.002,drz:.002
 };
 const RU_W={ydx:.24,vkl:.12,rtc:.14,ggl:.12,bdc:.08,akm:.05,cfl:.06,msf:.04,amz:.03,tly:.02,cog:.02,drz:.01};
 const NSH_RU={}; {const t=Object.values(RU_W).reduce((a,b)=>a+b,0); for(const k in RU_W)NSH_RU[k]=RU_W[k]/t;}
 const NSH_CN={}; {const t=Object.values(CN_W).reduce((a,b)=>a+b,0); for(const k in CN_W)NSH_CN[k]=CN_W[k]/t;}
+const CN_DOM_SH=Object.entries(NSH_CN).reduce((a,[k,v])=>a+(NET[k]&&NET[k].cn?v:0),0);
 const CN_BLOCKED=NETS.filter(n=>!CN_W[n.id]&&n.type==='cdn').map(netName);
 const TYPE_L={t1:tr('common.tier_1'),t2:tr('common.tier_2'),cdn:tr('common.cdn_content'),eye:tr('common.eyeballs')};
 const initials=n=>n.name.replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean).map(w=>w[0]).join('').slice(0,3).toUpperCase();

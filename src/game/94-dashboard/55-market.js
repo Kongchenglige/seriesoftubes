@@ -7,7 +7,7 @@ const CM_DESC={spec:N_('market.p_spec_d'),w100:N_('market.p_w100_d'),w400:N_('ma
 const cmN=v=>v>=10?String(Math.round(v)):v.toFixed(1).replace(/\.0$/,'');
 // A product in a few letters, for a chip: 100G, 400G…, Spectrum, Dark pair.
 const cmShort=p=>CM_G[p]?fmtCap(CM_G[p]):p==='spec'?tr('market.p_spec'):tr('market.s_iru');
-const cmRouteName=r=>`${CITY[r.a].name} ⇄ ${CITY[r.b].name}`;
+const cmRouteName=r=>`${cityName(r.a)} ⇄ ${cityName(r.b)}`;
 function cmHeatTag(r){const H=cmHeat(r,'spec',S.day);return H>=1.15?`<span class="tag cmhot">${tr('market.hot',{x:H.toFixed(1)})}</span>`:H<=0.85?`<span class="tag cmcool">${tr('market.cool',{x:H.toFixed(1)})}</span>`:`<span class="tag st">${tr('market.steady')}</span>`;}
 const cmAgo=n=>S.day-n.d<1?tr('market.today'):trn('market.days_ago',S.day-n.d);
 /* A product on a route is in one state: sell (listed, or a pair that waits for its buyer), full (buyers there have all
@@ -36,7 +36,7 @@ function bazData(){const C=S.cm,d=S.day,rm=cmRoutes(),sold=cmSold(rm),ids=new Ma
 const bazTile=(l,v,sub)=>`<div class="tile"><div class="lbl">${l}</div><div class="val">${v}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
 // No dark fiber yet: what the market is and how to get into it, and when the first fiber on order arrives.
 function bazEmpty(){const next=S.links.filter(l=>l.kind==='df'&&l.ready>S.day).sort((a,b)=>a.ready-b.ready)[0];
-  return `<div class="bz-empty"><div class="bz-ei" aria-hidden="true">🕸️</div><p class="bz-lead">${tr('market.lead_short')}</p><h3>${tr('market.empty_t')}</h3><p>${tr('market.empty_how')}</p>${next?`<p class="bz-wait">${tr('market.empty_wait',{a:CITY[next.a].name,b:CITY[next.b].name,date:dateStr(next.ready)})}</p>`:''}</div>`;}
+  return `<div class="bz-empty"><div class="bz-ei" aria-hidden="true">🕸️</div><p class="bz-lead">${tr('market.lead_short')}</p><h3>${tr('market.empty_t')}</h3><p>${tr('market.empty_how')}</p>${next?`<p class="bz-wait">${tr('market.empty_wait',{a:cityName(next.a),b:cityName(next.b),date:dateStr(next.ready)})}</p>`:''}</div>`;}
 const bazHeld=v=>v>0?`<small class="bz-w">${tr('market.held_mo',{v:fmt$(v)})}</small>`:'';
 /* One line per kind of blocker: how many routes it holds up and what they would sell; the line opens those routes, the
    button on its right fixes it. A lower floor asks first where (these routes or everywhere) and says what it changes. */

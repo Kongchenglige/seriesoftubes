@@ -102,7 +102,7 @@ function* qlDayRun(d){if(!qlOn())return;const Q=S.ql;
   const c=qlDue(d);if(c){const b=yield qlAsk(c);if(S.pops[c]&&Array.isArray(b))qlPut(c,b);}
   yield* qxDayRun(d);// levels 17 to 32
   const y=Q.y;if(!y)return;
-  if(y.q<QL_Q&&d>=qlDarkDay(y,y.q)){const L=qlTop().filter(popUp);if(L.length){const m=L[hstr(S.asn+'|qlc|'+y.s+'|'+y.q)%L.length],msg=tr('quality.blackout_msg',{city:CITY[m].name});
+  if(y.q<QL_Q&&d>=qlDarkDay(y,y.q)){const L=qlTop().filter(popUp);if(L.length){const m=L[hstr(S.asn+'|qlc|'+y.s+'|'+y.q)%L.length],msg=tr('quality.blackout_msg',{city:cityName(m)});
     y.q++;y.c=m;y.cd=d;S.pops[m].down=Math.max(S.pops[m].down||0,d+1);const was=S.pops[m].down;addInc({type:'power',ref:m,until:d+1,msg,cost:0});
     // One day, also at 3 a.m., where everything else lasts longer (stretchInc()).
     S.inc[S.inc.length-1].until=d+1;S.pops[m].down=was;
@@ -130,12 +130,12 @@ function qlItems(k){if(QX_KINDS.includes(k))return qxItems(k);const Q=S.ql,out=[
   else if(Q.y){const y=Q.y;out.push(qlRow(tr('quality.days'),Math.min(QL_YEAR,S.day-y.s),QL_YEAR),{l:tr('quality.bad_days'),v:0,max:0,txt:`${y.b} / ${qlBad()}`},{l:tr('quality.blackouts'),v:0,max:0,txt:`${y.q} / ${QL_Q}`});}
   return out;}
 const qlBtn=()=>{const k=qlKind(),b=(k?btn(k==='year'&&!S.ql.y||k==='last'&&!S.qx.y&&!S.qx.yd?tr('quality.start_year'):tr('quality.see_test'),'qlOpen',{},'sm'):'')+(k!=='metro'&&qlCanTest()?btn(tr('quality.metro_title'),'qlOpen',{k:'metro'},'ghost sm'):'');return b?`<div class="btns">${b}</div>`:'';};
-const qlNames=(L,n)=>L.slice(0,n).map(c=>esc(CITY[c].name)).join(', ')+(L.length>n?' +'+(L.length-n):'');
+const qlNames=(L,n)=>L.slice(0,n).map(c=>esc(cityName(c))).join(', ')+(L.length>n?' +'+(L.length-n):'');
 function qlModal(k=qlKind()){if(!k)return;if(QX_KINDS.includes(k))return qxModal(k);const Q=S.ql;let t,lead,body='';
   if(k==='metro'){t=tr('quality.metro_title');lead=tr('quality.metro_lead',{n:QL_TOP,p:pct(QL_KEEP)});
-    body=qlTop().map(c=>{const m=qlFresh(c)?Q.m[c]:null;return `<div class="row"><div class="grow"><div class="nm">${m?m.b.length?'❌':'✅':'⏳'} ${esc(CITY[c].name)}</div><div class="meta">${!m?tr('quality.not_tested'):m.b.length?tr('quality.would_hurt',{cities:qlNames(m.b,4)}):tr('quality.nobody_hurt')}${m?' · '+dateStr(m.d):''}</div></div>${popUp(c)?btn(tr('quality.test'),'qlTest',{city:c},'ghost sm'):''}</div>`;}).join('')+`<p class="note">${tr('quality.metro_note')}</p>`;}
+    body=qlTop().map(c=>{const m=qlFresh(c)?Q.m[c]:null;return `<div class="row"><div class="grow"><div class="nm">${m?m.b.length?'❌':'✅':'⏳'} ${esc(cityName(c))}</div><div class="meta">${!m?tr('quality.not_tested'):m.b.length?tr('quality.would_hurt',{cities:qlNames(m.b,4)}):tr('quality.nobody_hurt')}${m?' · '+dateStr(m.d):''}</div></div>${popUp(c)?btn(tr('quality.test'),'qlTest',{city:c},'ghost sm'):''}</div>`;}).join('')+`<p class="note">${tr('quality.metro_note')}</p>`;}
   else if(k==='lat'){t=tr('quality.lat_title');lead=tr('quality.lat_lead',{p:pct(qlLat()-1),g:fmtG(QL_G)});
-    body=qlRoutes().slice().sort((a,b)=>a.ok-b.ok).map(x=>`<div class="row"><div class="grow"><div class="nm">${x.ok?'✅':'❌'} ${esc(CITY[x.a].name)} ⇄ ${esc(CITY[x.b].name)}</div><div class="meta">${isFinite(x.ms)?tr('quality.ms_of',{ms:x.ms.toFixed(1),max:(x.best*qlLat()).toFixed(1)}):isFinite(x.best)?tr('quality.ms_none',{max:(x.best*qlLat()).toFixed(1)}):tr('quality.ms_border')}${x.ok?'':(P=>P.length?'<br>'+tr('quality.via',{cities:qlNames(P,6)}):'')(qlVia(x.a,x.b))}</div></div></div>`).join('')+`<p class="note">${tr('quality.lat_note')}</p>`;}
+    body=qlRoutes().slice().sort((a,b)=>a.ok-b.ok).map(x=>`<div class="row"><div class="grow"><div class="nm">${x.ok?'✅':'❌'} ${esc(cityName(x.a))} ⇄ ${esc(cityName(x.b))}</div><div class="meta">${isFinite(x.ms)?tr('quality.ms_of',{ms:x.ms.toFixed(1),max:(x.best*qlLat()).toFixed(1)}):isFinite(x.best)?tr('quality.ms_none',{max:(x.best*qlLat()).toFixed(1)}):tr('quality.ms_border')}${x.ok?'':(P=>P.length?'<br>'+tr('quality.via',{cities:qlNames(P,6)}):'')(qlVia(x.a,x.b))}</div></div></div>`).join('')+`<p class="note">${tr('quality.lat_note')}</p>`;}
   else{t=tr('quality.year_title');lead=tr('quality.year_lead',{p:(QL_SRV*100).toFixed(1)+'%',g:fmtG(QL_G0),max:qlBad(),q:QL_Q});
     body=Q.y?qlItems(k).map(pRow).join(''):`${Q.last?`<p class="note">${tr('quality.last_try',{n:Q.last.n,b:Q.last.b})}</p>`:''}<div class="btns">${btn(tr('quality.start_year'),'qlYear',{},'pink',!qlBig())}${btn(tr('common.cancel'),'closeModal',{},'ghost')}</div>${qlBig()?'':`<p class="why">${tr('quality.too_small',{g:fmtG(QL_G0)})}</p>`}`;}
   openModal(`<div style="display:flex;align-items:center"><h2 style="font-size:26px;flex:1;min-width:0">${t}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div><p class="lead">${lead}</p>${body}`);}

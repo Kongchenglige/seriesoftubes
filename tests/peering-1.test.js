@@ -908,3 +908,39 @@ require('node:test')('Mainland POPs block foreign streaming caches, elevate Zhen
   assert.deepEqual(errors, []);
 });
 
+require('node:test')('Mainland China broadband demand, 95/5 domestic-international traffic ratio, and regional broadnet & content operators', () => {
+  const assert = require('node:assert/strict');
+  const { load } = require('./harness');
+  const { ev, errors } = load({ lang: 'zh', navigatorLanguage: 'zh-CN' });
+  ev("ACT.pickStart({city:'pek'});ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9;S.lvl=10;S.nextFail=S.nextEvent=1e9;");
+  // Scaled broadband demand & global megacity tier invariant
+  const cnP = ev("CITIES.filter(c=>c.cn).reduce((a,c)=>a+c.P,0)");
+  const usP = ev("CITIES.filter(c=>c.cc==='US').reduce((a,c)=>a+c.P,0)");
+  assert.ok(cnP >= 20000 && cnP > usP, `Mainland China total P (${cnP}) should exceed US (${usP})`);
+  assert.ok(ev("CITIES.filter(c=>cTier(c)===4).length <= 20"), 'global tier-4 megacity cap preserved');
+  assert.ok(ev("CITY.sha.P >= 2400 && CITY.pek.P >= 2200 && CITY.szx.P >= 1400 && CITY.gzh.P >= 1400 && CITY.cgo.P >= 700"));
+  // 95% domestic / 5% international Mainland China traffic split
+  const domSh = ev("CN_DOM_SH");
+  assert.ok(domSh >= 0.94 && domSh <= 0.96, `CN_DOM_SH should be ~0.95, got ${domSh}`);
+  ev("ACT.launchBB({city:'pek'});S.pops.pek.bb.d=1000;ACT.buyTransit({city:'pek',net:'ctc',tier:2});compute()");
+  const simDom = ev("(()=>{let d=0,t=0;for(const [k,v] of Object.entries(R.demTo)){t+=v;if(NET[k]&&NET[k].cn)d+=v;}return d/(t||1);})()");
+  assert.ok(simDom >= 0.94 && simDom <= 0.96, `simulated Beijing domestic traffic ratio should be ~95%, got ${(simDom * 100).toFixed(2)}%`);
+  assert.match(ev("chinaSection('pek')"), /境内 95% · 国际 5%/);
+  // New regional broadnet/cable ISPs, local broadband/IDC operators, and Chinese content/CDN networks
+  const added = ['bil','iqy','ntes','jdc','mtn','ksc','wsc','sna','geh','ocn','tpw','wsu','gdcn','jsc','cqb','fdr','ctt','vnt','gds'];
+  for (const id of added) {
+    assert.ok(ev(`!!NET['${id}'] && NET['${id}'].cn === true && NET['${id}'].asn > 0 && !!NET_ZH['${id}']`), `CN network ${id} exists with ASN and Chinese name`);
+    assert.ok(ev(`NSH_CN['${id}'] > 0`), `CN network ${id} has Mainland China traffic share`);
+  }
+  assert.equal(ev("new Set(NETS.map(n=>n.asn)).size === NETS.length"), true, 'all ASNs remain globally unique');
+  for (const q of ['歌华', '东方有线', '天威', '华数', '广东广电', '江苏有线', '重庆广电', '方正宽带', '铁通', '世纪互联', '万国数据', '哔哩哔哩', '爱奇艺', '网易', '京东云', '美团', '金山云', '网宿', '微博']) {
+    assert.ok(ev(`NETS.some(n=>nlHit(n,${JSON.stringify(q)}))`), `Chinese alias search hits ${q}`);
+  }
+  // Domestic CDN caches deploy in Beijing while foreign streaming caches stay blocked
+  ev("ACT.cache({city:'pek',net:'nfx'});ACT.cache({city:'pek',net:'bil'});ACT.cache({city:'pek',net:'iqy'});ACT.cache({city:'pek',net:'wsc'});");
+  assert.equal(ev("S.caches.some(x=>x.net==='nfx')"), false, 'foreign cache stays blocked in Beijing');
+  assert.equal(ev("S.caches.map(x=>x.net).sort().join(',')"), 'bil,iqy,wsc');
+  assert.deepEqual(errors, []);
+});
+
+

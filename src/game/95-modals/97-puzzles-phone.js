@@ -7,11 +7,11 @@ const pzG=g=>g>=1000?(g/1000).toFixed(g>=10000?0:1)+'T':g>=10||g===0?Math.round(
 // One flow as a chip: what it is, how much of it arrives, a circuit's latency against its cap. Tapping it shows the city.
 function pzFlowChip(x){const f=x.f,ok=x.full&&x.fast,part=x.g>0&&!ok;
   const lat=f.ms?` · <span class="${x.fast?'':'bad'}">${x.ms==null?'—':x.ms.toFixed(1)}/${f.ms} ms</span>`:'';
-  return `<button class="pzd-chip${ok?' ok':part?' part':' none'}" data-act="pzCity" data-args='${JSON.stringify({c:f.a})}'>${f.t==='l2'?'🔗':'👀'} ${esc(f.t==='l2'?pzFlowName(f):CITY[f.a].name)} <b>${pzG(x.g)}/${pzG(f.g)}</b>${lat}</button>`;}
+  return `<button class="pzd-chip${ok?' ok':part?' part':' none'}" data-act="pzCity" data-args='${JSON.stringify({c:f.a})}'>${f.t==='l2'?'🔗':'👀'} ${esc(f.t==='l2'?pzFlowName(f):cityName(f.a))} <b>${pzG(x.g)}/${pzG(f.g)}</b>${lat}</button>`;}
 // The rules of this puzzle as chips: the content's home, the cities to avoid, no subsea cables, the ring.
 function pzRuleChips(e){const P=S.pz;let h='';
-  if(P.src.length)h+=`<span class="pzd-chip rule">🗄️ ${P.src.map(c=>esc(CITY[c].name)).join(', ')}</span>`;
-  for(const t of e.tw)h+=t.k==='avoid'?`<span class="pzd-chip rule">🚫 ${P.avoid.map(c=>esc(CITY[c].name)).join(', ')}</span>`:`<span class="pzd-chip ${t.ok?'ok':'none'}">${t.ok?'✓':'✗'} ${pzTwistTxt(t)}</span>`;
+  if(P.src.length)h+=`<span class="pzd-chip rule">🗄️ ${P.src.map(c=>esc(cityName(c))).join(', ')}</span>`;
+  for(const t of e.tw)h+=t.k==='avoid'?`<span class="pzd-chip rule">🚫 ${P.avoid.map(c=>esc(cityName(c))).join(', ')}</span>`:`<span class="pzd-chip ${t.ok?'ok':'none'}">${t.ok?'✓':'✗'} ${pzTwistTxt(t)}</span>`;
   return h;}
 function pzDock(el,e){const P=S.pz,d=pzDef(P.id),gs=pzGoals(e),cur=gs.find(g=>g.cur);UI.pzMark=!UI.pzMk&&cur&&cur.mark||null;
   const stars=gs.map((g,i)=>`<span class="pzd-st${g.done?' on':g.cur?' cur':''}" title="${esc(g.t)}">${g.done?'⭐':i+1}</span>`).join('');
@@ -28,7 +28,7 @@ function pzDock(el,e){const P=S.pz,d=pzDef(P.id),gs=pzGoals(e),cur=gs.find(g=>g.
 // when a card opens, so it is watched rather than measured after each render.
 try{new ResizeObserver(()=>{const H=$('pzBox').offsetHeight||0;document.documentElement.style.setProperty('--pzdock',H+'px');}).observe($('pzBox'));}catch(e){}
 // An architect run on a phone: the same bar. The brief, its sites and rules as chips, and the review with its one button.
-function arDock(el){const A=S.ar,run=arRun(),b=arBrief(),e=arEval(),sh=UI.arShow,f=UI.arFail,n=run.briefs.length,nm=c=>esc(CITY[c].name),T=e.tubes;
+function arDock(el){const A=S.ar,run=arRun(),b=arBrief(),e=arEval(),sh=UI.arShow,f=UI.arFail,n=run.briefs.length,nm=c=>esc(cityName(c)),T=e.tubes;
   let h=`<div class="pzd-bar"><b class="pzd-nm">🏗️ ${tr('architect.brief_n_of_m',{n:A.bi+1,m:n})}</b><span class="pzd-bud${e.cheap?'':' bad'}">${fmt$(e.spend)} / ${fmt$(e.budget)} ${e.cheap?'⭐':'☆'}</span>`
     +`<button class="b ghost sm" data-act="pzUndo" data-args="{}" aria-label="${esc(tr('puzzles.undo'))}" title="${esc(tr('puzzles.undo'))}"${!sh&&UI.pzHist&&UI.pzHist.length?'':' disabled'}>↶</button>${btn('☰','puzzleMenu',{},'ghost sm')}</div>`;
   h+=`<div class="arsteps">${run.briefs.map((x,i)=>`<i class="${i<A.bi||(i===A.bi&&e.passed)?'done':i===A.bi?'on':''}"></i>`).join('')}</div><p class="arbrief">${esc(b.t)}</p>`;
@@ -51,7 +51,7 @@ const pzHead=(eb,name,facts)=>`<div class="ph pzd-ph"><div class="grow"><div cla
 function pzPanelPhone(sel){
   if(sel.type==='city'){const c=sel.id,k=pzKind(c),p=S.pops[c],C=CITY[c],P=S.pz;if(!k)return '';
     const eb=k==='goal'?tr('puzzles.goal_city'):k==='via'?tr('puzzles.stepping_stone_optional'):k==='off'?tr('puzzles.not_in_the_plan'):tr('puzzles.off_limits');
-    let h=pzHead(`${PZ_ICON[k]} ${eb}${p?` · <span class="mine">${tr('common.your_pop')}</span>`:''}`,esc(C.name),'')+'<div class="pzd-body">';
+    let h=pzHead(`${PZ_ICON[k]} ${eb}${p?` · <span class="mine">${tr('common.your_pop')}</span>`:''}`,esc(cityName(c)),'')+'<div class="pzd-body">';
     if(k==='avoid')return h+`<p class="lead">${tr('puzzles.not_this_one_find_a_way_around')}</p></div>`;
     const ev=pzEval(),fl=ev.flows.filter(x=>x.f.a===c||x.f.b===c);
     const chips=fl.length||P.src.includes(c)?`<div class="pzd-chips">${P.src.includes(c)?`<span class="pzd-chip rule">🗄️ ${tr('puzzles.the_content_origin_lives_here')}</span>`:''}${fl.map(pzFlowChip).join('')}</div>`:'';
@@ -62,9 +62,9 @@ function pzPanelPhone(sel){
     if(t==='links'){
       if(!nb.length)h+=`<p class="note">${tr('puzzles.drag_from_this_pop_onto_another')}</p>`;
       for(const x of nb){const ls=pairLinks(c,x),ld=ls.reduce((a,l)=>a+(R.load[l.id]||0),0),cp=ls.filter(l=>!linkDown(l)).reduce((a,l)=>a+capOf(l),0);
-        h+=`<div class="pzd-row"><div class="grow"><b>→ ${esc(CITY[x].name)}</b> <span class="meta">${groupLabel(ls,ls)} · ${pzG(ld)}/${pzG(cp)}</span></div>${btn(tr('common.open'),'selLink',{id:ls[0].id},'ghost sm')}</div>`;}
+        h+=`<div class="pzd-row"><div class="grow"><b>→ ${esc(cityName(x))}</b> <span class="meta">${groupLabel(ls,ls)} · ${pzG(ld)}/${pzG(cp)}</span></div>${btn(tr('common.open'),'selLink',{id:ls[0].id},'ghost sm')}</div>`;}
       const others=[...P.cities,...P.via].filter(x=>x!==c);
-      h+=`<h4 class="sub4">${tr('puzzles.lease_a_wave_to')}</h4><div class="seg pzd-to">${others.map(x=>btn(esc(CITY[x].name),'pzLinkTo',{a:c,b:x},S.pops[x]?'':'ghost')).join('')}</div>`;
+      h+=`<h4 class="sub4">${tr('puzzles.lease_a_wave_to')}</h4><div class="seg pzd-to">${others.map(x=>btn(esc(cityName(x)),'pzLinkTo',{a:c,b:x},S.pops[x]?'':'ghost')).join('')}</div>`;
       h+=`<div class="btns pzd-foot">${btn(tr('puzzles.remove_this_pop'),'pzRmPop',{city:c},'red sm')}</div>`;}
     else if(t==='router'){const g=p.rgen||0,rt=p.routers||1,G=RG[g],cap=nodeCap(c),ld=R.nodeLoad[c]||0,u=cap?ld/cap:0,cur=pzRtCost(g,rt),dl=v=>(v>=0?'+':'−')+fmt$(Math.abs(v));
       h+=`<div class="kv"><span>${rt>1?rt+' × ':''}${esc(G.n)} · ${tr('puzzles.u_of_m_used',{u:fmtPorts(portsUsed(c)),m:portsMax(c)})}</span><b>${pzG(ld)}/${pzG(cap)}</b></div><div class="bar ${barCls(u)}"><i style="width:${Math.min(100,u*100).toFixed(1)}%"></i></div>`;
@@ -75,7 +75,7 @@ function pzPanelPhone(sel){
     else{if(P.src.includes(c))h+=`<p class="note">🗄️ ${tr('puzzles.the_content_origin_lives_here')}</p>`;h+=`<div class="pzfl">${fl.map(x=>pzFlowRow(x)).join('')}</div>`;}
     return h+'</div>';}
   const l=S.links.find(x=>x.id===sel.id);if(!l)return '';const pl=pairLinks(l.a,l.b);
-  let h=pzHead(l.cable?esc(CAB[l.cable].name):tr('common.overland'),`${esc(CITY[l.a].name)} ⇄ ${esc(CITY[l.b].name)}`,`${capName(l)} · ${l.km.toLocaleString()} km · ${linkLat(l).toFixed(1)} ms · ${tr('puzzles.price_per_year',{price:fmt$(l.mo*PZ_YEAR)})}`)+'<div class="pzd-body">';
+  let h=pzHead(l.cable?esc(CAB[l.cable].name):tr('common.overland'),`${esc(cityName(l.a))} ⇄ ${esc(cityName(l.b))}`,`${capName(l)} · ${l.km.toLocaleString()} km · ${linkLat(l).toFixed(1)} ms · ${tr('puzzles.price_per_year',{price:fmt$(l.mo*PZ_YEAR)})}`)+'<div class="pzd-body">';
   const u=capOf(l)?(R.load[l.id]||0)/capOf(l):0;
   h+=`<div class="kv"><span>${tr('puzzles.this_link')}</span><b>${pzLoadTxt(l)}</b></div><div class="bar ${barCls(u)}"><i style="width:${Math.min(100,u*100).toFixed(1)}%"></i></div>`;
   const tabs=[['size',tr('puzzles.size')],['traffic',tr('puzzles.carrying')],['routing',tr('common.routing_metric')]],t=pzTabOf('link',tabs,'size');h+=pzTabs('link',tabs,t);
@@ -86,7 +86,7 @@ function pzPanelPhone(sel){
   else if(t==='traffic'){const rec=R.ef[edgeKey(l)],rows=[];
     if(rec){S.pz.dem.forEach((f,i)=>{const v=rec.eg['l2:'+pzFlowId(i)];if(v>0.01)rows.push([pzFlowName(f),v]);});
       const byc={};for(const k in rec.dst)byc[k]=rec.dst[k];S.pz.dem.forEach((f,i)=>{const v=rec.eg['l2:'+pzFlowId(i)];if(v>0.01)byc[f.b]=(byc[f.b]||0)-v;});
-      for(const k in byc)if(byc[k]>0.01)rows.push([tr('puzzles.flow_eyeballs_in_city',{city:CITY[k].name}),byc[k]]);}
+      for(const k in byc)if(byc[k]>0.01)rows.push([tr('puzzles.flow_eyeballs_in_city',{city:cityName(k)}),byc[k]]);}
     h+=rows.length?rows.map(([n,v])=>`<div class="kv"><span>${esc(n)}</span><b>${fmtG(v)}</b></div>`).join(''):`<p class="note">—</p>`;
     if(pl.length>1)h+=`<h4 class="sub4">${tr('puzzles.n_links_on_this_pair',{n:pl.length,what:groupLabel(pl,pl)})}</h4>`+pl.map(x=>`<div class="pzd-row${x===l?' on':''}"><div class="grow meta">${capName(x)} · ${pzTrench(x)}${x.standby?' · '+tr('common.standby'):''} · ${pzLoadTxt(x)}</div>${x===l?'':btn(tr('common.open'),'selLink',{id:x.id},'ghost sm')}</div>`).join('');}
   else h+=`<div class="pzd-routing">${metricSection(l)}${linkCheckControl(l)}</div>`;

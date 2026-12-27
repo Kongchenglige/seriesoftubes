@@ -22,7 +22,7 @@ const wrG=g=>!(g>1e-6)?'0':g>0&&g<0.995?(g*1000>=9.95?Math.round(g*1000):(g*1000
 const wrAmt=(x,unit)=>unit==='pps'?(x/1e6).toFixed(x>=1e7?0:2)+' Mpps':wrG(x);
 const wrMS=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const wrB=()=>UI.wrB||(UI.wrB={w:[],a:'drop',v:100,m:[]});
-const wrCityNm=c=>CITY[c]?CITY[c].name:c;
+const wrCityNm=c=>CITY[c]?cityName(c):c;
 // Whether the game's clock stands, and with it the fight: 'go' when a tap on play would start it again (the game is
 // paused), true when something else holds it (a window open, the NOC window's game paused or gone), else false.
 // noc: drawn in the NOC window, which knows only what the game sends (NOC.speed).

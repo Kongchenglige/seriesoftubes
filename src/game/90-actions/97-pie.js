@@ -34,7 +34,7 @@ Object.assign(ACT,{
    P.fac=true;toast(tr('pie.t_factory',{n:PIE_FAC_MONTH}),'good');pieRe();},
  piePad:({city})=>{const P=pieGet();if(!P||!P.co||!isCity(city))return;if(!pieCanBuild())return pieNo(tr('pie.why_not_t1'));
    if(!S.pops[city]||!pieCoast(city))return pieNo(tr('pie.why_pad_city'));if(P.pads.some(p=>p.city===city)||P.pads.length>=PIE_PAD_MAX)return;
-   if(!pieSpend(piePrice(PIE_PAD)))return pieRe();P.pads.push({city,next:S.day,t:1,boosters:[]});toast(tr('pie.t_pad',{city:CITY[city].name,p:pct(pieEq(city))}),'good');pieRe();},
+   if(!pieSpend(piePrice(PIE_PAD)))return pieRe();P.pads.push({city,next:S.day,t:1,boosters:[]});toast(tr('pie.t_pad',{city:cityName(city),p:pct(pieEq(city))}),'good');pieRe();},
  pieRd:({k})=>{const P=pieGet();if(!P||!P.co||!own(PIE_RD,k)||P.rd[k])return;if(PIE_RD[k].need&&!P.rd[PIE_RD[k].need])return pieNo(tr('pie.why_no_rd',{rd:tr(PIE_RD[PIE_RD[k].need].n)}));if(!pieCanBuild())return pieNo(tr('pie.why_not_t1'));if(!pieSpend(piePrice(PIE_RD[k].cost)))return pieRe();
    P.rd[k]=true;toast(tr('pie.t_rd',{rd:tr(PIE_RD[k].n)}),'good');if(k==='heavy')piePromise();pieRe();},
  pieLaunch:({rk,cr})=>{const P=pieGet();if(!P)return;const o={ins:P.opt.ins,las:P.rd.las};
@@ -42,7 +42,7 @@ Object.assign(ACT,{
    if(P.opt.all&&own(CRUSTS,cr)){const N=pieSlots(cr);let k=0,why=null,cost=0;for(let i=0;i<N;i++){const q=pieQuote(rk,cr,o);if(!q.ok){why=q.why;break;}if(!pieSpend(q.cost)){why='';break;}pieQueue(rk,cr,q,o);k++;cost+=q.cost;}
      if(!k)return why?pieNo(why):pieRe();toast(tr('pie.t_queued_all',{n:k,crust:tr(CRUSTS[cr].n),price:fmt$(cost)}),'good');return pieRe();}
    const q=pieQuote(rk,cr,o);if(!q.ok)return pieNo(q.why);if(!pieSpend(q.cost))return pieRe();pieQueue(rk,cr,q,o);
-   {const v={n:q.n,crust:tr(CRUSTS[cr].n),city:CITY[q.pad].name,d:dateStr(q.day)};toast(q.test?tr('pie.t_queued_test',v):tr('pie.t_queued',v),'good');}pieRe();},
+   {const v={n:q.n,crust:tr(CRUSTS[cr].n),city:cityName(q.pad),d:dateStr(q.day)};toast(q.test?tr('pie.t_queued_test',v):tr('pie.t_queued',v),'good');}pieRe();},
  pieAll:()=>pieOpt('all'),
  // Calling off a queued launch: asked once (what comes back), then for good.
  pieCx:({id,ok})=>{const P=pieGet();const L=P&&P.q.find(x=>x.id===id);if(!L)return;if(L.day<=S.day)return pieNo(tr('pie.cx_too_late'));
@@ -55,7 +55,7 @@ Object.assign(ACT,{
  // A production line less: a quarter of its price back, its running cost gone; the shelf shrinks with it.
  pieLineDel:()=>{const P=pieGet();if(!P||!P.fac||P.lines<=1)return;P.lines--;P.stock=Math.min(P.stock,pieStockMax());const v=Math.round(piePrice(PIE_LINE)*PIE_SALVAGE);pieRefund(v);toast(tr('pie.t_line_del',{n:P.lines,amt:fmt$(v)}),'good');pieRe();},
  pieTower:({city})=>{const P=pieGet();const p=P&&P.pads.find(x=>x.city===city);if(!p||p.t>=PIE_TOWER_MAX)return;if(!pieCanBuild())return pieNo(tr('pie.why_not_t1'));if(!pieSpend(piePrice(PIE_TOWER)))return pieRe();
-   p.t++;toast(tr('pie.t_tower',{city:CITY[city].name,n:p.t}),'good');pieRe();},
+   p.t++;toast(tr('pie.t_tower',{city:cityName(city),n:p.t}),'good');pieRe();},
  pieAntMax:({id})=>{const P=pieGet();const x=P&&P.dishes.find(d=>d.id===id);if(!x)return;pieDone(pieAntAdd(x,pieAntLeft(x)));},
  pieAntAll:()=>{const P=pieGet();if(!P||!P.co)return;const v=pieAntAllCost();if(!v)return;if(!pieCanBuild())return pieNo(tr('pie.why_not_t1'));if(!pieSpend(v))return pieRe();
    for(const x of P.dishes)x.ant=PIE_ANT_MAX;toast(tr('pie.t_ant_all',{n:P.dishes.length}),'good');pieRe();},
@@ -83,18 +83,18 @@ Object.assign(ACT,{
  pieCc:({cc})=>{if(typeof cc!=='string')return;const o=UI.pieCcs||(UI.pieCcs=new Set());if(o.has(cc))o.delete(cc);else o.add(cc);sfx('click');pieModal();},
  pieIns:()=>pieOpt('ins'),
  // A dish's antennas moved up to the best band researched, priced antenna by antenna; or every dish at once.
- pieBand:({id})=>{const P=pieGet();const x=P&&P.dishes.find(d=>d.id===id);if(!x)return;pieDone(pieBandUp(x),()=>toast(tr('pie.t_band',{city:CITY[x.city].name,b:PIE_BAND_N[x.band]}),'good'));},
+ pieBand:({id})=>{const P=pieGet();const x=P&&P.dishes.find(d=>d.id===id);if(!x)return;pieDone(pieBandUp(x),()=>toast(tr('pie.t_band',{city:cityName(x.city),b:PIE_BAND_N[x.band]}),'good'));},
  pieBandAll:()=>{const P=pieGet();if(!P||!P.co)return;const v=P.dishes.reduce((a,x)=>a+pieBandCost(x),0);if(!v)return;if(!pieCanBuild())return pieNo(tr('pie.why_not_t1'));if(!pieSpend(v))return pieRe();for(const x of P.dishes)x.band=pieBandMax();toast(tr('pie.t_band_all',{n:P.dishes.length,b:PIE_BAND_N[pieBandMax()]}),'good');pieRe();},
  // Closing a pad: asked once, then for good, with a quarter of its build cost back. Not while launches wait on it.
  piePadNew:()=>{UI.piePadNew=!UI.piePadNew;sfx('click');pieModal();},
  piePadKeep:()=>{UI.piePadAsk=null;sfx('click');pieModal();},
  piePadClose:({city,ok})=>{const P=pieGet();const p=P&&P.pads.find(x=>x.city===city);if(!p)return;if(P.q.some(L=>L.pad===city))return pieNo(tr('pie.pad_close_q'));
-   if(!ok){UI.piePadAsk=city;sfx('click');return pieModal();}UI.piePadAsk=null;const v=piePadSalvage(p);P.pads=P.pads.filter(x=>x!==p);pieRefund(v);toast(tr('pie.t_pad_closed',{city:CITY[city].name,amt:fmt$(v)}),'good');pieRe();},
- pieDish:({city})=>{const P=pieGet();if(!P||!P.co||!isCity(city))return;pieDone(pieDishAdd(city),()=>toast(tr('pie.t_dish',{city:CITY[city].name}),'good'));},
+   if(!ok){UI.piePadAsk=city;sfx('click');return pieModal();}UI.piePadAsk=null;const v=piePadSalvage(p);P.pads=P.pads.filter(x=>x!==p);pieRefund(v);toast(tr('pie.t_pad_closed',{city:cityName(city),amt:fmt$(v)}),'good');pieRe();},
+ pieDish:({city})=>{const P=pieGet();if(!P||!P.co||!isCity(city))return;pieDone(pieDishAdd(city),()=>toast(tr('pie.t_dish',{city:cityName(city)}),'good'));},
  // Taking a dish down (with its antennas): asked once, a quarter of its price back. Its terminals land elsewhere next compute.
  pieDishKeep:()=>{UI.pieDishAsk=null;sfx('click');pieModal();},
  pieDishClose:({city,ok})=>{const P=pieGet();const x=P&&P.dishes.find(d=>d.city===city);if(!x)return;
-   if(!ok){UI.pieDishAsk=city;sfx('click');return pieModal();}UI.pieDishAsk=null;const v=pieDishTake(x);toast(tr('pie.t_dish_closed',{city:CITY[city].name,amt:fmt$(v)}),'good');pieRe();},
+   if(!ok){UI.pieDishAsk=city;sfx('click');return pieModal();}UI.pieDishAsk=null;const v=pieDishTake(x);toast(tr('pie.t_dish_closed',{city:cityName(city),amt:fmt$(v)}),'good');pieRe();},
  pieAnt:({id})=>{const P=pieGet();const x=P&&P.dishes.find(d=>d.id===id);if(!x)return;pieDone(pieAntAdd(x,1));},
  // Landing rights: bought for a year, renewed for another from whenever they run out.
  pieLic:({cc,y})=>{const P=pieGet();if(!P||!P.co||typeof cc!=='string'||!CITIES.some(c=>c.cc===cc))return;if(!pieFree(cc))return pieNo(tr('pie.why_lic_refused'));
@@ -107,7 +107,7 @@ Object.assign(ACT,{
  // Government money (60-features/99-pie-subsidies.js): its section in the bank, a bid, the Ex-Im loan. It was Pie Control's Gov tab; the name stays for old toasts.
  pieGovOpen:()=>{if(!S||pzOn()||!pieOn())return;if(!$('modal').hidden)closeModal();ACT.bank();const g=$('bankGov');if(g&&g.scrollIntoView)g.scrollIntoView({block:'start'});},
  pieBid:({id,f})=>{const P=pieGet();f=+f;const a=P&&P.gov.auc.find(x=>x.id===id);if(!a||!PIE_RDF_BIDS.includes(f))return;if(!pieCanBuild())return pieNo(tr('pie.why_not_t1'));
-   a.bid=f;toast(tr('pie_gov.t_bid',{city:esc(CITY[a.city].name),mo:fmt$(Math.round(a.ask*f)),d:dateStr(a.close)}),'good');sfx('click');pieRe();},
+   a.bid=f;toast(tr('pie_gov.t_bid',{city:esc(cityName(a.city)),mo:fmt$(Math.round(a.ask*f)),d:dateStr(a.close)}),'good');sfx('click');pieRe();},
  pieExim:()=>{const P=pieGet();if(!P||!P.co)return;if(!pieCanBuild())return pieNo(tr('pie.why_not_t1'));if(!pieEximTake())return pieRe();
    const l=pieEximLoan();toast(`<b>${tr('interface.amt_from_bank_has_landed',{amt:fmt$(l.amount),bank:esc(BANKS.exim.name)})}</b><br>${loanSummary(l)}`,'good');sfx('coin');pieRe();},
  pieTab:({t})=>{if(t==='gov')return ACT.pieGovOpen();if(typeof t!=='string')return;const n=pieTabOf(t);

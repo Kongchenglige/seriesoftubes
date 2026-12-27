@@ -82,7 +82,7 @@ function pieCrustTab(P,can){let nudge=false;const o=P.opt,Q=R&&R.pie;
       const m=Math.max(1,Math.round(f.days/30)),t=m<=24?trn('pie.pace_months',m,{mo:f.mo}):trn('pie.pace_years',Math.round(f.days/360),{mo:f.mo});
       let x=`<p class="meta pie-pace">${t}</p>`;
       if(!nudge&&f.pad&&f.days>PIE_PACE_SLOW&&P.pads.length<PIE_PAD_MAX){nudge=true;const c=piePadTip(id);
-        x+=c?`<p class="note pie-nudge">${tr('pie.pace_pad',{city:esc(CITY[c].name),p:pct(pieEq(c))})}</p><div class="btns">${btn(tr('pie.build_pad_price',{city:esc(CITY[c].name),price:fmt$(piePrice(PIE_PAD))}),'piePad',{city:c},'ghost sm',!can)}</div>`
+        x+=c?`<p class="note pie-nudge">${tr('pie.pace_pad',{city:esc(cityName(c)),p:pct(pieEq(c))})}</p><div class="btns">${btn(tr('pie.build_pad_price',{city:esc(cityName(c)),price:fmt$(piePrice(PIE_PAD))}),'piePad',{city:c},'ghost sm',!can)}</div>`
           :`<p class="note pie-nudge">${tr('pie.pace_pad_none')}</p>`;}
       return x;})()}
     <div class="ops-p">${Object.keys(ROCKETS).filter(pieRkOk).map(rk=>{const q=pieQuote(rk,id,{ins:o.ins,las:P.rd.las}),k=o.all&&q.ok&&!q.test?pieSlots(id):1;
@@ -91,7 +91,7 @@ function pieCrustTab(P,can){let nudge=false;const o=P.opt,Q=R&&R.pie;
   return h;}
 // The launches waiting on the pads, soonest first: under the Crusts tab, and the first few under the overview's globe.
 function pieQueueHtml(P,max){if(!P.q.length)return '';const q=P.q.slice().sort((a,b)=>a.day-b.day),sh=max?q.slice(0,max):q,cr=id=>esc(tr(CRUSTS[id].n).replace(/\s*\(.*\)$/,''));
-  return `<div class="pie-queue${max?' side':''}"><h3>${tr('pie.queue')} <span class="meta">${q.length}</span></h3>`+sh.map(L=>`<div class="pie-ql"><span class="d">${dateStr(L.day)}</span><span>🚀 ${esc(tr(ROCKETS[L.rk].d))} → ${cr(L.cr)}</span><span class="m">${L.test?tr('pie.test_flight'):trn('pie.n_pies',L.n)} · ${esc(CITY[L.pad].name)}${!max&&L.day>S.day?' '+btn('✕','pieCx',{id:L.id},'ghost sm',UI.pieCxAsk===L.id,tr('pie.cx')):''}</span>${!max&&UI.pieCxAsk===L.id?pieCxConfirm(L):''}</div>`).join('')
+  return `<div class="pie-queue${max?' side':''}"><h3>${tr('pie.queue')} <span class="meta">${q.length}</span></h3>`+sh.map(L=>`<div class="pie-ql"><span class="d">${dateStr(L.day)}</span><span>🚀 ${esc(tr(ROCKETS[L.rk].d))} → ${cr(L.cr)}</span><span class="m">${L.test?tr('pie.test_flight'):trn('pie.n_pies',L.n)} · ${esc(cityName(L.pad))}${!max&&L.day>S.day?' '+btn('✕','pieCx',{id:L.id},'ghost sm',UI.pieCxAsk===L.id,tr('pie.cx')):''}</span>${!max&&UI.pieCxAsk===L.id?pieCxConfirm(L):''}</div>`).join('')
     +(max&&q.length>max?`<div class="btns">${btn(trn('pie.pad_more',q.length-max),'pieTab',{t:'crust'},'ghost sm')}</div>`:'')+`</div>`;}
 // Production: the factory and its lines, R&D, the pads and their towers, and where the next pad could go.
 function pieProdHtml(P,can){let h=`<div class="dcols"><div>`;
@@ -107,7 +107,7 @@ function pieProdHtml(P,can){let h=`<div class="dcols"><div>`;
 // filling up to its next slot), what is queued there, its boosters, then the buttons. The confirm opens underneath.
 function piePadRow(P,p){const la=CITY[p.city].lat,left=Math.max(0,p.next-S.day),gap=piePadGap(p,'falcon'),q=P.q.filter(L=>L.pad===p.city).length,eq=pieEq(p.city);
   const r=left?Math.max(0.05,1-left/Math.max(gap,left)):1;
-  return `<div class="pie-padr"><span class="nm"><b>🚀 ${esc(CITY[p.city].name)}</b> <small>${esc(pieLicCountry(CITY[p.city].cc))} · ${Math.abs(Math.round(la))}°${la<0?'S':'N'}</small></span>
+  return `<div class="pie-padr"><span class="nm"><b>🚀 ${esc(cityName(p.city))}</b> <small>${esc(pieLicCountry(CITY[p.city].cc))} · ${Math.abs(Math.round(la))}°${la<0?'S':'N'}</small></span>
     <span class="tag ${eq>0?'open':'st'}">${eq>0?'−'+pct(eq):tr('pie.pad_no_discount')}</span>
     <span class="pie-tw" title="${esc(trn('pie.n_towers',p.t))}">${'●'.repeat(p.t)}${'○'.repeat(PIE_TOWER_MAX-p.t)}</span>
     <span class="pie-rdy ${left?'busy':'ok'}"${left?` title="${esc(tr('pie.pad_busy',{d:dateStr(p.next)}))}"`:''}><span class="bar"><i style="width:${Math.round(r*100)}%"></i></span><small>${left?trn('pie.pad_in',left):tr('pie.pad_free')}</small></span>
@@ -119,7 +119,7 @@ function piePadCloseBtn(P,p){const n=P.q.filter(L=>L.pad===p.city).length;if(n)r
 // The confirm takes a full line under the pad, so it fits however narrow the column is.
 // Calling off a launch (#365): what comes back, asked once.
 const pieCxConfirm=L=>`<div class="pie-confirm">${L.at===S.day?tr('pie.cx_q_today',{amt:fmt$(pieCxBack(L))}):tr('pie.cx_q_later',{amt:fmt$(pieCxBack(L))})}<div class="btns">${btn(tr('pie.cx_yes'),'pieCx',{id:L.id,ok:true},'red sm')}${btn(tr('pie.cx_keep'),'pieCxKeep',{},'ghost sm')}</div></div>`;
-const piePadConfirm=p=>`<div class="pie-confirm"><span>${tr('pie.pad_close_q2',{city:esc(CITY[p.city].name),amt:fmt$(piePadSalvage(p))})}</span><div class="btns">${btn(tr('pie.pad_close_yes'),'piePadClose',{city:p.city,ok:true},'red sm')}${btn(tr('common.cancel'),'piePadKeep',{},'ghost sm')}</div></div>`;
+const piePadConfirm=p=>`<div class="pie-confirm"><span>${tr('pie.pad_close_q2',{city:esc(cityName(p.city)),amt:fmt$(piePadSalvage(p))})}</span><div class="btns">${btn(tr('pie.pad_close_yes'),'piePadClose',{city:p.city,ok:true},'red sm')}${btn(tr('common.cancel'),'piePadKeep',{},'ghost sm')}</div></div>`;
 function pieCoHtml(P){let h=`<div class="dgrid">${pieTile(tr('pie.running_costs'),tr('common.price_mo',{price:fmt$(pieMo())}))}${pieTile(tr('pie.spent'),fmt$(P.book.spent))}${pieTile(tr('pie.earned'),fmt$(P.book.earned))}${pieSand()?pieTile(tr('pie.would_have'),fmt$(P.book.wouldHave)):''}</div>`;
   if(R&&R.pie)h+=`<p class="meta">${tr('pie.earned_mo',{amt:fmt$(R.pie.rev),n:R.pie.isl.length})}</p>`;
   h+=`<div class="ops-o"><div class="nm">🏷️ ${tr('pie.name')}</div><div class="btns">${btn(tr('pie.next_name'),'pieName',{},'ghost sm')}</div>

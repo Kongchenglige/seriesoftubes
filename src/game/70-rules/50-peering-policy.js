@@ -28,6 +28,6 @@ function ixPortMo(c,tier){const X=XIXM[c];if(X&&tier<=(X.freeTo??-1))return 0;re
 function ixPriceWar(d){if(!S.ixp||Math.random()>=1/120)return;
   const mine=Object.keys(S.ixp).filter(x=>{const c=ixCity(x);return CITY[c].reg==='EU'&&ixStatic(c).length>1&&!S.myIx[x];});if(!mine.length)return;
   const x=pick(mine),c=ixCity(x),rival=pick(ixStatic(c).filter(y=>y!==x));
-  if(isDk(x)){toast(tr('peering_policy.rival_is_poaching_de_kicks_members',{rival:esc(ixName(rival)),city:esc(CITY[c].name)}),'bad');return;}
+  if(isDk(x)){toast(tr('peering_policy.rival_is_poaching_de_kicks_members',{rival:esc(ixName(rival)),city:esc(cityName(c))}),'bad');return;}
   S.ixCut=S.ixCut||{};const cur=S.ixCut[x]||1;if(cur<=0.62)return;S.ixCut[x]=+Math.max(0.6,cur*0.9).toFixed(3);myIxBust();
-  toast(tr('peering_policy.price_war_in_city_ix_cut',{city:esc(CITY[c].name),ix:esc(ixName(x)),rival:esc(ixName(rival))}),'good');}
+  toast(tr('peering_policy.price_war_in_city_ix_cut',{city:esc(cityName(c)),ix:esc(ixName(x)),rival:esc(ixName(rival))}),'good');}

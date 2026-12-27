@@ -286,7 +286,7 @@ function fedConsSign(s,c,key){if(c.st!=='open'||c.sg.includes(key)||c.sg.length>
 function fedConsCheck(s,c){if(c.st!=='open'||c.sg.length<c.m)return;c.st='funded';if(!c.me)return;
   const km=seatKm(c.a,c.b),id=uid();c.sh=Math.max(c.sh,fedConsShare(c.a,c.b,c.pr));
   s.links.push({id,a:c.a,b:c.b,kind:'df',own:true,sub:true,seat:true,seaDesign:'standard',sys:'roadm',ch:[],km,cable:null,cname:c.name,mo:seatMo(km,c.pr),trench:'seat:'+id,cut:0,day:s.day,ready:s.day+seatDays(km),spares:false,pairs:c.pr,paid:c.sh});
-  s.cash-=c.sh;toast(tr('fedplay.cons_funded',{name:esc(c.name),n:c.sg.length,a:CITY[c.a].name,b:CITY[c.b].name}),'goal');}
+  s.cash-=c.sh;toast(tr('fedplay.cons_funded',{name:esc(c.name),n:c.sg.length,a:cityName(c.a),b:cityName(c.b)}),'goal');}
 const fedConsShare=(a,b,pairs)=>Math.round(seatCost(seatKm(a,b),pairs)*0.8);
 async function fedConsNew(a,b,pairs,members){const s=S,f=s&&s.fed;if(!f||!f.on||!fedHasPriv(f))return 'off';
   if(!own(CITY,a)||!own(CITY,b)||a===b||!s.pops[a]||!s.pops[b])return 'city';pairs=clamp(pairs|0,1,16);members=clamp(members|0,2,16);
@@ -306,8 +306,8 @@ function fedPlayDay(){const f=S.fed;if(!f)return false;let ch=fedWaveLinks(S);hs
     const mine=S.links.filter(l=>!l.fsw&&(l.a===T.a&&l.b===T.b||l.a===T.b&&l.b===T.a)),cut=d.on&&mine.length>0&&mine.every(linkDown);
     if(cut&&!has&&popUp(T.a)&&popUp(T.b)){let tier=LT.findIndex(x=>x.g*1000>=T.mbps);if(tier<0)tier=LT.length-1;
       S.links.push({id:uid(),a:T.a,b:T.b,kind:'wave',border:false,premium:false,tier,km:linkKm(T.a,T.b),sub:false,cable:null,mo:0,mult:1,trench:'fsw:'+d.id,cut:0,day:S.day,fsw:d.id});
-      fedP().help++;ch=true;toast(tr('fedplay.swap_on',{net:esc(d.name),a:CITY[T.a].name,b:CITY[T.b].name}),'good');}
-    else if(has&&!cut){S.links=S.links.filter(l=>l!==has);ch=true;toast(tr('fedplay.swap_off',{net:esc(d.name),a:CITY[T.a].name,b:CITY[T.b].name}),'good');}}
+      fedP().help++;ch=true;toast(tr('fedplay.swap_on',{net:esc(d.name),a:cityName(T.a),b:cityName(T.b)}),'good');}
+    else if(has&&!cut){S.links=S.links.filter(l=>l!==has);ch=true;toast(tr('fedplay.swap_off',{net:esc(d.name),a:cityName(T.a),b:cityName(T.b)}),'good');}}
   if(ch)soloMet(S);// a wave that went can leave one link alone
   return ch;}
 

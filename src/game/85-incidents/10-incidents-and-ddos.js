@@ -21,9 +21,9 @@ const HARMLESS=[
  [tr('common.naming_committee'),tr('incidents_and_ddos.a_two_hour_meeting_about_router')],
  [tr('common.vendor_tac'),tr('incidents_and_ddos.vendor_support_asked_you_to_try')],
 ];
-function lagsN(){const o=[];for(const t of S.transit)if((t.n||1)>=2&&!(t.down>S.day))o.push({k:'t',id:t.id,o:t,n:t.n,lab:tr('incidents_and_ddos.name_transit_lag_in_city',{name:netName(t.net),city:CITY[t.city].name})});
-  for(const p of S.pni)if((p.n||1)>=2)o.push({k:'p',id:p.id,o:p,n:p.n,lab:tr('incidents_and_ddos.pni_lag_with_name_in_city',{name:netName(p.net),city:CITY[p.city].name})});
-  for(const x in S.ixp){const n=(S.ixn||{})[x]||1;if(n>=2&&!S.myIx[x])o.push({k:'ix',id:x,n,lab:ixNamesCity(x)?tr('incidents_and_ddos.ix_lag',{ix:ixName(x)}):tr('incidents_and_ddos.ix_lag_in_city',{ix:ixName(x),city:CITY[ixCity(x)].name})});}return o;}
+function lagsN(){const o=[];for(const t of S.transit)if((t.n||1)>=2&&!(t.down>S.day))o.push({k:'t',id:t.id,o:t,n:t.n,lab:tr('incidents_and_ddos.name_transit_lag_in_city',{name:netName(t.net),city:cityName(t.city)})});
+  for(const p of S.pni)if((p.n||1)>=2)o.push({k:'p',id:p.id,o:p,n:p.n,lab:tr('incidents_and_ddos.pni_lag_with_name_in_city',{name:netName(p.net),city:cityName(p.city)})});
+  for(const x in S.ixp){const n=(S.ixn||{})[x]||1;if(n>=2&&!S.myIx[x])o.push({k:'ix',id:x,n,lab:ixNamesCity(x)?tr('incidents_and_ddos.ix_lag',{ix:ixName(x)}):tr('incidents_and_ddos.ix_lag_in_city',{ix:ixName(x),city:cityName(ixCity(x))})});}return o;}
 // Several attacks can be live at once: the primary slot keeps older saves compatible, the rest overlap it.
 function ddosAll(s=S,live=true){return [s.ev.ddos,...(s.ev.ddosMore||[])].filter(a=>a&&(!live||a.until>s.day));}
 const ddosFind=id=>ddosAll().find(a=>id===undefined||a.id===id);
@@ -38,7 +38,7 @@ function ddosSf(a){const m=ddosReport(a),tf=m?m.tf:1;if(ddosBb(a))return Math.mi
 // What the attack costs everyone else, as a share of all your traffic.
 const ddosCol=a=>{const m=ddosReport(a);return m&&R.demand>0?m.col/R.demand:0;};
 // Who is under attack, in words.
-function ddosWho(a){const b=ddosBiz(a);return b?tr('ddos.who_customer',{name:bizName(b),what:BIZ_T[b.type].l,city:CITY[a.city].name}):tr('ddos.who_subscribers',{city:CITY[a.city].name});}
+function ddosWho(a){const b=ddosBiz(a);return b?tr('ddos.who_customer',{name:bizName(b),what:BIZ_T[b.type].l,city:cityName(a.city)}):tr('ddos.who_subscribers',{city:cityName(a.city)});}
 // Flowspec capability of a POP's router: 0 none, 1 basic, 2 full (its rule budget is fsCap).
 const fsAt=c=>{const p=S.pops[c];return p?(RG[p.rgen||0].fs||0):0;};
 // A DDoS-protection customer whose attacks ride far to be cleaned (#117).
@@ -108,7 +108,7 @@ function* ddosNewsRun(){if(wrOn()){wrNews();return;}let again=false;const auto=S
       if(bad&&DDOS_POP.hurt)sfx('alert');}
     // Lessons, once a game each.
     if(!T.port&&m.full>0&&!a.bh){T.port=1;toast(tr('ddos.learn_port'),'',[],{a:'tab',v:'noc'});}
-    if(!T.fs&&m.fsFull.length){T.fs=1;toast(tr('ddos.learn_fs',{city:CITY[m.fsFull[0]].name}),'',[],{a:'city',v:m.fsFull[0]});}}}
+    if(!T.fs&&m.fsFull.length){T.fs=1;toast(tr('ddos.learn_fs',{city:cityName(m.fsFull[0])}),'',[],{a:'city',v:m.fsFull[0]});}}}
 // What the day did to each live attack's score: the worst the target got, the most it cost everyone else.
 function ddosTrack(list=ddosAll()){for(const a of list)if(S.pops[a.city]){a.worst=Math.min(a.worst??1,ddosSf(a));a.colMax=Math.max(a.colMax||0,ddosCol(a));const m=ddosReport(a);if(m&&m.pulled>0)a.scr=1;}}
 // RTBH costs the target: its service is gone while it lasts, and it remembers.
@@ -122,7 +122,7 @@ function ddosDone(a){if(!a||a.done)return;a.done=1;if(a.worst===undefined&&S.pop
   else{S.stats.ddosLost=(S.stats.ddosLost||0)+1;if(col>=0.01)S.stats.ddosCol=(S.stats.ddosCol||0)+1;}
   S.stats.ddosMax=Math.max(S.stats.ddosMax||0,a.gbps||0);ddosLogAdd(a,held?'h':sac?'s':'l',w,col);
   if(scnRule('ddos')){const w2=tr(FLOOD_WHO.includes(a.who)?a.who:FLOOD_WHO[0]),who=esc(w2.charAt(0).toUpperCase()+w2.slice(1));
-    toast(held?tr('failures.flood_held_g_who_gave_up',{g:fmtG(a.gbps),who}):sac?tr('ddos.flood_sacrificed',{g:fmtG(a.gbps),who:esc(ddosWho(a))}):tr('failures.that_one_got_through_g_city',{g:fmtG(a.gbps),city:esc(CITY[a.city]?CITY[a.city].name:tr('common.your_network')),p:pct(w),who:esc(w2)}),held||sac?'goal':'bad');}}
+    toast(held?tr('failures.flood_held_g_who_gave_up',{g:fmtG(a.gbps),who}):sac?tr('ddos.flood_sacrificed',{g:fmtG(a.gbps),who:esc(ddosWho(a))}):tr('failures.that_one_got_through_g_city',{g:fmtG(a.gbps),city:esc(CITY[a.city]?cityName(a.city):tr('common.your_network')),p:pct(w),who:esc(w2)}),held||sac?'goal':'bad');}}
 /* The DDoS tab's history (S.ddosLog): each finished attack as small plain fields, newest first. d the day it ended, s the
    day it started, g its size, v its vector, c its city, t the customer's type ('' for broadband subscribers) and n its name,
    o the outcome (h held, s sacrificed, l got through), w the worst the target got, x the most it cost everyone else,
@@ -133,7 +133,7 @@ function ddosLogAdd(a,o,w,x){const b=ddosBiz(a),L=S.ddosLog||(S.ddosLog=[]),r2=v
   if(L.length>DDOS_LOG)L.length=DDOS_LOG;}
 /* ---------- the NOC card: the flood's path, top to bottom, and the one thing to do now ---------- */
 function ddosPanel(){return S?ddosAll().filter(a=>S.pops[a.city]).map(a=>ddosOne(a)).join(''):'';}
-const ddCities=l=>{const u=[...new Set(l)];return u.slice(0,3).map(c=>CITY[c].name).join(', ')+(u.length>3?' +'+(u.length-3):'');};
+const ddCities=l=>{const u=[...new Set(l)];return u.slice(0,3).map(c=>cityName(c)).join(', ')+(u.length>3?' +'+(u.length-3):'');};
 // In the NOC tab the card links to the dashboard's DDoS tab; in that tab (dash) to the POP.
 function ddosOne(a,dash=false){const V=DDOS_VEC[a.vec]||{n:'?',fs:false},m=ddosReport(a),row=(ok,t)=>`<div class="meta">${ok===true?'✓':ok===false?'~':'—'} ${t}</div>`;
   let h=`<div class="inc ddos" style="background:#FFE2E6;border:1px solid #FF8A9A"><div class="nm">🚨 ${tr('ddos.card_title',{g:fmtG(a.gbps),vec:esc(V.n)})}</div>
@@ -145,7 +145,7 @@ function ddosOne(a,dash=false){const V=DDOS_VEC[a.vec]||{n:'?',fs:false},m=ddosR
   // 1. Upstream and the ports.
   if(a.bh)h+=(a.au?row(null,tr('ddos.row_auto_rtbh')):'')+row(true,tr('ddos.row_rtbh',{g:fmtG(m.up)}));
   if(m.portList&&m.portList.length){const full=m.portList.filter(p=>p.fac<0.97);
-    h+=row(full.length?false:true,full.length?trn('ddos.row_ports_full',m.portList.length,{k:full.length,labs:esc(full.slice(0,2).map(p=>p.lab+' ('+CITY[p.city].name+')').join(', '))+(full.length>2?' +'+(full.length-2):'')}):trn('ddos.row_ports_ok',m.portList.length));
+    h+=row(full.length?false:true,full.length?trn('ddos.row_ports_full',m.portList.length,{k:full.length,labs:esc(full.slice(0,2).map(p=>p.lab+' ('+cityName(p.city)+')').join(', '))+(full.length>2?' +'+(full.length-2):'')}):trn('ddos.row_ports_ok',m.portList.length));
     if(m.slowed)h+=row(false,trn('ddos.row_slowed',m.slowed));}
   // 2. Inside: Flowspec and scrubbing (in Scrub Shift neither acts by itself: the War Room's rules do).
   if(!a.bh&&!wrOn()){if(!V.fs)h+=row(null,tr('ddos.row_fs_none',{vec:esc(V.n)}));
@@ -155,19 +155,19 @@ function ddosOne(a,dash=false){const V=DDOS_VEC[a.vec]||{n:'?',fs:false},m=ddosR
     if(m.pulled>0)h+=row(m.over>1e-6?false:true,tr('ddos.row_scrub',{g:fmtG(m.pulled),c:fmtG(m.cleaned),cities:esc(ddCities(m.parts.map(x=>x.city)))}));
     else if(engIdle)h+=row(null,tr('ddos.row_scrub_idle'));
     else if(!hasScrub())h+=row(null,tr('ddos.row_scrub_none'));
-    const far=(R.haul||[]).filter(q=>q.attack===a.id&&q.ms>0).sort((x,y)=>y.ms-x.ms)[0];if(far)h+=row(null,tr('ddos.row_detour',{ms:far.ms.toFixed(0),city:esc(CITY[far.to].name)}));}
+    const far=(R.haul||[]).filter(q=>q.attack===a.id&&q.ms>0).sort((x,y)=>y.ms-x.ms)[0];if(far)h+=row(null,tr('ddos.row_detour',{ms:far.ms.toFixed(0),city:esc(cityName(far.to))}));}
   // 3. The result.
   const sf=ddosSf(a),col=ddosCol(a);
-  h+=`<div class="meta"><b>${a.bh?tr('ddos.res_rtbh',{who:esc(ddosBiz(a)?ddosBiz(a).name:CITY[a.city].name)}):col>=0.01?tr('ddos.res_col',{p:pct(sf),g:fmtG(m.col)}):sf<0.97?tr('ddos.res_target',{p:pct(sf)}):tr('ddos.res_held')}</b></div>`;
+  h+=`<div class="meta"><b>${a.bh?tr('ddos.res_rtbh',{who:esc(ddosBiz(a)?ddosBiz(a).name:cityName(a.city))}):col>=0.01?tr('ddos.res_col',{p:pct(sf),g:fmtG(m.col)}):sf<0.97?tr('ddos.res_target',{p:pct(sf)}):tr('ddos.res_held')}</b></div>`;
   // The one thing to do now, and the rest behind "More".
   const rt=btn(tr('ddos.btn_rtbh'),'rtbh',{id:a.id},'red sm'),un=btn(tr('common.stop_blackholing'),'unrtbh',{id:a.id},'ghost sm'),eng=btn(tr('ddos.btn_engage'),'ddosEngage',{id:a.id},'green sm'),hb=btn(tr('incidents_and_ddos.hackback_3000tm_20k'),'hackback',{id:a.id},'sm',S.cash<20000);
   const main=a.bh?un:engIdle?eng:m.full>0&&col>=0.01?rt:'',more=[a.bh||main===rt?'':rt,hb].filter(Boolean).join('');
-  const go=dash?btn(tr('ddos.open_pop',{city:esc(CITY[a.city].name)}),'dashPop',{city:a.city},'ghost sm'):btn(tr('ddos.btn_dash'),'ddosOpen',{},'ghost sm');
+  const go=dash?btn(tr('ddos.open_pop',{city:esc(cityName(a.city))}),'dashPop',{city:a.city},'ghost sm'):btn(tr('ddos.btn_dash'),'ddosOpen',{},'ghost sm');
   h+=`<div class="btns">${main}${go}</div><details class="more"><summary>${tr('ddos.more')}</summary><div class="btns">${more}</div><p class="meta">${tr('ddos.rtbh_help')}</p></details></div>`;
   return h;}
 // The NOC's standing DDoS settings: where the scrubbing is, the routers' Flowspec rules, and the two automations.
 function ddosSettings(){if(!S)return '';const pops=Object.keys(S.pops),fs=pops.filter(c=>fsCap(c)>0);
-  let h=`<div class="kv"><span>${tr('common.ddos_scrubbing')}</span><b>${hasScrub()?tr('hud_and_panels.on_city',{city:S.scrubs.map(x=>CITY[x.city].name).join(', ')}):tr('hud_and_panels.none_build_one_from_a_pop')}</b></div>`;
+  let h=`<div class="kv"><span>${tr('common.ddos_scrubbing')}</span><b>${hasScrub()?tr('hud_and_panels.on_city',{city:S.scrubs.map(x=>cityName(x.city)).join(', ')}):tr('hud_and_panels.none_build_one_from_a_pop')}</b></div>`;
   h+=`<div class="kv"><span>${tr('ddos.fs_pops')}</span><b>${fs.length}/${pops.length}</b></div>`;
   if(fs.length<pops.length)h+=`<p class="meta" style="margin:2px 0 6px">${tr('ddos.fs_help')}</p>`;
   const A=S.ddosAuto||{};

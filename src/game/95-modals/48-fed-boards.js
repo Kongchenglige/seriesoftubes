@@ -46,7 +46,7 @@ const fuIsDef=q=>JSON.stringify(fuSliceQ(q))===JSON.stringify(fuSliceQ(fuDefQ())
 // Active filters beyond board, measure and division: each a chip that removes itself.
 function fuActive(q){const a=[],cc=c=>esc(pieLicCountry(c));
   if(q.model!=null)a.push(['model',tr('fedui.model_x',{x:esc(q.model)})]);if(q.harness!=null)a.push(['harness',tr('fedui.harness_x',{x:esc(q.harness)})]);
-  if(q.continent)a.push(['continent',esc(REG[q.continent]||q.continent)]);if(q.country)a.push(['country',cc(q.country)]);if(q.city)a.push(['city',esc(CITY[q.city]?CITY[q.city].name:q.city)]);
+  if(q.continent)a.push(['continent',esc(REG[q.continent]||q.continent)]);if(q.country)a.push(['country',cc(q.country)]);if(q.city)a.push(['city',esc(CITY[q.city]?cityName(q.city):q.city)]);
   if(q.home)a.push(['home',tr('fedui.home_market_x',{x:cc(q.home)})]);if(q.from)a.push(['from',tr('fedui.players_from_x',{x:cc(q.from)})]);
   if(q.age)a.push(['age',fuAgeName(q.age)]);if(q.gday)a.push(['gday',fuDayName(q.gday)]);
   if(q.tier1!=null)a.push(['tier1',q.tier1?tr('fedui.tier_1_only'):tr('fedui.not_tier_1')]);if(q.policy)a.push(['policy',fuPolName(q.policy)]);
@@ -103,7 +103,7 @@ function fuFiltersHtml(){const q=fuQ(),fc=FU.facets||{models:[],harnesses:[],fro
   const srvs=fuSrvIds();
   let h=fuHead('🏆 '+tr('fedui.leaderboards'),tr('fedui.more_filters'),{v:'boards'});
   h+=`<h3 class="sub4">${tr('fedui.ai_setup')}</h3>${sel('model',tr('fedui.model'),fc.models,esc,q.model)}${sel('harness',tr('fedui.harness'),fc.harnesses,esc,q.harness)}`;
-  h+=`<h3 class="sub4">${tr('fedui.region')}</h3><p class="meta">${tr('fedui.a_region_counts_only_what_is')}</p>${sel('continent',tr('fedui.continent'),Object.keys(REG),v=>esc(REG[v]),q.continent)}${sel('country',tr('fedui.country'),ccs,v=>esc(pieLicCountry(v)),q.country)}${cities.length?sel('city',tr('fedui.city'),cities.map(c=>c.id),v=>esc(CITY[v].name),q.city):''}`;
+  h+=`<h3 class="sub4">${tr('fedui.region')}</h3><p class="meta">${tr('fedui.a_region_counts_only_what_is')}</p>${sel('continent',tr('fedui.continent'),Object.keys(REG),v=>esc(REG[v]),q.continent)}${sel('country',tr('fedui.country'),ccs,v=>esc(pieLicCountry(v)),q.country)}${cities.length?sel('city',tr('fedui.city'),cities.map(c=>c.id),v=>esc(cityName(v)),q.city):''}`;
   h+=`<h3 class="sub4">${tr('fedui.where_from')}</h3>${sel('home',tr('fedui.home_market'),fc.homes,v=>esc(pieLicCountry(v)),q.home)}${sel('from',tr('fedui.players_from'),fc.from,v=>esc(pieLicCountry(v)),q.from)}<p class="meta">${tr('fedui.players_from_is_the_real_country')}</p>`;
   h+=`<h3 class="sub4">${tr('fedui.network_age')}</h3>${chips('age',Object.keys(FU_AGES).map(k=>[k,fuAgeName(k)]))}${chips('gday',Object.keys(FU_GDAYS).map(k=>[k,fuDayName(k)]))}`;
   h+=`<h3 class="sub4">${tr('fedui.tier_1')}</h3>${chips('tier1',[[true,tr('fedui.tier_1_only')],[false,tr('fedui.not_tier_1')]])}`;

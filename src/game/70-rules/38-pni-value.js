@@ -35,7 +35,7 @@ const pniList=a=>a.length>2?tr('pni_list.list_more',{list:a.slice(0,2).join(', '
 const PNI_ICON={here:'🔗',else:'🔗',ix:'🤝',cone:'🧺',t:'💸',none:'🚫'};
 function pniChip(id,c){const s=pniStat(id,c);let t;
   if(s.k==='here'){const p=s.p;t=!pniOn(p)?tr('pni_list.chip_pni_here_on_order'):tr('pni_list.chip_pni_here',{port:((p.n||1)>1?p.n+'×':'')+pniPN(p),p:pct(Math.min(1,(R.usePni[p.id]||0)/lagCap(pniG(p),p.n)))});}
-  else if(s.k==='else'){const l=pniList(s.cities.map(x=>CITY[x].name));t=c?tr('pni_list.chip_pni_elsewhere',{list:l}):tr('pni_list.chip_pni_at',{list:l});}
+  else if(s.k==='else'){const l=pniList(s.cities.map(x=>cityName(x)));t=c?tr('pni_list.chip_pni_elsewhere',{list:l}):tr('pni_list.chip_pni_at',{list:l});}
   else if(s.k==='ix')t=tr('pni_list.chip_peers_at',{list:pniList(s.ixs)});
   else if(s.k==='cone')t=s.by?tr('pni_list.chip_via_cone',{net:netName(s.by)}):tr('pni_list.chip_via_a_cone');
   else t=s.k==='t'?tr('pni_list.chip_via_transit'):tr('pni_list.chip_not_reached');

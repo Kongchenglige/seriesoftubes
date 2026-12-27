@@ -6,7 +6,7 @@
    say when they are full, the region's grid what the next tier needs, the users' section why growth is capped. */
 const hpDays=n=>n===null||n===undefined?tr('hyper_plan.not_within_year'):n<=0?tr('hyper_plan.now'):trn('hyper_plan.days',n);
 const hpLead=n=>trn('hyper_plan.lead_days',Math.max(0,n|0));
-const hpCity=c=>esc(CITY[c].name);
+const hpCity=c=>esc(cityName(c));
 const hpFc=()=>{const h=hp();return h?h.F:null;};
 // What runs out, in words.
 function hpWhat(x){const v={city:hpCity(x.c),d:hpDays(x.d)};

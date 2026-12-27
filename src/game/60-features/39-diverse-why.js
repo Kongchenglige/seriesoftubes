@@ -5,12 +5,12 @@
    fails, once per routing (a new R). */
 let DIVWHY=null;
 const DIVWHY_MAX=3;
-const divRiskName=l=>l.kind==='vxc'?(FAB[l.prov]?FAB[l.prov].name:l.prov):l.cable&&CAB[l.cable]?CAB[l.cable].name:l.cname||`${CITY[l.a].name} – ${CITY[l.b].name}`;
+const divRiskName=l=>l.kind==='vxc'?(FAB[l.prov]?FAB[l.prov].name:l.prov):l.cable&&CAB[l.cable]?CAB[l.cable].name:l.cname||`${cityName(l.a)} – ${cityName(l.b)}`;
 // One risk of a link by name: a branch of a branched cable as cutWhere() says it ("the Bilbao branch of ..."), a trunk
 // segment as the cable with the landings at its ends (a long trunk has many; a BU has no name), anything else the link.
 function divUnitName(l,r){const g=segName(r);if(!g&&sysSeg(r))return cutWhere(r);if(!g||g.i===null||!CAB[g.cid])return divRiskName(l);
   if(!cabTrunk(g.cid).seg.has(g.i))return cutWhere(r);
-  const ends=[g.a,g.b].filter(c=>CITY[c]).map(c=>CITY[c].name);return CAB[g.cid].name+(ends.length?` (${ends.join(' – ')})`:'');}
+  const ends=[g.a,g.b].filter(c=>CITY[c]).map(c=>cityName(c));return CAB[g.cid].name+(ends.length?` (${ends.join(' – ')})`:'');}
 // Why a link is down, with the days left where there is an end in sight.
 function divDownTxt(l){const n=d=>Math.max(1,d-S.day),w=borderShut(l),name=esc(divRiskName(l));
   if(w)return trn('diverse_why.link_border',n(w==='gulf'?S.ev.gulf:S.ev.runet),{link:name});
@@ -38,7 +38,7 @@ function divWhyOf(a,b){const rem=remoteCities(),ok=c=>popUp(c)||rem.includes(c),
 function divWhy(o){if(!o||!o.city2||!CITY[o.city]||!CITY[o.city2])return '';
   if(!DIVWHY||DIVWHY.R!==R||DIVWHY.S!==S||DIVWHY.d!==S.day)DIVWHY={R,S,d:S.day,m:new Map()};
   const k=o.city+'|'+o.city2;let w=DIVWHY.m.get(k);if(!w)DIVWHY.m.set(k,w=divWhyOf(o.city,o.city2));
-  const a=esc(CITY[o.city].name),b=esc(CITY[o.city2].name),out=[];
+  const a=esc(cityName(o.city)),b=esc(cityName(o.city2)),out=[];
   if(!w.path)out.push(tr('diverse_why.no_path',{a,b}));
   else if(w.spof.length)out.push(tr('diverse_why.every_path_runs_through',{a,b,list:w.spof.slice(0,DIVWHY_MAX).join(', ')}));
   else out.push(tr('diverse_why.second_path_shares'));

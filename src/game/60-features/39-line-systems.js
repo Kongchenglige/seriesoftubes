@@ -43,11 +43,11 @@ function sysUpSet(l,to){if(l.ready>S.day){l.sys=to;return 'move';}if(mntRiders(l
 // fiberOk()); each gets a day's credit. Gone if the fiber has moved on meanwhile.
 function mntDayOne(l,m,d){if(l.kind!=='df'||!DF_SYS[m.y]||sysNext(l)!==m.y)return;const rs=mntRiders(l);l.sys=m.y;
   l.eqDown=Math.max(l.eqDown|0,d+1);l.mntDn=d+1;const c=rs.reduce((a,b)=>a+Math.round((b.rate||0)/30),0);S.cash-=c;
-  ntc('build',trn('line_systems.fiber_maintenance_night',rs.length,{a:CITY[l.a].name,b:CITY[l.b].name,sys:DF_SYS[m.y].n,price:fmt$(c)}),'warn',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);}
+  ntc('build',trn('line_systems.fiber_maintenance_night',rs.length,{a:cityName(l.a),b:cityName(l.b),sys:DF_SYS[m.y].n,price:fmt$(c)}),'warn',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);}
 // The booked nights come round: moved without a hit if room has turned up since, else the night with a day's credit each.
 // Checked again first: one that no longer fits (more lit since it was booked) is called off, its price paid back.
 function mntDay(d){for(const l of S.links){const m=l.mnt;if(!m||m.day>d)continue;delete l.mnt;if(!optRw()||l.sub){mntDayOne(l,m,d);continue;}if(l.kind!=='df'||!(m.p<pN(l))||!DF_SYS[m.y])continue;
-  const A=CITY[l.a].name,B=CITY[l.b].name,why=pairSysWhy(l,m.p,m.y);
+  const A=cityName(l.a),B=cityName(l.b),why=pairSysWhy(l,m.p,m.y);
   if(why){const c=pairSysCost(l,m.p,m.y);S.cash+=c;ntc('build',tr('line_systems.migration_called_off',{a:A,b:B,p:m.p+1,sys:DF_SYS[m.y].n,why,price:fmt$(c)}),'warn',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);continue;}
   const plan=migPlan(l,m.p,m.y),rs=mntRiders(l);sysPOf(l)[m.p]=m.y;if(!m.p)l.sys=m.y;LPV++;
   if(plan!=='night'){ntc('build',tr('line_systems.migrated_without_a_hit',{a:A,b:B,n:m.p+1,sys:DF_SYS[m.y].n}),'good');continue;}

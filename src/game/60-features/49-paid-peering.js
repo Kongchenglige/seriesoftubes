@@ -208,7 +208,7 @@ const TX_POL_IN={ppol:['bar','r'],pni:['pf'],mf:['ms']};
 const txSeg=(k,vals,lab,ta,act='txPol')=>`<div class="seg">${vals.map(v=>btn(lab(v),act,ta?{k,v,ta:1}:{k,v},txPolCur(k)===v?'sm':'ghost sm')).join('')}</div>`;
 // Where you could found an exchange: your POP with the most eyeballs that may have one.
 const txFoundAt=()=>Object.keys(S.pops).filter(c=>!foundIxWhy(c)).sort((a,b)=>CITY[b].P-CITY[a].P||(a<b?-1:1))[0]||null;
-const txFoundB=ta=>{const c=txFoundAt();return c?btn(tr('paid_peering.found_one',{city:esc(CITY[c].name)}),ta?'taGo':'focusCity',{city:c},'ghost sm'):'';};
+const txFoundB=ta=>{const c=txFoundAt();return c?btn(tr('paid_peering.found_one',{city:esc(cityName(c))}),ta?'taGo':'focusCity',{city:c},'ghost sm'):'';};
 function txPolRows(ta){return Object.keys(TX_POL).filter(k=>TX_POL[k].row).sort((a,b)=>TX_POL[a].o-TX_POL[b].o).map(k=>{const r=TX_POL[k].row(ta);if(!r)return '';
   const ph=isPhone(),open=!ph||!!(UI.fold&&UI.fold['pp_'+k]);
   const t=tr(TX_POL[k].t);return `<div class="pprow">${ph?foldB(`<b>${t}</b> · ${r.s}`,'ppFold',{k},open,'ghost sm pph'):`<div class="nm">${t}</div>`}${open?r.h:''}</div>`;}).join('');}

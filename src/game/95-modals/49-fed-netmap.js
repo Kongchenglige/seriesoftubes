@@ -39,11 +39,11 @@ function fnmSelHtml(m){const c=FNM.sel;if(!c||!m.pops.includes(c))return `<p cla
     if(x){const nm=(x.nets||[]).map(id=>NET[id]?netName(id):null).filter(Boolean);
       const n=trn('netmap.n_members',nm.length+(x.players||0));li.push(nm.length?tr('netmap.members_list',{members:n,list:esc(nm.slice(0,6).join(', '))+(nm.length>6?'…':'')}):n);}}
   else if(m.ix.has(c))li.push(`IX · ${tr('netmap.at_the_exchange_here')}${ixName(c)?' ('+esc(ixName(c))+')':''}`);
-  const ws=m.waves.filter(([a,b])=>a===c||b===c).map(([a,b])=>CITY[a===c?b:a].name);
+  const ws=m.waves.filter(([a,b])=>a===c||b===c).map(([a,b])=>cityName(a===c?b:a));
   if(ws.length){const sz=m.wave&&Array.isArray(m.wave.sizes)?m.wave.sizes:[],lo=sz.reduce((a,s)=>Math.min(a,s.monthly),Infinity);
     li.push(tr('netmap.waves_to_list',{list:esc(ws.join(', '))})+(isFinite(lo)?' · '+tr('netmap.from_price_mo',{price:fmt$(lo)}):''));}
   const mine=S&&S.pops[c];li.push(mine?(hasIxAt(c)&&m.ix.has(c)?tr('netmap.you_are_here_too_and_at_its_exchange'):tr('netmap.you_have_a_pop_here_too')):tr('netmap.you_have_no_pop_here'));
-  return `<div class="fnm-sel"><b>${esc(C.name)}</b> <span class="meta">${esc(pieLicCountry(C.cc))}</span><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;}
+  return `<div class="fnm-sel"><b>${esc(cityName(c))}</b> <span class="meta">${esc(pieLicCountry(C.cc))}</span><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;}
 // Live: traffic now with a line of what it did while the card was open, and the players it exchanges traffic with.
 function fnmLiveHtml(m,key){const L=FNM.live,h=`<h3 class="sub4">📡 ${tr('netmap.live')}</h3>`;
   if(!L||!L.state){const why=!FNM.asked?tr('netmap.asking_for_live_traffic'):tr('netmap.not_live_last_announced',{traffic:fnmMbps(Math.max(m.tr.in||0,m.tr.out||0)),when:fuWhen(m.heard)});
@@ -131,7 +131,7 @@ function fnmPaint(now){const cv=FNM.cv,m=cv&&UI.fu&&fnmOf(UI.fu.key);if(!m)retur
     boxes.push({x:q.x-R-5,y:q.y-R-5,w:2*R+10,h:2*R+10});}
   // Names where they fit: the POP picked first, then the biggest cities.
   g.font='800 11px "Baloo 2", sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-  for(const q of FNM.pts){const t=CITY[q.c].name,tw=g.measureText(t).width+6,d=R+13;
+  for(const q of FNM.pts){const t=cityName(q.c),tw=g.measureText(t).width+6,d=R+13;
     for(const y of [q.y+d,q.y-d]){const r={x:q.x-tw/2,y:y-7,w:tw,h:14};
       if(r.x<0||r.x+r.w>w||r.y<0||r.y+r.h>h||boxes.some(b=>r.x<b.x+b.w&&b.x<r.x+r.w&&r.y<b.y+b.h&&b.y<r.y+r.h))continue;
       boxes.push(r);g.lineWidth=3;g.strokeStyle='#fff';g.strokeText(t,q.x,y);g.fillStyle='#1E2640';g.fillText(t,q.x,y);break;}}}

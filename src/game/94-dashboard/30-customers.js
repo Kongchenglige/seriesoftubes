@@ -9,7 +9,7 @@ function bizWhy(b){const T=BIZ_T[b.type],out=[];if(T.event&&!eventLive(b))return
   const sf=bizSf(b);if(T.cloud){if(sf<0.95)out.push(...hsTenWhy(b));}else if(sf<0.95){const o=T.orbit?pieShortWhy(b):'',f=fedBlame(b,sf)?tr('customers.p_goes_to_players_not_peered',{p:pct(fedLost())}):'';out.push(cutOff(R,b)?tr('city_panel.lifeline_cut_off'):(T.fiber?tr('customers.their_fiber_is_down'):tr('customers.getting_only_p_of_the_bandwidth',{p:pct(sf)}))+(o?'. '+o:'')+(f?'. '+f:''));}
   if(!(T.l2||T.fiber)&&reachSolo()<=0.99&&!scnRule('local'))out.push(tr('customers.you_cannot_reach_the_whole_internet',{p:pct(reachSolo())}));
   if(b.type==='scrub'&&!hasScrub())out.push(tr('common.needs_a_scrubbing_center'));
-  {const q=b.type==='scrub'&&scrubFar(b.city);if(q)out.push(tr('customers.attacks_on_city_are_hauled_to',{city:CITY[b.city].name,to:CITY[q.to].name,ms:Math.round(q.ms)}));}
+  {const q=b.type==='scrub'&&scrubFar(b.city);if(q)out.push(tr('customers.attacks_on_city_are_hauled_to',{city:cityName(b.city),to:cityName(q.to),ms:Math.round(q.ms)}));}
   for(const k of b.reqs||[])if(REQS[k]&&!REQS[k].ok(b))out.push(typeof REQS[k].l==='function'?REQS[k].l(b):REQS[k].l);
   out.push(...t1bWhy(b));// a Tier 1 tender while the cure runs: the day it re-tenders (49-transit-policy.js)
   return out;}
@@ -32,13 +32,13 @@ function custSection(){const F=UI.kf||{};let h=`<div class="panel2" id="custSec"
   const st=custStats();
   h+=listIntro(S.biz.length,tr('customers.everyone_who_pays_you_happiest_last'));
   h+=`<div class="dgrid" style="margin:0 0 8px"><div class="tile"><div class="lbl">${tr('common.happiness')}</div><div class="val" style="color:${st.avg<60?'var(--bad)':'inherit'}">${Math.round(st.avg)}%</div><div class="sub">${tr('customers.weighted_by_what_they_pay')}</div></div><div class="tile"><div class="lbl">${tr('common.unhappy')}</div><div class="val" style="color:${st.unhappy?'var(--bad)':'inherit'}">${st.unhappy}</div><div class="sub">${trn('customers.n_furious',st.furious)}</div></div><div class="tile"><div class="lbl">${tr('common.at_risk')}</div><div class="val">${tr('common.price_mo',{price:fmt$(st.risk)})}</div><div class="sub">${tr('customers.from_unhappy_customers')}</div></div></div>`;
-  const cities=[...new Set(S.biz.map(b=>b.city))].sort((a,b)=>CITY[a].name.localeCompare(CITY[b].name));
-  h+=`<div class="trsel" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><div class="seg">${segB(tr('dashboard.all_n',{n:S.biz.length}),'custF',{v:''},!F.f)}${segB(tr('customers.unhappy_n',{n:S.biz.filter(b=>b.mood<60).length}),'custF',{v:'sad'},F.f==='sad')}</div><label>${tr('common.city_906b')} <select data-chg="custCity"><option value="">${tr('common.all_cities')}</option>${cities.map(c=>`<option value="${c}"${F.city===c?' selected':''}>${esc(CITY[c].name)}</option>`).join('')}</select></label></div>`;
+  const cities=[...new Set(S.biz.map(b=>b.city))].sort((a,b)=>cityName(a).localeCompare(cityName(b)));
+  h+=`<div class="trsel" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><div class="seg">${segB(tr('dashboard.all_n',{n:S.biz.length}),'custF',{v:''},!F.f)}${segB(tr('customers.unhappy_n',{n:S.biz.filter(b=>b.mood<60).length}),'custF',{v:'sad'},F.f==='sad')}</div><label>${tr('common.city_906b')} <select data-chg="custCity"><option value="">${tr('common.all_cities')}</option>${cities.map(c=>`<option value="${c}"${F.city===c?' selected':''}>${esc(cityName(c))}</option>`).join('')}</select></label></div>`;
   const rows=S.biz.filter(b=>(!F.f||b.mood<60)&&(!F.city||b.city===F.city||b.city2===F.city||(b.sites||[]).includes(F.city)));
-  const sk=UI.custSort||'mood',dir=UI.custDir||1,val=b=>sk==='name'?bizName(b).toLowerCase():sk==='city'?CITY[b.city].name:sk==='mo'?bizMo(b):sk==='bw'?bizGbps(b):b.mood;
+  const sk=UI.custSort||'mood',dir=UI.custDir||1,val=b=>sk==='name'?bizName(b).toLowerCase():sk==='city'?cityName(b.city):sk==='mo'?bizMo(b):sk==='bw'?bizGbps(b):b.mood;
   rows.sort((a,b)=>{const A=val(a),B=val(b);return (A<B?-1:A>B?1:0)*dir||a.mood-b.mood;});
   if(!rows.length)return h+`<p class="empty">${F.f?tr('customers.nobody_is_unhappy_enjoy_it_while'):tr('customers.no_customers_here')}</p></div>`;
-  const where=b=>b.sites?b.sites.map(c=>CITY[c].name).join(', '):b.city2?`${CITY[b.city].name} ⇄ ${CITY[b.city2].name}`:CITY[b.city].name;
+  const where=b=>b.sites?b.sites.map(c=>cityName(c)).join(', '):b.city2?`${cityName(b.city)} ⇄ ${cityName(b.city2)}`:cityName(b.city);
   const trend=b=>b.pm===undefined||Math.abs(b.mood-b.pm)<0.05?'':b.mood>b.pm?' <span style="color:var(--eye)">▲</span>':' <span style="color:var(--bad)">▼</span>';
   const sorts=[['mood',tr('common.happiness')],['mo',tr('common.per_month')],['bw',tr('common.bandwidth')],['name',tr('common.name')],['city',tr('common.where')]];
   h+=`<div class="seg" style="margin-bottom:4px">${sorts.map(([k,l])=>segB(l+(sk===k?(dir>0?' ▲':' ▼'):''),'custSort',{k},sk===k)).join('')}</div>`;
