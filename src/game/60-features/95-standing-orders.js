@@ -483,10 +483,11 @@ const OPS_RUN={
        else if(q.kind==='build'&&q.sub){UI.lmode='df';UI.dfSrc='cable';UI.seaDesign='standard';UI.seaterminal=q.u.terminal;UI.seaengineering=q.u.engineering;ACT.orderCable();}
        return S.links.length>n0;
      }finally{UI.pending=ui.p;UI.via=ui.v;UI.cnPrem=ui.c;UI.route=ui.r;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;UI.dfStr=ui.st;UI.dfHc=ui.hc;}};
-   // 1.5. When Safe-Metro dual-homing is on, heal at most one existing single-homed POP per shift with a 2nd metro link.
+   // 1.5. When Safe-Metro dual-homing is on, heal at most one existing single-homed POP (or cut-vertex island behind a failing metro) per shift.
    if(dual&&anchors.length>=2){
      const qlBadSet=new Set();if(S.ql&&S.ql.m)for(const m in S.ql.m)if(qlFresh(m))for(const c of S.ql.m[m].b||[])qlBadSet.add(c);
      const leaves=Object.keys(S.pops).filter(c=>!homeCut(c)&&popPeers(c).size<2).sort((a,b)=>(qlBadSet.has(b)-qlBadSet.has(a))||((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)||(a<b?-1:1));
+     let healed=false;
      for(const b of leaves){
        const peers=popPeers(b),cands=anchors.filter(a=>a!==b&&!peers.has(a));if(!cands.length)continue;
        const near=cands.slice().sort((x,y)=>kmBetween(x,b)-kmBetween(y,b)).slice(0,6);
@@ -496,7 +497,25 @@ const OPS_RUN={
          const q=quoteLink(a,b,kind);if(!q||!affordMo(q.linkMo)||!X.can('expand',q.linkUp,q.linkMo,true))continue;
          const sc=(q.linkUp+12*q.linkMo)*(via==='auto'&&kind!=='wave'?0.85:1);
          if(!pickQ||sc<pickQ.sc)pickQ={...q,sc};}
-       if(pickQ&&X.can('expand',pickQ.linkUp,pickQ.linkMo)&&X.pay('expand',()=>placeLink(pickQ))){X.did('expdual',b+' '+pickQ.tag);yield;break;}}}
+       if(pickQ&&X.can('expand',pickQ.linkUp,pickQ.linkMo)&&X.pay('expand',()=>placeLink(pickQ))){X.did('expdual',b+' '+pickQ.tag);healed=true;yield;break;}}
+     // Cut-vertex island healing: if a failing Safe Metro disconnects a whole multi-POP island (e.g. Java behind SIN), bridge it to the main component.
+     if(!healed&&S.ql&&S.ql.m){
+       const adjAll=new Map();
+       for(const l of S.links){if(linkDown(l)&&(l.kind!=='df'||!(l.ready>S.day)||l.cut>S.day))continue;
+         if(!S.pops[l.a]||!S.pops[l.b]||homeCut(l.a)||homeCut(l.b))continue;
+         (adjAll.get(l.a)||adjAll.set(l.a,[]).get(l.a)).push(l.b);(adjAll.get(l.b)||adjAll.set(l.b,[]).get(l.b)).push(l.a);}
+       const bfsNo=(start,ban)=>{const seen=new Set([start]),q=[start];for(let i=0;i<q.length;i++)for(const v of adjAll.get(q[i])||[])if(v!==ban&&!seen.has(v)){seen.add(v);q.push(v);}return seen;};
+       for(const m of Object.keys(S.ql.m)){const rec=S.ql.m[m];if(!qlFresh(m)||!rec||!rec.b||!rec.b.length)continue;
+         const root=anchors.find(a=>a!==m);if(!root)continue;
+         let main=bfsNo(root,m);if(main.size<anchors.length/2){const alt=anchors.find(a=>a!==m&&!main.has(a));if(alt){const m2=bfsNo(alt,m);if(m2.size>main.size)main=m2;}}
+         const cut=rec.b.find(c=>S.pops[c]&&!homeCut(c)&&!main.has(c));if(!cut)continue;
+         const isle=[...bfsNo(cut,m)].filter(c=>S.pops[c]&&!homeCut(c)).sort((a,b)=>((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)).slice(0,6);
+         const mainArr=[...main];let pickQ=null;
+         for(const b of isle){const byD=mainArr.slice().sort((x,y)=>kmBetween(x,b)-kmBetween(y,b)),near=byD.slice(0,6);
+           for(const x of byD)if(near.length<14&&!near.includes(x)&&(cablesOk(x,b).length||dfAllowed(x,b)))near.push(x);
+           for(const a of near)for(const kind of kinds){const q=quoteLink(a,b,kind);if(!q||!affordMo(q.linkMo)||!X.can('expand',q.linkUp,q.linkMo,true))continue;
+             const sc=(q.linkUp+12*q.linkMo)*(via==='auto'&&kind!=='wave'?0.85:1);if(!pickQ||sc<pickQ.sc)pickQ={...q,sc};}}
+         if(pickQ&&X.can('expand',pickQ.linkUp,pickQ.linkMo)&&X.pay('expand',()=>placeLink(pickQ))){X.did('expdual',pickQ.b+' '+pickQ.tag);yield;break;}}}}
    // 2. Open at most one new profitable city per pace interval, only while the network itself is profitable.
    if(S.ops.expDay>=0&&S.day-S.ops.expDay<pace)return;
    const expSig=via+'|'+dual+'|'+pay+'|'+opsCap('expand')+'|'+anchors.length;

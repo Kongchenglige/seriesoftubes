@@ -60,22 +60,26 @@ function optxQuote(a,b){if(noTalk(a,b))return null;const sub=isSub(a,b),k=a<b?a+
 /* The week's plan: N-1 maxed-out C+L relief routes first, then leased-wave replacement routes ranked by monthly
    savings (so expensive subsea/trunk waves aren't starved by short land routes), then ROI-ranked speculative routes.
    optxPlanRun() yields DAY_REST across chunks so huge 300+ POP networks never freeze the UI thread. */
-function* optxPlanRun(fastOnly){const T=S.optx,ps=Object.keys(S.pops).sort(),dfByE=new Map(),lease=new Map(),d=S.day,w=[],p0=[];
+function* optxPlanRun(fastOnly){const T=S.optx,ps=Object.keys(S.pops).sort(),dfByE=new Map(),lease=new Map(),wCnt=new Map(),d=S.day,w=[],p0=[];
   for(const l of S.links){const k=edgeKey(l);
     if(l.kind==='df')(dfByE.get(k)||dfByE.set(k,[]).get(k)).push(l);
-    else if(l.kind==='wave'&&!l.fwv)lease.set(k,(lease.get(k)||0)+(l.mo||0));}
+    else if(l.kind==='wave'&&!l.fwv){lease.set(k,(lease.get(k)||0)+(l.mo||0));wCnt.set(k,(wCnt.get(k)||0)+1);}}
   const have=new Set(dfByE.keys()),qh=qlHotSet(),fu=fiberUse();
   const canRoute=(a,b,sub,ls)=>{if(!sub)return glassLvl()>=2&&dfAllowed(a,b)&&(landKm(a,b)<=1500||(ls>0&&!modeOn('autarky')));
     const canCab=cabOpen()&&seaCab(a,b)&&landing(a)&&landing(b)&&!geoGateCc(a,b)&&!geoOwnCabWhy(a,b);
     const canIru=ls>0&&!modeOn('autarky')&&glassLvl()>=2&&dfAllowed(a,b);return canCab||canIru;};
-  // P0: N-1 Safe-Metro bottleneck routes where all existing DFs are maxed out (C+L, 0 free channels) — build parallel glass (up to 3).
+  // P0: N-1 Safe-Metro bottleneck routes — either maxed-out C+L DFs needing parallel glass (up to 3), or saturated multi-wave corridors (>=6 waves) with no DF yet.
   if(T.mode==='auto'){
-    for(const k of qh.L){const dfs=dfByE.get(k);if(!dfs||dfs.length>=3||!dfs.every(l=>l.ready<=d&&l.sys==='cl'&&dfRoom(l,fu)<=0))continue;
+    for(const k of qh.L){const dfs=dfByE.get(k),wn=wCnt.get(k)||0;
+      const needPar=dfs&&dfs.length<3&&dfs.every(l=>l.ready<=d&&l.sys==='cl'&&dfRoom(l,fu)<=0);
+      const needWaveDf=!dfs&&wn>=6;
+      if(!needPar&&!needWaveDf)continue;
       const [a,b]=k.split('|');if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
       if(RG[S.pops[a].rgen||0].cls<1||RG[S.pops[b].rgen||0].cls<1)continue;
-      const sub=isSub(a,b);if(!canRoute(a,b,sub,1))continue;
-      p0.push({a,b,ls:lease.get(k)||1,v:1e9});}}
-  for(const [k,ls] of lease){if(have.has(k))continue;const [a,b]=k.split('|');if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
+      const sub=isSub(a,b);if(!canRoute(a,b,sub,lease.get(k)||1))continue;
+      p0.push({a,b,ls:lease.get(k)||1,v:1e9+(lease.get(k)||0)});}}
+  const p0Set=new Set(p0.map(x=>x.a+'|'+x.b));
+  for(const [k,ls] of lease){if(have.has(k)||p0Set.has(k))continue;const [a,b]=k.split('|');if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
     if(RG[S.pops[a].rgen||0].cls<1||RG[S.pops[b].rgen||0].cls<1)continue;
     const sub=isSub(a,b);if(!canRoute(a,b,sub,ls))continue;
     const r=cmRoute(a,b),v=CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+ls;
