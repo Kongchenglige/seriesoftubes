@@ -753,22 +753,30 @@ test('a mainland carrier starts licensed, keeps the licence on reload and sees a
   assert.deepEqual(errors, []);
 });
 
-test('the crossing quote matches the wave built, with low loss only at international gateways', () => {
+test('the crossing quote matches the wave built, with public IP/low-loss crossings only at the 7 IGWs and L2-only dedicated waves elsewhere', () => {
   const { ev, errors } = load();
   ev("UI.startCity='qdo';ACT.start({});S.cash=1e9;S.lvl=13;for(const city of ['swa','szx','gzh'])ACT.buildPop({city})");
-  for (const [a, b, rate, low] of [['qdo', 'icn', 4.14, true], ['swa', 'tok', 3.6, false], ['swa', 'hkg', 3.6, false], ['szx', 'hkg', 3.6, false], ['gzh', 'hkg', 3.6, true]]) {
+  for (const [a, b, rate, igw] of [['qdo', 'icn', 4.14, true], ['swa', 'tok', 1.5, false], ['swa', 'hkg', 1.5, false], ['szx', 'hkg', 1.5, false], ['gzh', 'hkg', 3.6, true]]) {
     ev(`UI.via=null;UI.cnPrem=true;openLinkModal('${a}','${b}')`);
-    assert.equal(ev("!!document.querySelector('#modalCard [data-act=cnPrem]')"), low, `${a} to ${b}`);
-    assert.equal(ev(`cnPremiumOk('${b}','${a}')`), low, `${b} to ${a}`);
-    assert.ok(Math.abs(ev(`cnRate('${a}','${b}',true)`) - rate * (low ? 1.75 : 1)) < 1e-9);
+    assert.equal(ev("!!document.querySelector('#modalCard [data-act=cnPrem]')"), igw, `${a} to ${b}: cnPrem only at IGWs`);
+    assert.equal(ev("!!document.querySelector('#modalCard [data-act=cnL2Only]')"), igw, `${a} to ${b}: crossing selector only at IGWs`);
+    assert.equal(ev(`cnPremiumOk('${b}','${a}')`), igw, `${b} to ${a}`);
+    assert.equal(ev(`cnL2Forced('${a}','${b}')`), !igw, `${a} to ${b}: forced L2-only outside IGWs`);
+    assert.ok(Math.abs(ev(`cnRate('${a}','${b}',true)`) - rate * (igw ? 1.75 : 1)) < 1e-9);
     const quote = ev(`waveRoute('${a}','${b}').wm`);
     ev('ACT.buildLink({tier:0})');
     assert.equal(ev('S.links.at(-1).a'), a);
     assert.equal(ev('S.links.at(-1).b'), b);
-    assert.equal(ev('S.links.at(-1).premium'), low);
+    assert.equal(ev('S.links.at(-1).premium'), igw);
+    assert.equal(ev('!!S.links.at(-1).l2Only'), !igw, `${a} to ${b}: non-IGW builds pure L2/IPLC wave`);
     assert.equal(ev('S.links.at(-1).mult'), quote);
   }
-  ev("S.links.find(l=>l.a==='szx'&&l.b==='hkg').premium=true;S=migrate(JSON.parse(JSON.stringify(S)))");
+  // Even calling cnPrem or cnL2Only({v:0}) directly on a non-IGW border cannot disable L2-only.
+  ev("UI.via=null;openLinkModal('szx','hkg');ACT.cnPrem({v:1});ACT.cnL2Only({v:0});");
+  assert.equal(ev("waveRoute('szx','hkg').l2Only"), true, 'non-IGW stays l2Only even after direct action calls');
+  assert.equal(ev("waveRoute('szx','hkg').premium"), false);
+  // A legacy saved non-l2Only low-loss wave still keeps its contract on reload.
+  ev("const l=S.links.find(l=>l.a==='szx'&&l.b==='hkg');delete l.l2Only;l.premium=true;S=migrate(JSON.parse(JSON.stringify(S)))");
   assert.equal(ev("S.links.find(l=>l.a==='szx'&&l.b==='hkg').premium"), true, 'a saved low-loss wave keeps its contract');
   assert.deepEqual(errors, []);
 });

@@ -24,8 +24,8 @@ Object.assign(ACT,{
    else{const fine=15000+Math.floor(Math.random()*35000);S.cash-=fine;S.stats.vigilante=(S.stats.vigilante||0)+1;
      toast(tr('security_and_china.hackback_3000tm_hit_the_wrong_target',{who:pick([tr('security_and_china.skynot_ai_flattened_a_grandma_s'),tr('security_and_china.you_counter_flooded_a_smart_fridge'),tr('security_and_china.the_botnet_was_already_someone_else')]),fine:fmt$(fine)}),'bad');sfx('err');}
    after();},
- cnPrem:({v})=>{UI.cnPrem=!!+v;UI.cnL2Only=false;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
- cnL2Only:({v})=>{UI.cnL2Only=!!+v;if(UI.cnL2Only)UI.cnPrem=false;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
+ cnPrem:({v})=>{if(UI.pending&&cnL2Forced(UI.pending.a,UI.pending.b))return;UI.cnPrem=!!+v;UI.cnL2Only=false;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
+ cnL2Only:({v})=>{if(UI.pending&&cnL2Forced(UI.pending.a,UI.pending.b)){UI.cnL2Only=true;UI.cnPrem=false;openLinkModal(UI.pending.a,UI.pending.b);return;}UI.cnL2Only=!!+v;if(UI.cnL2Only)UI.cnPrem=false;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
  cnWaveProv:({p})=>{if(!own(CN_WAVE_PROVS,p))return;UI.cnWaveProv=p;if(UI.pending)openLinkModal(UI.pending.a,UI.pending.b);},
  toggleNoL2:({id})=>{const l=S.links.find(x=>x.id===id);if(!l||!l.border||l.l2Only)return;if(l.noL2)delete l.noL2;else l.noL2=true;sfx('click');after();},
 });

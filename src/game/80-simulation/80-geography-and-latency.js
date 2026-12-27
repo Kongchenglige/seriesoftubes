@@ -61,7 +61,7 @@ function marketNote(a,b,sub){const k=waveMarket(a,b,sub),ra=CITY[a].reg,rb=CITY[
   return k.mood<0.97?tr('geography_and_latency.where_lvl_this_route_is_p',{where,lvl,p:Math.round((1-k.mood)*100),since}):k.mood>1.03?tr('geography_and_latency.where_lvl_this_route_is_p_0196',{where,lvl,p:Math.round((k.mood-1)*100),since}):tr('geography_and_latency.where_lvl_this_route_is_right',{where,lvl,since});}
 function waveRoute(a,b,mult=1){const cabs=cablesOk(a,b),sub=isSub(a,b);let via=UI.via;
   if(!cabs.find(c=>c.cid===via))via=sub?(cabs[0]?cabs[0].cid:null):(via==='land'||!via?'land':'land');
-  if(!via)return null;const l2Only=cnCity(a)!==cnCity(b)&&!!UI.cnL2Only,premium=!l2Only&&!!UI.cnPrem&&cnPremiumOk(a,b),bf=cnRate(a,b,premium,l2Only);
+  if(!via)return null;const l2Only=cnCity(a)!==cnCity(b)&&(cnL2Forced(a,b)||!!UI.cnL2Only),premium=!l2Only&&!!UI.cnPrem&&cnPremiumOk(a,b),bf=cnRate(a,b,premium,l2Only);
   const cnProv=cnWavePair(a,b)?cnWaveProvId(UI.cnWaveProv):null,pm=cnProv?CN_WAVE_PROVS[cnProv].m:1;
   if(via==='land'){const km=landKm(a,b),wm=mult*pm*landMult(a,b)*geoMult(a,b)*waveMarket(a,b,false).m*(realEco()?ECO_WAVE:1);return {via,cabs,premium,l2Only,cnProv,cab:null,km,sub:false,wm:bf*(stitched(a,b)?Math.max(wm,mult*pm*stitchX(a,b,km,1)):wm)};}
   const c=cabs.find(x=>x.cid===via);return {via,cabs,premium,l2Only,cnProv,cab:via,km:c.km,sub:true,wm:bf*pm*CAB[via].price*geoMult(a,b)*waveMarket(a,b,true).m};}
