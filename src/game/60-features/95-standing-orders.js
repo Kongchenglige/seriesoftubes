@@ -885,6 +885,7 @@ const OPS_RUN={
        return {c,p,rt,m,kw:qxKw(m)*rt*(QX_IDLE_P+(1-QX_IDLE_P)*u),ld:R.nodeLoad[c]||0};
      }).sort((a,b)=>b.kw-a.kw);
      const allModels=RG.map((m,i)=>({i,m,kw:qxKw(m)})).filter(x=>rgOpen(x.i)&&(rgNew(x.i)||shelfN(x.i)>0)).sort((a,b)=>a.kw-b.kw);
+     const rAt=S.ops.on.routers?opsP('routers','at')/100:0.8,pKeep=Math.max(0.5,rAt-0.12);
      let opsW=0;
      for(const {c,p,rt,m,ld} of pops){if(opsW>=16)break;
        const pu=portsUsed(c);
@@ -892,8 +893,8 @@ const OPS_RUN={
        if(rt>1||popIdle(c)){
          const pickM=allModels.find(x=>x.i!==(p.rgen||0)&&x.kw<qxKw(m)*0.9&&x.m.cap*rt>=ld*1.35&&(rgNew(x.i)||shelfN(x.i)>=rt)&&!modelFits(c,x.i));
          if(pickM){const cost=Math.max(0,swapNet(c,pickM.i,0));if(X.can('lean',cost)&&X.pay('lean',()=>{const g0=p.rgen||0;ACT.upRouter({city:c,g:pickM.i});return (p.rgen||0)!==g0;})){X.did('lean',c);opsW++;yield;continue;}}}
-       // Then remove redundant extra idle routers (keeps resale cash, instant, hitless).
-       if(rt>1&&!needR2.has(c)&&(rt-1)*m.cap>=ld*1.35&&pu<=portsMax(c,undefined,rt-1)+1e-9&&
+       // Then remove redundant extra idle routers (keeps resale cash, instant, hitless), leaving headroom below routers.at so routers/lean never ping-pong.
+       if(rt>1&&!needR2.has(c)&&(rt-1)*m.cap>=ld*Math.max(1.35,1/pKeep)&&pu<=portsMax(c,undefined,rt-1)*pKeep&&
          !S.pni.some(x=>x.city===c&&Math.max(x.n||1,(x.up&&x.up.n)||1)>pniLagMax(c,rt-1))){
          if(X.pay('lean',()=>{const r0=p.routers;ACT.rmRouter({city:c});return (p.routers||1)<r0;})){X.did('lean',c);opsW++;yield;}}}
    }
