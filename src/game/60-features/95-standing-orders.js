@@ -610,7 +610,7 @@ const OPS_RUN={
          o=big?fit.filter(o=>cnt[o]).sort((a,b)=>cnt[b]-cnt[a])[0]||fit.slice().sort((a,b)=>optG(b,l)-optG(a,l)||gpd(b,l)-gpd(a,l)).find(ok)||cheap[0]:cheap.find(ok)||cheap[0];if(!o)break;
        const n=(cnt[o]||0)+1,cost=opticCountCost(l,o,n),before=(l.ch||[]).length;if(!X.can('optics',cost))break;
        X.pay('optics',()=>{ACT.setChCount({id:l.id,o,n});return (l.ch||[]).length>before;});if((l.ch||[]).length<=before)break;
-       cap+=optG(o,l);X.did('optics',l.a+'|'+l.b);yield;}}},
+       LEAN_HOLD.set(l.id,S.day+45);cap+=optG(o,l);X.did('optics',l.a+'|'+l.b);yield;}}},
  *optup(X){const at=opsP('optup','at')/100,goal=opsP('optup','sys'),swap=opsP('optup','swap');let ups=0,tries=0;
    const qh=qlHotSet(),hasWave=S.ops.on.decom?new Set(S.links.filter(l=>l.kind==='wave'&&!l.standby&&!l.premium&&!linkDown(l)).map(edgeKey)):new Set();
    const hot=l=>{const c=dfCap(l),k=edgeKey(l);return c>0&&(((R.load&&R.load[l.id])||0)*opsAhead()>=c*at||qh.L.has(k)||hasWave.has(k));},fu=fiberUse(),full=l=>dfRoom(l,fu)<=0,u=l=>((R.load&&R.load[l.id])||0)/Math.max(1,dfCap(l))+(qh.L.has(edgeKey(l))?1:0);
@@ -826,12 +826,14 @@ const OPS_RUN={
        if(hot&&woke<32){const l=sb[0];if(X.pay('lean',()=>{ACT.setStandby({id:l.id,on:false});return !l.standby;})){
          wokeSet.add(l.id);deg.set(l.a,(deg.get(l.a)||0)+1);deg.set(l.b,(deg.get(l.b)||0)+1);eActCap.set(k,(eActCap.get(k)||0)+capOf(l));eHot.add(k);
          X.did('lean',l.a+'|'+l.b);woke++;yield;}}}
-     // 1b. Right-size over-lit idle DF fibers (<5% util): pull excess optics back to shelf spares to land around ~30-40% util.
+     // 1b. Right-size over-lit idle DF fibers (<5% util) only when total idle ratio exceeds 8.5%,
+     // and skip any fiber that *optics recently expanded (45-day hold prevents scenic-routing / optics oscillation).
+     const td0=qxTidy();
      const qh=qlHotSet(),optAt=opsP('optics','at')/100,targetU=Math.min(0.40,optAt*0.6);
      const hasWave=S.ops.on.decom?new Set(S.links.filter(l=>l.kind==='wave'&&!l.standby&&!l.premium&&!linkDown(l)).map(edgeKey)):new Set();
      const latKeep=qlKind()==='lat'?new Set(qlLatHops().map(h=>h.k)):null;
      let trimmedDf=0;
-     for(const l of S.links){if(trimmedDf>=64)break;if(l.standby||wokeSet.has(l.id)||l.kind!=='df'||linkDown(l))continue;
+     if(td0.n>0&&td0.idle>td0.n*QX_IDLE_N*0.85)for(const l of S.links){if(trimmedDf>=64||td0.idle-trimmedDf<=td0.n*QX_IDLE_N*0.75)break;if(l.standby||wokeSet.has(l.id)||l.kind!=='df'||linkDown(l)||(LEAN_HOLD.get(l.id)||0)>S.day)continue;
        const c=dfCap(l);if(!(c>0))continue;
        const ld=(R.load&&R.load[l.id])||0;if(ld/c>=QX_IDLE)continue;
        const k=edgeKey(l);if(qh.L.has(k)||hasWave.has(k)||(latKeep&&latKeep.has(k)))continue;
@@ -963,7 +965,7 @@ const OPS_RUN={
 // so a shift costs at most one routing more, and only on a night with a fiber to try. A fiber that failed the test is not tested again for a week
 // (not saved: after a reload it is simply tested again).
 const opsUpX=()=>OPS_WHO==='optx'?optxUp():opsIs('kevin')?2:1;
-const OPTUP_MAX=1,OPTUP_TRY=1,OPTUP_WAIT=7,OPTUP_NO=new Map(),SYS_RANK={lite:0,roadm:1,cl:2},SYS_TAG={roadm:'ROADM',cl:'C+L'};
+const OPTUP_MAX=1,OPTUP_TRY=1,OPTUP_WAIT=7,OPTUP_NO=new Map(),LEAN_HOLD=new Map(),SYS_RANK={lite:0,roadm:1,cl:2},SYS_TAG={roadm:'ROADM',cl:'C+L'};
 // Another live path between the fiber's two cities, without it: a plain walk, no routing.
 function opsAround(l){const adj={};for(const x of S.links){if(x===l||linkDown(x))continue;(adj[x.a]=adj[x.a]||[]).push(x.b);(adj[x.b]=adj[x.b]||[]).push(x.a);}
   const seen=new Set([l.a]),q=[l.a];while(q.length){const u=q.pop();if(u===l.b)return true;for(const v of adj[u]||[])if(!seen.has(v)){seen.add(v);q.push(v);}}return false;}
