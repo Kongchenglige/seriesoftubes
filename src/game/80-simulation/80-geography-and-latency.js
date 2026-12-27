@@ -71,6 +71,12 @@ function latRun(g,a,b){const s=g.ix.get(a),all=b===undefined;if(s===undefined)re
   const {n,off,nb,w}=g,d=new Float64Array(n).fill(Infinity),seen=new Int32Array(n),done=new Uint8Array(n);let m=1;seen[0]=s;d[s]=0;
   for(;;){let u=-1,ud=Infinity;for(let i=0;i<m;i++){const k=seen[i];if(!done[k]&&d[k]<ud){u=k;ud=d[k];}}if(u<0)break;if(u===t)return ud;done[u]=1;
     for(let e=off[u];e<off[u+1];e++){const v=nb[e],nd=ud+w[e]+0.05;if(nd<d[v]){if(d[v]===Infinity)seen[m++]=v;d[v]=nd;}}}return all?d:Infinity;}
+// Multi-source Dijkstra over g: shortest one-way latency from the nearest city in srcs to every reachable city.
+function latRunMulti(g,srcs){const {n,off,nb,w}=g,d=new Float64Array(n).fill(Infinity),seen=new Int32Array(n),done=new Uint8Array(n);let m=0;
+  for(const a of srcs){const s=g.ix.get(a);if(s!==undefined&&d[s]===Infinity){d[s]=0;seen[m++]=s;}}
+  if(!m)return null;
+  for(;;){let u=-1,ud=Infinity;for(let i=0;i<m;i++){const k=seen[i];if(!done[k]&&d[k]<ud){u=k;ud=d[k];}}if(u<0)break;done[u]=1;
+    for(let e=off[u];e<off[u+1];e++){const v=nb[e],nd=ud+w[e]+0.05;if(nd<d[v]){if(d[v]===Infinity)seen[m++]=v;d[v]=nd;}}}return d;}
 // From a whole run d out of a: the latency to b.
 const latAt=(g,d,a,b)=>{if(a===b)return 0;const k=g.ix.get(b);return d&&k!==undefined?d[k]:Infinity;};
 function bestLat(a,b,f,bw){return latRun(latGraph(f,bw),a,b);}

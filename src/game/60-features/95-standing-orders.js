@@ -216,7 +216,8 @@ const OPS_RUN={
    const cs=opsPops('infra').sort((a,b)=>((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)||(a<b?-1:1));
    const affordMo=mo=>!R||!Number.isFinite(R.revMo)||!Number.isFinite(R.costMo)||R.revMo-R.costMo-mo>0;
    // 1. Per-POP physical redundancy and cross-site spreading (each sub-feature individually toggleable).
-   for(const c of cs){const p=S.pops[c];
+   let n1=0;
+   for(const c of cs){if(++n1%64===0)yield;const p=S.pops[c];
      if(gen&&!p.gen&&X.can('infra',GEN_COST,GEN_MO)&&X.pay('infra',()=>{ACT.addGen({city:c});return !!p.gen;})){X.did('infkit',c+' +GEN');yield;}
      if(site&&!p.site2&&X.can('infra',SITE2_COST,SITE2_MO)&&X.pay('infra',()=>{ACT.addSite({city:c});return !!p.site2;})){X.did('infkit',c+' +DC2');yield;}
      if(r2&&(p.routers||1)<2&&rMax(c)>=2){const cost=addCost(c),mo=routerMo(p.rgen||0);
@@ -228,7 +229,8 @@ const OPS_RUN={
    const curLv=lvl()||1;let maxLv=-1;for(let i=0;i<SCRUB_TIERS.length;i++)if(curLv>=SCRUB_TIERS[i].lvl)maxLv=i;
    if(maxLv<0)return;
    const modeMul=S.scrubMode==='ondemand'?0.6:1;
-   const hasScrubBiz=S.biz.some(b=>b.type==='scrub');
+   const scrubBiz=new Set();let hasScrubBiz=false;
+   for(const b of S.biz){if(b.type==='scrub')hasScrubBiz=true;if(b.type==='scrub'||BIZ_T[b.type].gaming||b.type==='host')scrubBiz.add(b.city);}
    for(const x of (S.scrubs||[]).slice().sort((a,b)=>((R.cityDem&&R.cityDem[b.city])||0)-((R.cityDem&&R.cityDem[a.city])||0))){
      if(!opsHere('infra',x.city)||homeCut(x.city))continue;
      const t0=x.tier||0;let want=t0;
@@ -244,17 +246,30 @@ const OPS_RUN={
    const bTier=typeof scrub==='number'?Math.min(scrub,maxLv):Math.min(2,maxLv),T=SCRUB_TIERS[bTier];
    const bCost=T.cost,bMo=Math.round(T.mo*((S.scrubs||[]).length?modeMul:1));
    if(!affordMo(bMo)||!X.can('infra',bCost,bMo,true))return;
-   const scrubMs=c=>{if(!(S.scrubs||[]).length)return Infinity;let best=Infinity;
-     for(const x of S.scrubs){if(x.city===c)return 0;const lat=bestLat(c,x.city);best=Math.min(best,isFinite(lat)?lat:kmBetween(c,x.city)/100);}return best;};
-   const far=cs.filter(c=>!(S.scrubs||[]).some(x=>x.city===c)&&(scrubMs(c)>=SCRUB_FAR_MS||!!scrubFar(c)));
+   yield;
+   const scrubs=S.scrubs||[],scrubSet=new Set(scrubs.map(x=>x.city));
+   let scrubMs;
+   if(!scrubs.length){scrubMs=()=>Infinity;}
+   else{
+     const lg=latGraph(),sCs=scrubs.map(x=>x.city),d0=latRun(lg,sCs[0]);
+     const allConn=!!d0&&sCs.every(sc=>{const k=lg.ix.get(sc);return k!==undefined&&isFinite(d0[k]);});
+     if(allConn){
+       const dM=sCs.length===1?d0:latRunMulti(lg,sCs);
+       scrubMs=c=>{if(scrubSet.has(c))return 0;const k=lg.ix.get(c);if(dM&&k!==undefined&&isFinite(dM[k]))return dM[k];
+         let best=Infinity;for(const sc of sCs){const v=kmBetween(c,sc)/100;if(v<best)best=v;}return best;};
+     }else{
+       const dAll=sCs.map(sc=>[sc,latRun(lg,sc)]);
+       scrubMs=c=>{if(scrubSet.has(c))return 0;let best=Infinity;
+         for(const [sc,d] of dAll){const lat=latAt(lg,d,sc,c),v=isFinite(lat)?lat:kmBetween(c,sc)/100;if(v<best)best=v;}return best;};}}
+   const far=cs.filter(c=>!scrubSet.has(c)&&(scrubMs(c)>=SCRUB_FAR_MS||!!scrubFar(c)));
    if(!far.length)return;
-   const needBuild=(!(S.scrubs||[]).length&&(cs.length>=2||S.biz.some(b=>b.type==='scrub'||BIZ_T[b.type].gaming||b.type==='host')))||
-     far.some(c=>!!scrubFar(c)||S.biz.some(b=>b.city===c&&(b.type==='scrub'||BIZ_T[b.type].gaming||b.type==='host')))||
+   const needBuild=(!scrubs.length&&(cs.length>=2||scrubBiz.size>0))||
+     far.some(c=>!!scrubFar(c)||scrubBiz.has(c))||
      far.reduce((s,c)=>s+((R.cityDem&&R.cityDem[c])||0),0)>=50;
    if(!needBuild)return;
    // Pick the hub in far that covers the most uncovered traffic within ~2800 km (~28 ms).
-   const scoreHub=h=>far.reduce((s,c)=>s+(kmBetween(h,c)<2800?((R.cityDem&&R.cityDem[c])||1):0),0);
-   const hub=far.slice().sort((a,b)=>scoreHub(b)-scoreHub(a)||((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)||(a<b?-1:1))[0];
+   const scMap=new Map();for(const h of far){let s=0;for(const c of far)if(kmBetween(h,c)<2800)s+=(R.cityDem&&R.cityDem[c])||1;scMap.set(h,s);}
+   const hub=far.slice().sort((a,b)=>scMap.get(b)-scMap.get(a)||((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)||(a<b?-1:1))[0];
    if(hub&&X.can('infra',bCost,bMo)&&X.pay('infra',()=>{ACT.buildScrub({city:hub,tier:bTier});return (S.scrubs||[]).some(x=>x.city===hub);})){X.did('infscrub',hub+' +'+T.n);yield;}},
  // Ports in use are counted for every POP at once, after the model swaps: a router added or swapped here changes no other POP's count.
  *routers(X){const at=opsP('routers','at')/100,how=opsP('routers','how'),m=opsP('routers','model'),fix=m!=='next',cs=opsPops('routers'),load=rtrLoad;
@@ -484,6 +499,8 @@ const OPS_RUN={
        if(pickQ&&X.can('expand',pickQ.linkUp,pickQ.linkMo)&&X.pay('expand',()=>placeLink(pickQ))){X.did('expdual',b+' '+pickQ.tag);yield;break;}}}
    // 2. Open at most one new profitable city per pace interval, only while the network itself is profitable.
    if(S.ops.expDay>=0&&S.day-S.ops.expDay<pace)return;
+   const expSig=via+'|'+dual+'|'+pay+'|'+opsCap('expand')+'|'+anchors.length;
+   if(!window.__TUBES_TEST__&&UI.expIdle&&UI.expIdle.s===S&&UI.expIdle.sig===expSig&&S.day-UI.expIdle.d<3&&S.cash<=UI.expIdle.c*1.15)return;
    const needDual=dual&&anchors.length>=2;
    let best=null,miss=null,scanN=0;
    for(const C of CITIES){if(++scanN%32===0)yield;const b=C.id;if(S.pops[b]||!cityOn(b)||(cnCity(b)&&!cnOk())||osOn(b))continue;
@@ -516,7 +533,8 @@ const OPS_RUN={
            if(!ba||sc<ba.sc)ba={...q,sc};}
          if(ba)byA.push(ba);}
        for(let i=0;i<byA.length;i++)for(let j=i+1;j<byA.length;j++)evalCand(byA[i],byA[j]);}}
-   if(!best){if(miss)X.can('expand',miss.upNow,miss.fixMo);return;}
+   if(!best){UI.expIdle={s:S,sig:expSig,d:S.day,c:S.cash};if(miss)X.can('expand',miss.upNow,miss.fixMo);return;}
+   UI.expIdle=null;
    if(!X.can('expand',best.upNow,best.fixMo))return;
    let q1=best.q1,q2=best.q2;if(q2&&q1.kind==='wave'&&q2.kind!=='wave')[q1,q2]=[q2,q1];
    const ok=X.pay('expand',()=>{
@@ -702,12 +720,18 @@ const OPS_RUN={
  // Loads must include what this shift already did (a customer just signed, a repair): opsRun() routes first if a
  // job changed the network and anything could go (opsDecomWaits()).
  *decom(X){const keep=opsP('decom','keep');
+   const bz=S.biz.filter(b=>(b.reqs||[]).some(k=>k==='diverse'||k==='sharks'||k==='lat')&&b.city2);
+   let was=null;
    for(const ls of opsPairs().values()){if(ls.length<2)continue;const live=ls.filter(l=>!linkDown(l)),big=live.reduce((a,l)=>!a||capOf(l)>capOf(a)?l:a,null);if(!big)continue;
      let cap=live.reduce((a,l)=>a+capOf(l),0);const load=ls.reduce((a,l)=>a+((R.load&&R.load[l.id])||0),0);
      const small=live.filter(l=>l!==big&&l.kind==='wave'&&!l.standby&&!l.premium&&capOf(l)<capOf(big)&&!etfL(l)&&!S.biz.some(b=>b.link===l.id)).sort((a,b)=>capOf(b)-capOf(a));
      // The spare is there for when the big link's trench is cut, so it has to live in another trench.
      if(keep&&small.length){const bu=srlgsOf(big),i=small.findIndex(l=>!srlgsOf(l).some(r=>bu.includes(r)));small.splice(Math.max(0,i),1);}
-     for(const l of small.reverse()){if(cap-capOf(l)<load*1.25)break;if(!opsDecomSafe(l))continue;cap-=capOf(l);UI.confirm=l.id;X.pay('decom',()=>ACT.rmLink({id:l.id}));if(!S.links.includes(l))X.did('decom',l.a+'|'+l.b);yield;}}},
+     for(const l of small.reverse()){if(cap-capOf(l)<load*1.25)break;
+       let safe=true,checked=false;
+       if(bz.length){if(opsDecomDom(l,bz,live))safe=true;else{checked=true;if(!was)was=bz.filter(promiseCheck());safe=opsDecomSafe(l,was);}}
+       if(!safe){if(checked)yield;continue;}
+       cap-=capOf(l);UI.confirm=l.id;X.pay('decom',()=>ACT.rmLink({id:l.id}));if(!S.links.includes(l)){X.did('decom',l.a+'|'+l.b);was=null;const ix=live.indexOf(l);if(ix>=0)live.splice(ix,1);}yield;}}},
 };
 // Line system swaps per shift, and how many fibers a shift may test for one: each test routes the whole network once,
 // so a shift costs at most one routing more, and only on a night with a fiber to try. A fiber that failed the test is not tested again for a week
@@ -732,9 +756,21 @@ function opsDarkTrial(y){const l=S.links.find(x=>x.id===y.dark);if(!l)return fal
 // The same test overtaken by an action: its checks, and today's routing as the yardstick, as the game is now.
 function opsDarkAgain(y){const l=S.links.find(x=>x.id===y.dark);if(!l||opsRides(l)||!opsAround(l))return false;
   return opsDarkTrial({dark:l.id,s0:R.served,L0:R.l2||{}});}
+// Fast dominance check: if another live non-VXC link on the same city pair has identical/subset failure domains,
+// <= latency, and terrestrial parity, removing l cannot break diverse, sharks, or lat promises.
+function opsDecomDom(l,bz,peers){if(!bz.length)return true;
+  const needDiv=bz.some(b=>b.reqs.includes('diverse')),needSh=bz.some(b=>b.reqs.includes('sharks'))&&!l.sub,needLat=bz.some(b=>b.reqs.includes('lat'));
+  const lLat=needLat?linkLat(l):0,lSrlg=needDiv?srlgsOf(l):null,k=edgeKey(l),list=peers||S.links;
+  for(const x of list){if(x===l||x.kind==='vxc'||(!peers&&edgeKey(x)!==k)||linkDown(x))continue;
+    if(needSh&&x.sub)continue;
+    if(needLat&&linkLat(x)>lLat+1e-9)continue;
+    if(needDiv){const xs=srlgsOf(x);if(!xs.length||!xs.every(r=>lSrlg.includes(r)))continue;}
+    return true;}
+  return false;}
 // A wave can carry a promise: diverse paths, no subsea, a latency budget. Try the network without it first.
-function opsDecomSafe(l){const bz=S.biz.filter(b=>(b.reqs||[]).some(k=>k==='diverse'||k==='sharks'||k==='lat')&&b.city2);if(!bz.length)return true;
-  const was=bz.filter(promiseCheck()),all=S.links;S.links=all.filter(x=>x!==l);try{return was.every(promiseCheck());}finally{S.links=all;}}
+function opsDecomSafe(l,was0){const bz=was0||S.biz.filter(b=>(b.reqs||[]).some(k=>k==='diverse'||k==='sharks'||k==='lat')&&b.city2);if(!bz.length)return true;
+  if(!was0&&opsDecomDom(l,bz))return true;
+  const was=was0||bz.filter(promiseCheck()),all=S.links;S.links=all.filter(x=>x!==l);try{return was.every(promiseCheck());}finally{S.links=all;}}
 /* Those promises, asked for many customers on one network: each search is made once and shared (a diversity graph, the
    land islands, one latency search per city a customer starts from). Same answers as diversePaths(), terrestrialPath()
    and bestLat() asked one by one. */
