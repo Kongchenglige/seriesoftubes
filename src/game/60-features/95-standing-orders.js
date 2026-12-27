@@ -620,15 +620,15 @@ const OPS_RUN={
  // The optics orders add up what is sold on each fiber once per run (fiberUse(), #533), not once per fiber: optics never
  // change what is sold, and ACT.setChCount() still checks for itself.
  *optics(X){const at0=opsP('optics','at')/100,at=S.ops.on.lean&&opsP('lean','tidy')?Math.min(at0,0.6):at0,big=opsP('optics','pick')==='big',fresh=opsP('optics','fresh'),gpd=(o,l)=>optG(o,l)/optCost(o),fu=fiberUse();
-   const qh=qlHotSet(),latNeed=new Set(qlLatHops().filter(h=>h.popA&&h.popB&&h.cap<QL_G).map(h=>h.k)),wantDecom=!!S.ops.on.decom,wLoad=new Map(),wMax=new Map(),maxStep=OPS_WHO==='optx'?Math.min(64,8*Math.max(1,optxN())):8;
-   if(wantDecom)for(const l of S.links)if(l.kind==='wave'&&!l.standby&&!l.premium&&!linkDown(l)){
-     const k=edgeKey(l);wLoad.set(k,(wLoad.get(k)||0)+((R.load&&R.load[l.id])||0));wMax.set(k,Math.max(wMax.get(k)||0,capOf(l)));}
+   const qh=qlHotSet(),latNeed=new Set(qlLatHops().filter(h=>h.popA&&h.popB&&h.cap<QL_G).map(h=>h.k)),wantDecom=!!S.ops.on.decom,wLoad=new Map(),wMax=new Map(),eCap=new Map(),maxStep=OPS_WHO==='optx'?Math.min(64,8*Math.max(1,optxN())):8;
+   for(const l of S.links){if(linkDown(l))continue;const k=edgeKey(l),c=capOf(l);if(c>0)eCap.set(k,(eCap.get(k)||0)+c);
+     if(wantDecom&&l.kind==='wave'&&!l.standby&&!l.premium){wLoad.set(k,(wLoad.get(k)||0)+((R.load&&R.load[l.id])||0));wMax.set(k,Math.max(wMax.get(k)||0,c));}}
    for(const l of S.links){if(l.kind!=='df'||l.ready>S.day||l.eqDown>S.day||l.standby||l.cut>S.day||(!fresh&&!(l.ch||[]).length))continue;
      let cap=dfCap(l);const k=edgeKey(l),rawLoad=((R.load&&R.load[l.id])||0)*opsAhead(),wm=wMax.get(k)||0,wl=wLoad.get(k)||0,qlHot=qh.L.has(k);
      let targetCap=rawLoad/at;
      if(wm>0)targetCap=Math.max(targetCap,(rawLoad+wl)*1.35,wm+1);
      if(latNeed.has(k))targetCap=Math.max(targetCap,QL_G);
-     if(qlHot&&cap>0)targetCap=Math.max(targetCap,cap*1.5,cap+16000);
+     if(qlHot&&cap>0){const c0=qh.capL.get(k)||cap,curE=eCap.get(k)||cap,wantE=Math.max(c0*1.5,c0+16000);if(curE<wantE)targetCap=Math.max(targetCap,cap+(wantE-curE));}
      // New fiber gets its first channel; lit fiber gets more while it runs hot, carries parallel waves to retire, or saturated in N-1 metro trials.
      for(let step=0;step<maxStep&&(cap<=0?!(l.ch||[]).length||mwG(l)>0:cap<targetCap-1e-6);step++){if(dfRoom(l,fu)<=0)break;
        const cnt={};for(const k of l.ch||[])cnt[k]=(cnt[k]||0)+1;
@@ -640,7 +640,7 @@ const OPS_RUN={
          o=big?fit.filter(o=>cnt[o]).sort((a,b)=>cnt[b]-cnt[a])[0]||fit.slice().sort((a,b)=>optG(b,l)-optG(a,l)||gpd(b,l)-gpd(a,l)).find(ok)||cheap[0]:cheap.find(ok)||cheap[0];if(!o)break;
        const n=(cnt[o]||0)+1,cost=opticCountCost(l,o,n),before=(l.ch||[]).length;if(!X.can('optics',cost))break;
        X.pay('optics',()=>{ACT.setChCount({id:l.id,o,n});return (l.ch||[]).length>before;});if((l.ch||[]).length<=before)break;
-       LEAN_HOLD.set(l.id,S.day+45);cap+=optG(o,l);X.did('optics',l.a+'|'+l.b);yield;}}},
+       LEAN_HOLD.set(l.id,S.day+45);const gAdd=optG(o,l);cap+=gAdd;eCap.set(k,(eCap.get(k)||0)+gAdd);X.did('optics',l.a+'|'+l.b);yield;}}},
  *optup(X){const at=opsP('optup','at')/100,goal=opsP('optup','sys'),swap=opsP('optup','swap');let ups=0,tries=0;
    const qh=qlHotSet(),hasWave=S.ops.on.decom?new Set(S.links.filter(l=>l.kind==='wave'&&!l.standby&&!l.premium&&!linkDown(l)).map(edgeKey)):new Set();
    const hot=l=>{const c=dfCap(l),k=edgeKey(l);return c>0&&(((R.load&&R.load[l.id])||0)*opsAhead()>=c*at||qh.L.has(k)||hasWave.has(k));},fu=fiberUse(),full=l=>dfRoom(l,fu)<=0,u=l=>((R.load&&R.load[l.id])||0)/Math.max(1,dfCap(l))+(qh.L.has(edgeKey(l))?1:0);
@@ -770,7 +770,7 @@ const OPS_RUN={
    for(const l of S.links){if(linkDown(l))continue;const k=edgeKey(l),c=capOf(l);if(c>0)edgeCap.set(k,(edgeCap.get(k)||0)+c);
      if(l.kind==='wave'&&!l.fwv&&okWaveE(k)){(adjW.get(l.a)||adjW.set(l.a,new Set()).get(l.a)).add(l.b);(adjW.get(l.b)||adjW.set(l.b,new Set()).get(l.b)).add(l.a);}}
    const bump=(a,b,need)=>{const k=a<b?a+'|'+b:b+'|'+a;if(okWaveE(k)&&need>(qlNeed.get(k)||0))qlNeed.set(k,need);};
-   for(const k of qh.L){if(!okWaveE(k))continue;const ec=edgeCap.get(k)||0;qlNeed.set(k,Math.max(qlNeed.get(k)||0,ec*1.6,1600));}
+   for(const k of qh.L){if(!okWaveE(k))continue;const ec0=qh.capL.get(k)||edgeCap.get(k)||0;qlNeed.set(k,Math.max(qlNeed.get(k)||0,ec0*1.6,1600));}
    if(S.ql&&S.ql.m){
      for(const m of Object.keys(S.ql.m)){const rec=S.ql.m[m];if(!qlFresh(m)||!rec||!rec.b||!rec.b.length)continue;
        for(const x of rec.b){const need=Math.max((R.cityDem&&R.cityDem[x])||0,200)*1.5;
@@ -1020,16 +1020,22 @@ const OPS_RUN={
    const bz=S.biz.filter(b=>(b.reqs||[]).some(k=>k==='diverse'||k==='sharks'||k==='lat')&&b.city2);
    const latKeep=qlKind()==='lat'?new Set(qlRoutes().flatMap(r=>{const p=[r.a,...qlVia(r.a,r.b),r.b],o=[];for(let i=0;i<p.length-1;i++)o.push(p[i]<p[i+1]?p[i]+'|'+p[i+1]:p[i+1]+'|'+p[i]);return o;})):null;
    const waveAt=S.ops.on.waveup?(S.ops.on.lean&&opsP('lean','tidy')?Math.min(opsP('waveup','at')/100,0.65):opsP('waveup','at')/100):0.8;
+   // Protect edges held for active N-1 failing metro trials so *waveup and *decom never ping-pong.
+   const qlHold=new Set(qh.L);
+   if(S.ql&&S.ql.m){const adjW=new Map();for(const l of S.links)if(!linkDown(l)&&l.kind==='wave'&&!l.fwv){(adjW.get(l.a)||adjW.set(l.a,new Set()).get(l.a)).add(l.b);(adjW.get(l.b)||adjW.set(l.b,new Set()).get(l.b)).add(l.a);}
+     for(const m of Object.keys(S.ql.m)){const rec=S.ql.m[m];if(!qlFresh(m)||!rec||!rec.b||!rec.b.length)continue;
+       for(const x of rec.b){const nbs=adjW.get(x);if(!nbs)continue;for(const o of nbs){if(o===m)continue;qlHold.add(x<o?x+'|'+o:o+'|'+x);
+         const n2=adjW.get(o);if(n2&&n2.size<=4)for(const z of n2)if(z!==m&&z!==x)qlHold.add(o<z?o+'|'+z:z+'|'+o);}}}}
    let was=null,done=0;
    for(const ls of opsPairs().values()){if(ls.length<2||done>=64)continue;const live=ls.filter(l=>!linkDown(l)),act=live.filter(l=>!l.standby),big=(act.length?act:live).reduce((a,l)=>!a||capOf(l)>capOf(a)?l:a,null);if(!big)continue;
      let cap=act.reduce((a,l)=>a+capOf(l),0);const load=live.reduce((a,l)=>a+((R.load&&R.load[l.id])||0),0);
-     const kPair=edgeKey(big),bigCap=capOf(big),bigLat=latKeep&&latKeep.has(kPair)?linkLat(big):-Infinity,hotN1=qh.L.has(kPair);
-     const small=live.filter(l=>l!==big&&l.kind==='wave'&&!l.premium&&!(l.day>=S.day)&&capOf(l)<=bigCap&&!etfL(l)&&!(latKeep&&latKeep.has(kPair)&&linkLat(l)<bigLat-1e-6)&&!bizL.has(l.id)&&(!hotN1||(!l.standby&&capOf(l)<bigCap))).sort((a,b)=>(a.standby?1:0)-(b.standby?1:0)||capOf(b)-capOf(a));
+     const kPair=edgeKey(big),bigCap=capOf(big),bigLat=latKeep&&latKeep.has(kPair)?linkLat(big):-Infinity,hotN1=qlHold.has(kPair);
+     const small=live.filter(l=>l!==big&&l.kind==='wave'&&!l.premium&&!(l.day>=S.day)&&capOf(l)<=bigCap&&!etfL(l)&&!(latKeep&&latKeep.has(kPair)&&linkLat(l)<bigLat-1e-6)&&!bizL.has(l.id)&&(!hotN1||(!l.standby&&capOf(l)<bigCap))&&(l.standby||capOf(l)<bigCap||!(l.day>S.day-30))).sort((a,b)=>(a.standby?1:0)-(b.standby?1:0)||capOf(b)-capOf(a));
      // The spare is there for when the big link's trench is cut, so it has to live in another trench.
      if(keep&&small.length){const bu=srlgsOf(big),i=small.findIndex(l=>!srlgsOf(l).some(r=>bu.includes(r)));small.splice(Math.max(0,i),1);}
      let didPair=false;
      for(const l of small.reverse()){if(done>=64)break;
-       const c=capOf(l),isSb=!!l.standby,need=c<bigCap?load*1.25:Math.max(load*1.25,S.ops.on.waveup?load/Math.max(0.2,waveAt*0.85):0);
+       const c=capOf(l),isSb=!!l.standby,need=c<bigCap?load*1.25:Math.max(load*1.25,S.ops.on.waveup?load*opsAhead()/Math.max(0.2,waveAt*0.85):0);
        if((isSb?cap:cap-c)<need)continue;
        let safe=true,checked=false;
        if(bz.length){if(opsDecomDom(l,bz,live))safe=true;else{checked=true;if(!was)was=bz.filter(promiseCheck());safe=opsDecomSafe(l,was);}}
