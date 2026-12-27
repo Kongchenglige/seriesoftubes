@@ -44,14 +44,27 @@ function qlTrialScan(c,R0){const byE=new Map(),satP=[],satX=[];
   return {L:satL,P:satP,X:satX};}
 function qlHotSet(){const L=new Set(),P=new Set(),X=new Set();
   if(!S||!S.ql||!S.ql.m)return {L,P,X};
-  for(const [c,v] of QL_BN){if(v.s!==S||!qlFresh(c)||!(S.ql.m[c]&&S.ql.m[c].b&&S.ql.m[c].b.length)){QL_BN.delete(c);continue;}
-    for(const k of v.L)L.add(k);for(const id of v.P)P.add(id);for(const x of v.X)X.add(x);}
+  for(const [k,v] of QL_BN){const isQx=k.includes(':'),ok=isQx?(qxOn()&&qxFresh(k)&&!qxHeld(k)):(qlFresh(k)&&!!(S.ql.m[k]&&S.ql.m[k].b&&S.ql.m[k].b.length));
+    if(v.s!==S||!ok){QL_BN.delete(k);continue;}
+    for(const e of v.L)L.add(e);for(const id of v.P)P.add(id);for(const x of v.X)X.add(x);}
   return {L,P,X};}
+// Missing or slow hops along failing Level 15 Fast-Routes paths (qlVia), cached per routing and day.
+let QL_LH={R:null,d:-1,S:null,L:[]};
+function qlLatHops(){if(qlKind()!=='lat')return [];if(QL_LH.R===R&&QL_LH.d===S.day&&QL_LH.S===S)return QL_LH.L;
+  const fails=qlRoutes().filter(r=>!r.ok),seen=new Set(),out=[];
+  const byE=new Map();for(const l of S.links){if(linkDown(l))continue;const k=edgeKey(l);(byE.get(k)||byE.set(k,[]).get(k)).push(l);}
+  for(const r of fails){const path=[r.a,...qlVia(r.a,r.b),r.b];
+    for(let i=0;i<path.length-1;i++){const a=path[i],b=path[i+1],k=a<b?a+'|'+b:b+'|'+a;if(seen.has(k))continue;seen.add(k);
+      const ls=byE.get(k)||[],fl=qlFloor(a,b);
+      let cap=0;for(const l of ls)cap+=capOf(l);
+      const fastMs=cap>=QL_G-1e-6?latBundles(ls,QL_G)[0][2]:Infinity;
+      if(cap<QL_G-1e-6||fastMs>fl*1.15)out.push({k,a,b,flMs:fl,popA:!!S.pops[a],popB:!!S.pops[b],sub:isSub(a,b),cap,curMs:fastMs});}}
+  QL_LH={R,d:S.day,S,L:out};return out;}
 // The key may also name a cut, alone or with the metro (levels 17 to 32: qxSplit() in 99-quality-trials.js).
 function qlMetroTrial({metro:key,f0}){const {c,u,keep}=qxSplit(key),p=c&&S.pops[c];if(c&&!p){QL_LAST_BN=null;return [];}const R0=R,hot=UI.hotMap,d0=p&&p.down,K={...RC},ef0=EF_LITE,
     L=u?S.links.filter(l=>cutHits(l,u)):[],e0=L.map(l=>l.cut);
   try{EF_LITE=true;RC.on=false;if(p)p.down=S.day+1;for(const l of L)l.cut=Math.max(l.cut||0,S.day+1);compute();const out=[];for(const x in f0)if(x!==c&&f0[x]>0&&R.cityDem[x]>1){const f=qlShare(x)/f0[x];if(f<keep)out.push([x,f]);}
-    QL_LAST_BN=out.length&&c?qlTrialScan(c,R0):null;
+    QL_LAST_BN=out.length?qlTrialScan(c,R0):null;
     return out.sort((a,b)=>a[1]-b[1]).map(x=>x[0]);}
   finally{EF_LITE=ef0;if(p){if(d0===undefined)delete p.down;else p.down=d0;}L.forEach((l,i)=>{if(e0[i]===undefined)delete l.cut;else l.cut=e0[i];});R=R0;UI.hotMap=hot;Object.assign(RC,K);}}
 const qlAsk=c=>({metro:c,f0:Object.fromEntries(Object.keys(S.pops).map(x=>[x,qlShare(x)]))});

@@ -67,6 +67,7 @@ const qxFresh=k=>{const t=qxRes(k);return !!t&&S.day-t.d<=QL_OLD;};
 const qxHeld=k=>qxFresh(k)&&!qxRes(k).b.length&&qxRes(k).d>=S.qx.at;
 const qxPaper=k=>{const K=qxKeys(k);return K.length>0&&K.every(qxHeld);};
 function qxPut(k,b){if(!k.includes(':')){if(S.pops[k])qlPut(k,b);return;}const M=S.qx.m;M[k]={d:S.day,b:b.slice(0,12)};
+  if(b.length&&QL_LAST_BN)QL_BN.set(k,{s:S,d:S.day,...QL_LAST_BN});else QL_BN.delete(k);QL_LAST_BN=null;
   // Answers that can no longer count go: the busiest cables change as the network does.
   for(const x in M)if(S.day-M[x].d>QL_OLD)delete M[x];}
 // Today's test: never tested first, then the oldest; a pass keeps for QL_AGAIN days. Every other day once all have one.

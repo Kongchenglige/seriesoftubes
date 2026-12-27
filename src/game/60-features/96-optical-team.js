@@ -68,8 +68,16 @@ function* optxPlanRun(fastOnly){const T=S.optx,ps=Object.keys(S.pops).sort(),dfB
   const canRoute=(a,b,sub,ls)=>{if(!sub)return glassLvl()>=2&&dfAllowed(a,b)&&(landKm(a,b)<=1500||(ls>0&&!modeOn('autarky')));
     const canCab=cabOpen()&&seaCab(a,b)&&landing(a)&&landing(b)&&!geoGateCc(a,b)&&!geoOwnCabWhy(a,b);
     const canIru=ls>0&&!modeOn('autarky')&&glassLvl()>=2&&dfAllowed(a,b);return canCab||canIru;};
-  // P0: N-1 Safe-Metro bottleneck routes — either maxed-out C+L DFs needing parallel glass (up to 3), or saturated multi-wave corridors (>=6 waves) with no DF yet.
+  // P0: N-1 Safe-Metro/Cut bottleneck routes AND Level 15 Fast-Routes hops that need low-latency self-built glass.
   if(T.mode==='auto'){
+    for(const h of qlLatHops()){if(!h.popA||!h.popB||dfByE.has(h.k)||noTalk(h.a,h.b)||cnCity(h.a)||cnCity(h.b))continue;
+      if(RG[S.pops[h.a].rgen||0].cls<1||RG[S.pops[h.b].rgen||0].cls<1)continue;
+      const cabs=cablesOk(h.a,h.b),fastCab=cabs.length?Math.min(...cabs.map(c=>c.km*(CAB[c.cid].lat||1)/200)):Infinity;
+      const needOwn=modeOn('autarky')||(h.sub?fastCab>h.flMs*1.16:landKm(h.a,h.b)*1.3/200>h.flMs*1.16);
+      if(!needOwn)continue;
+      if(h.sub){if(!cabOpen()||!seaCab(h.a,h.b)||!landing(h.a)||!landing(h.b)||geoGateCc(h.a,h.b)||geoOwnCabWhy(h.a,h.b))continue;}
+      else if(glassLvl()<2||!dfAllowed(h.a,h.b)||landKm(h.a,h.b)>1500)continue;
+      p0.push({a:h.a,b:h.b,ls:lease.get(h.k)||1,v:2e9,lowlat:h.sub});}
     for(const k of qh.L){const dfs=dfByE.get(k),wn=wCnt.get(k)||0;
       const needPar=dfs&&dfs.length<3&&dfs.every(l=>l.ready<=d&&l.sys==='cl'&&dfRoom(l,fu)<=0);
       const needWaveDf=!dfs&&wn>=6;
@@ -77,8 +85,8 @@ function* optxPlanRun(fastOnly){const T=S.optx,ps=Object.keys(S.pops).sort(),dfB
       const [a,b]=k.split('|');if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
       if(RG[S.pops[a].rgen||0].cls<1||RG[S.pops[b].rgen||0].cls<1)continue;
       const sub=isSub(a,b);if(!canRoute(a,b,sub,lease.get(k)||1))continue;
-      p0.push({a,b,ls:lease.get(k)||1,v:1e9+(lease.get(k)||0)});}}
-  const p0Set=new Set(p0.map(x=>x.a+'|'+x.b));
+      if(!p0.some(x=>(x.a<x.b?x.a+'|'+x.b:x.b+'|'+x.a)===k))p0.push({a,b,ls:lease.get(k)||1,v:1e9+(lease.get(k)||0)});}}
+  const p0Set=new Set(p0.map(x=>x.a<x.b?x.a+'|'+x.b:x.b+'|'+x.a));
   for(const [k,ls] of lease){if(have.has(k)||p0Set.has(k))continue;const [a,b]=k.split('|');if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
     if(RG[S.pops[a].rgen||0].cls<1||RG[S.pops[b].rgen||0].cls<1)continue;
     const sub=isSub(a,b);if(!canRoute(a,b,sub,ls))continue;
@@ -88,13 +96,16 @@ function* optxPlanRun(fastOnly){const T=S.optx,ps=Object.keys(S.pops).sort(),dfB
   let fresh=typeof Worker==='undefined'||SEA_SURVEY.failed?1:8;const out=[];
   const evalList=function*(list,pri,ignorePay){let n=0;for(const x of list){
     if(isSub(x.a,x.b)&&seaCab(x.a,x.b)&&landing(x.a)&&landing(x.b)){seaSync();if(!SEA_NAV.routes.has(seaKey(x.a,x.b))&&!SEA_SURVEY.pending.has(seaKey(x.a,x.b))){if(fresh<=0)continue;fresh--;}}
-    let q=optxQuote(x.a,x.b);
+    let q=null;
+    if(x.lowlat&&!ownCabWhy(x.a,x.b)){const u=optxUps(seaQuote(x.a,x.b,'lowlat').km);
+      if(u){const sq=seaQuote(x.a,x.b,'lowlat',u);q={k:x.a<x.b?x.a+'|'+x.b:x.b+'|'+x.a,a:x.a,b:x.b,sub:true,lowlat:true,km:Math.round(sq.km),cost:Math.round(sq.cost),days:sq.days,mo:Math.max(1,Math.round(x.ls)),pb:1};}}
+    if(!q)q=optxQuote(x.a,x.b);
     if(!q&&ignorePay&&!modeOn('autarky')&&dfAllowed(x.a,x.b)&&glassLvl()>=2){
       const sub=isSub(x.a,x.b),sc=sub?subDfCable(x.a,x.b):null,km=sc?sc.km:landKm(x.a,x.b),sys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';
-      if(sysSpanOk(sys,km)&&!glassNoWhy(km,!!sc,false))q={k:x.a+'|'+x.b,a:x.a,b:x.b,sub:!!sc,iru:true,rg:0,km:Math.round(km),cost:Math.round(sysCost(sys)+ampCount(km)*ampUp(false)*sysHx(sys)),days:leadDays(IRU_DAYS),mo:1,pb:1};}
+      if(sysSpanOk(sys,km)&&!glassNoWhy(km,!!sc,false))q={k:x.a<x.b?x.a+'|'+x.b:x.b+'|'+x.a,a:x.a,b:x.b,sub:!!sc,iru:true,rg:0,km:Math.round(km),cost:Math.round(sysCost(sys)+ampCount(km)*ampUp(false)*sysHx(sys)),days:leadDays(IRU_DAYS),mo:1,pb:1};}
     if(q&&(ignorePay||q.pb<=T.pay))out.push({...q,pri});
     if(++n%2===0)yield DAY_REST;}};
-  yield* evalList(p0.slice(0,12),2,true);
+  yield* evalList(p0.slice(0,24),2,true);
   yield* evalList(w.slice(0,64),1,false);
   if(!fastOnly){
     const c=[];let step=0;
@@ -115,7 +126,7 @@ function optxBuild(q){const n0=S.links.length,c0=S.cash;
     try{UI.pending={a:q.a,b:q.b};UI.lmode='df';
       if(q.iru){UI.dfSrc='lease';UI.dfSys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';ACT.orderDf();
         if(q.rg>0&&S.links.length>n0){const lid=S.links.at(-1).id;for(let i=0;i<q.rg;i++)ACT.regen({id:lid,d:1});}}
-      else if(q.sub){const u=optxUps(seaQuote(q.a,q.b,'standard').km);if(!u)return;UI.dfSrc='cable';UI.seaDesign='standard';UI.seaterminal=u.terminal;UI.seaengineering=u.engineering;ACT.orderCable();}
+      else if(q.sub){const des=q.lowlat?'lowlat':'standard',u=optxUps(seaQuote(q.a,q.b,des).km);if(!u)return;UI.dfSrc='cable';UI.seaDesign=des;UI.seaterminal=u.terminal;UI.seaengineering=u.engineering;ACT.orderCable();}
       else{UI.dfSrc='build';UI.dfSys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';ACT.orderDf();}}
     finally{UI.pending=ui.p;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;UI.dfStr=ui.r;UI.dfHc=ui.h;}});
   if(S.links.length<=n0)return false;const l=S.links.at(-1),T=S.optx;T.jobs.push(l.id);T.spent+=Math.max(0,c0-S.cash);T.prop=T.prop.filter(p=>p.k!==q.k);return true;}
