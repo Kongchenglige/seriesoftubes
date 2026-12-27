@@ -18,15 +18,14 @@ function optxModal(){if(!S)return;const T=S.optx;let h=`<div style="display:flex
   if(!optxOn()){h+=`<p class="tagline">${tr('optx.pitch')}</p>`;
     if(!rule('clock'))h+=`<p class="why">${tr('ops.no_clock')}</p>`;else if(glassLvl()<OPTX_LV)h+=`<p class="why">${tr('optx.locked',{lv:OPTX_LV})}</p>`;else h+=sizes(null);
     openModal(h,'optx');return;}
-  const P=OPTX[T.size],jobs=optxJobs(),mn=optxN(),mo=optxMo();
+  const P=OPTX[T.size],jobs=optxJobs(),mn=optxN(),mo=optxMo(),adv=opsAdvOk();
   h+=`<div class="ops-o on"><div class="ops-h"><span class="ops-i" aria-hidden="true">${P.i}</span><div class="grow"><div class="nm">${tr(P.n)}${mn>1?' ×'+mn:''}</div><div class="meta">${tr('optx.salary',{price:fmt$(mo),yr:optxYr(mo),d:dateStr(T.hired)})}</div>
       <div class="ops-good">${trn('optx.jobs',jobs.length,{max:optxProj()})}</div></div>${btn(UI.confirm==='optxFire'?tr('optx.really_fire'):tr('optx.fire'),'optxFire',{},'ghost sm')}</div>
-    <div class="ops-p">${opsSel(tr('optx.mult'),'optxMult',{},OPTX_NS,mn,v=>tr('optx.mult_v',{n:v,proj:P.proj*v,price:fmt$(P.mo*v)}))}</div>
-    <p class="meta">${tr('optx.mult_note')}</p>
+    ${adv?`<div class="ops-p">${opsSel(tr('optx.mult'),'optxMult',{},OPTX_NS,mn,v=>tr('optx.mult_v',{n:v,proj:P.proj*v,price:fmt$(P.mo*v)}))}</div><p class="meta">${tr('optx.mult_note')}</p>`:''}
     ${T.log.length?`<pre class="term ops-log">${T.log.slice(0,6).map(e=>esc(tr('ops.day_d',{d:e.d})+': '+optxLine(e))).join('\n')}</pre>`:''}</div>`;
   // How they build: ask or on their own, a year's budget, how long a route may take to pay back.
   h+=`<section><h3>${tr('optx.routes')}</h3><p class="meta">${tr('optx.routes_note')}</p>
-    <div class="ops-p"><button class="b sm ${T.mode==='ask'?'green':'ghost'}" data-act="optxMode" data-args='{"v":"ask"}' aria-pressed="${T.mode==='ask'}">${tr('optx.mode_ask')}</button><button class="b sm ${T.mode==='auto'?'green':'ghost'}" data-act="optxMode" data-args='{"v":"auto"}' aria-pressed="${T.mode==='auto'}">${tr('optx.mode_auto')}</button><button class="b sm ${T.rush?'green':'ghost'}" data-act="optxRush" data-args='{}' aria-pressed="${!!T.rush}">${tr('optx.rush')}: <b>${T.rush?tr('common.on'):tr('common.off')}</b></button></div>
+    <div class="ops-p"><button class="b sm ${T.mode==='ask'?'green':'ghost'}" data-act="optxMode" data-args='{"v":"ask"}' aria-pressed="${T.mode==='ask'}">${tr('optx.mode_ask')}</button><button class="b sm ${T.mode==='auto'?'green':'ghost'}" data-act="optxMode" data-args='{"v":"auto"}' aria-pressed="${T.mode==='auto'}">${tr('optx.mode_auto')}</button>${adv?`<button class="b sm ${T.rush?'green':'ghost'}" data-act="optxRush" data-args='{}' aria-pressed="${!!T.rush}">${tr('optx.rush')}: <b>${T.rush?tr('common.on'):tr('common.off')}</b></button>`:''}</div>
     <div class="ops-p">${opsSel(tr('optx.bud'),'optxBud',{},OPTX_BUD,T.bud,optxBudName)}${opsSel(tr('optx.pay'),'optxPay',{},OPTX_PAY,T.pay,v=>tr('optx.pay_v',{n:v}))}${opsSel(tr('ops.floor'),'opsFloor',{},OPS_FLOORS,S.ops.floor,v=>v?fmt$(v):tr('ops.no_cap'))}</div>
     <div class="meta">${tr('optx.spent',{price:fmt$(Math.round(T.spent))})}</div>
     ${T.mode==='ask'?(T.prop.length?T.prop.map(optxPropHtml).join(''):`<p class="empty">${tr('optx.no_props')}</p>`):''}</section>`;

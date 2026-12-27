@@ -19,7 +19,7 @@ const OPTX_LV=4,OPTX_BUD=[1e6,5e6,20e6,100e6,0],OPTX_PAY=[24,36,60],OPTX_NS=[1,2
 const optxNew=()=>({size:null,hired:0,mode:'ask',bud:5e6,pay:36,yr:0,spent:0,jobs:[],prop:[],log:[]});
 const optxOn=()=>!!(S&&S.optx&&own(OPTX,S.optx.size));
 const optxCanHire=()=>glassLvl()>=OPTX_LV&&rule('clock');
-const optxN=()=>optxOn()&&OPTX_NS.includes(S.optx.n)?S.optx.n:1;
+const optxN=()=>optxOn()&&opsAdvOk()&&OPTX_NS.includes(S.optx.n)?S.optx.n:1;
 const optxMo=()=>optxOn()?OPTX[S.optx.size].mo*optxN():0;
 const optxUp=()=>optxOn()?OPTX[S.optx.size].up*optxN():1;
 const optxR=q=>(hstr(((S&&S.asn)||0)+'|optx|'+q)%100000)/100000;
@@ -146,7 +146,7 @@ const optxLine=e=>{const parts=e.r.map(([k,n,w])=>trn(OPS_SAY[k],n,{where:w.map(
   return (parts.length?tr('optx.l_line',{list:parts.join(', ')}):e.m?'':tr('optx.l_quiet'))+(e.m?(parts.length?' ':'')+optxMissLine(e.m):'')+opsPaid(e);};
 // Automatically rush under-construction own land fibers (extra crews) and subsea cables (night shift + 2nd lay ship),
 // paying full real costs within the yearly build budget and cash floor.
-function optxRush(X){const T=S.optx;if(!T||!T.rush)return;
+function optxRush(X){const T=S.optx;if(!T||!T.rush||!opsAdvOk())return;
   for(const l of S.links){if(l.kind!=='df'||!l.own||!(l.ready>S.day))continue;
     if(!l.sub){const k=crewSteps(l);if(k>0){const unit=crewCost(l),c0=S.cash,allCost=k*unit;
       if(allCost<=optxLeft()&&S.cash-allCost>=S.ops.floor){opsQuiet(()=>ACT.crews({id:l.id,all:true}));}

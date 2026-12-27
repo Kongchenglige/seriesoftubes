@@ -21,7 +21,7 @@ const OPS=[
  {k:'transit',i:'📈',pop:1,cap:50000,t:N_('ops.o_transit'),d:N_('ops.o_transit_d'),p:{x:{d:1.5,v:[1.25,1.5,2,3],l:N_('ops.p_x'),f:v=>v+'×'},prov:{d:'cheap',ok:v=>v==='cheap'||v==='have'||(isNet(v)&&!!NET[v].price),l:N_('ops.p_prov')}}},
  {k:'ports',i:'🔌',pop:1,cap:50000,t:N_('ops.o_ports'),d:N_('ops.o_ports_d'),p:{x:{d:1.5,v:[1.25,1.5,2,3],l:N_('ops.p_x'),f:v=>v+'×'}}},
  {k:'vxcup',i:'🔗',pop:1,cap:50000,t:N_('ops.o_vxcup'),d:N_('ops.o_vxcup_d'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},add:{d:true,v:[true,false],l:N_('ops.p_vxc_add'),f:v=>v?tr('common.on'):tr('common.off')}}},
- {k:'expand',i:'🗺️',cap:250000,caps:EXP_CAPS,show:()=>!hyper(),t:N_('ops.o_expand'),d:N_('ops.o_expand_d'),p:{
+ {k:'expand',i:'🗺️',cap:250000,caps:EXP_CAPS,show:()=>!hyper()&&opsAdvOk(),t:N_('ops.o_expand'),d:N_('ops.o_expand_d'),p:{
    via:{d:'auto',v:['auto','wave','iru','build'],l:N_('ops.p_exp_via'),f:v=>tr({auto:N_('ops.exp_auto'),wave:N_('ops.exp_wave'),iru:N_('ops.exp_iru'),build:N_('ops.exp_build')}[v])},
    dual:{d:true,v:[true,false],l:N_('ops.p_exp_dual'),f:v=>v?tr('common.on'):tr('common.off')},
    pay:{d:24,v:[12,18,24,36,60],l:N_('ops.p_exp_pay'),f:v=>trn('ops.exp_mo',v)},
@@ -29,7 +29,7 @@ const OPS=[
  {k:'routers',i:'🧠',pop:1,cap:250000,t:N_('ops.o_routers'),d:N_('ops.o_routers_desc'),p:{at:{d:80,v:[60,70,80,90],l:N_('ops.p_at'),f:v=>v+'%'},how:{d:'auto',v:['auto','add','swap'],l:N_('ops.p_how'),f:v=>tr({auto:N_('ops.how_auto'),add:N_('ops.how_add'),swap:N_('ops.how_swap')}[v])},
    // A model to standardize on: every POP on a smaller one is swapped to it, busiest first, within the budget.
    model:{d:'next',ok:v=>v==='next'||(Number.isInteger(v)&&!!RG[v]),l:N_('ops.p_model'),f:v=>v==='next'?tr('ops.model_next'):RG[v].n}}},
- {k:'infra',i:'🛡️',pop:1,cap:250000,caps:EXP_CAPS,t:N_('ops.o_infra'),d:N_('ops.o_infra_d'),p:{
+ {k:'infra',i:'🛡️',pop:1,cap:250000,caps:EXP_CAPS,show:()=>opsAdvOk(),t:N_('ops.o_infra'),d:N_('ops.o_infra_d'),p:{
    gen:{d:true,v:[true,false],l:N_('ops.p_inf_gen'),f:v=>v?tr('common.on'):tr('common.off')},
    site:{d:true,v:[true,false],l:N_('ops.p_inf_site'),f:v=>v?tr('common.on'):tr('common.off')},
    r2:{d:true,v:[true,false],l:N_('ops.p_inf_r2'),f:v=>v?tr('common.on'):tr('common.off')},
@@ -87,6 +87,8 @@ function opsNew(){return {intern:null,hired:0,on:Object.fromEntries(OPS.map(o=>[
 const opsO=()=>S.ops||(S.ops=opsNew());
 const opsHired=()=>!!(S&&S.ops&&S.ops.intern&&own(INTERNS,S.ops.intern));
 const opsCanHire=()=>lvl()>=2;
+// Heavy custom automation (auto-expand, auto-infra, optical team scale-up & auto-rush) unlocks at Lv9 or Tier 1.
+const opsAdvOk=()=>!!S&&(lvl()>=9||(!!R&&isTier1()));
 const opsName=(long)=>{const I=INTERNS[S.ops.intern];return I?tr(long?I.n:I.s):'';};
 function opsP(k,p){const P=OPSK[k].p[p],v=S.ops.p[k]&&S.ops.p[k][p];return v!==undefined&&(P.ok?P.ok(v):P.v.includes(v))?v:P.d;}
 // Every value a setting can take, in the order its list shows them: providers that sell where you have POPs, and router
@@ -220,14 +222,15 @@ const OPS_RUN={
    const gen=opsP('infra','gen'),site=opsP('infra','site'),r2=opsP('infra','r2')&&!(S.ops.on.lean&&opsP('lean','watts')),spread=opsP('infra','spread');
    const scrub=opsP('infra','scrub'),sbuild=opsP('infra','sbuild');
    const cs=opsPops('infra').sort((a,b)=>((R.cityDem&&R.cityDem[b])||0)-((R.cityDem&&R.cityDem[a])||0)||(a<b?-1:1));
-   const affordMo=mo=>!R||!Number.isFinite(R.revMo)||!Number.isFinite(R.costMo)||R.revMo-R.costMo-mo>0;
+   let addedMo=0;
+   const affordMo=mo=>!R||!Number.isFinite(R.revMo)||!Number.isFinite(R.costMo)||R.revMo-R.costMo-addedMo-mo>Math.max(0,R.costMo*0.05);
    // 1. Per-POP physical redundancy and cross-site spreading (each sub-feature individually toggleable).
    let n1=0;
    for(const c of cs){if(++n1%64===0)yield;const p=S.pops[c];
-     if(gen&&!p.gen&&X.can('infra',GEN_COST,GEN_MO)&&X.pay('infra',()=>{ACT.addGen({city:c});return !!p.gen;})){X.did('infkit',c+' +GEN');yield;}
-     if(site&&!p.site2&&X.can('infra',SITE2_COST,SITE2_MO)&&X.pay('infra',()=>{ACT.addSite({city:c});return !!p.site2;})){X.did('infkit',c+' +DC2');yield;}
-     if(r2&&(p.routers||1)<2&&rMax(c)>=2){const cost=addCost(c),mo=routerMo(p.rgen||0);
-       if(X.can('infra',cost,mo)&&X.pay('infra',()=>{ACT.addRouter({city:c});return (p.routers||1)>=2;})){X.did('infkit',c+' +R2');yield;}}
+     if(gen&&!p.gen&&affordMo(GEN_MO)&&X.can('infra',GEN_COST,GEN_MO)&&X.pay('infra',()=>{ACT.addGen({city:c});return !!p.gen;})){addedMo+=GEN_MO;X.did('infkit',c+' +GEN');yield;}
+     if(site&&!p.site2&&affordMo(SITE2_MO)&&X.can('infra',SITE2_COST,SITE2_MO)&&X.pay('infra',()=>{ACT.addSite({city:c});return !!p.site2;})){addedMo+=SITE2_MO;X.did('infkit',c+' +DC2');yield;}
+     if(r2&&(p.routers||1)<2&&rMax(c)>=2){const cost=addCost(c),mo=routerMo(p.rgen||0)+ROUTER_MO+cageMo((p.routers||1)+1)-cageMo(p.routers||1);
+       if(affordMo(mo)&&X.can('infra',cost,mo)&&X.pay('infra',()=>{ACT.addRouter({city:c});return (p.routers||1)>=2;})){addedMo+=mo;X.did('infkit',c+' +R2');yield;}}
      if(spread&&p.site2&&siteSpreadPlan(c).length){
        if(X.pay('infra',()=>{const n0=siteSpreadPlan(c).length;ACT.siteSpread({city:c});return siteSpreadPlan(c).length<n0;})){X.did('infkit',c+' ⇧DC2');yield;}}}
    // 2. DDoS scrubbing tier upgrades and regional rollout (30ms coverage).
@@ -247,7 +250,7 @@ const OPS_RUN={
      if(want<=t0)continue;
      const T=SCRUB_TIERS[want],cost=Math.round(T.cost*0.6),dmo=Math.round((T.mo-SCRUB_TIERS[t0].mo)*modeMul);
      if(!affordMo(dmo)||!X.can('infra',cost,dmo))continue;
-     if(X.pay('infra',()=>{ACT.scrubUp({city:x.city,tier:want});return (x.tier||0)===want;})){X.did('infscrub',x.city+' '+SCRUB_TIERS[t0].n+'→'+T.n);yield;}}
+     if(X.pay('infra',()=>{ACT.scrubUp({city:x.city,tier:want});return (x.tier||0)===want;})){addedMo+=Math.max(0,dmo);X.did('infscrub',x.city+' '+SCRUB_TIERS[t0].n+'→'+T.n);yield;}}
    if(!sbuild||ddosOff()||!cs.length)return;
    const bTier=typeof scrub==='number'?Math.min(scrub,maxLv):Math.min(2,maxLv),T=SCRUB_TIERS[bTier];
    const bCost=T.cost,bMo=Math.round(T.mo*((S.scrubs||[]).length?modeMul:1));
@@ -424,15 +427,17 @@ const OPS_RUN={
  // Never buys transit when Tier 1 or already transit-free; delays broadband on IRU/self-build POPs until fiber is lit.
  *expand(X){if(hyper())return;
    const via=opsP('expand','via'),dual=opsP('expand','dual'),pay=opsP('expand','pay'),pace=opsP('expand','pace');
-   const t1Free=isTier1()||S.transit.length===0||scnRule('noTransit');
+   const t1Free=isTier1()||scnRule('noTransit');
    const bbRevMo=c=>{const cap=eyeP(c)*rvBbCap(c),gross=cap*EYE_RATE*arpuOf(c)*rvBbArpu(c),
      lev=scnRule('levy'),ac=realEco(),cut=CITY[c].au?(lev?AU_LEVY:(ac?accessCut(c):AU_WHOLESALE)):(ac?accessCut(c):0);
      return gross*(1-cut);};
-   const avgTrRate=t1Free?0:(S.transit.length?Math.min(...S.transit.map(t=>transitPerG(NET[t.net],t.city,premOn(t)))):20);
+   const fedTrDeals=(S.fed&&S.fed.deals||[]).filter(d=>d.kind==='transit'&&d.role==='buy'&&d.state==='active');
+   const avgTrRate=t1Free?0:(S.transit.length?Math.min(...S.transit.map(t=>transitPerG(NET[t.net],t.city,premOn(t)))):fedTrDeals.length?Math.min(...fedTrDeals.map(d=>d.terms&&Number.isFinite(d.terms.perG)?d.terms.perG:20)):20);
    const estTrMo=c=>t1Free?0:eyeP(c)*rvBbCap(c)*0.45*avgTrRate;
-   const popLive=c=>!!S.pops[c]&&!homeCut(c)&&(S.transit.some(t=>t.city===c)||S.links.some(l=>(l.a===c||l.b===c)&&!linkDown(l)&&capOf(l)>0));
+   const popLive=c=>!!S.pops[c]&&!homeCut(c)&&(S.transit.some(t=>t.city===c)||fedTrDeals.some(d=>d.city===c)||S.links.some(l=>(l.a===c||l.b===c)&&!linkDown(l)&&capOf(l)>0));
    const popPeers=c=>{const s=new Set();for(const l of S.links){if(l.a!==c&&l.b!==c)continue;const o=l.a===c?l.b:l.a;if(!S.pops[o]||homeCut(o))continue;if(!linkDown(l)||l.kind==='df'&&l.ready>S.day&&!(l.cut>S.day))s.add(o);}return s;};
-   const affordMo=mo=>!R||!Number.isFinite(R.revMo)||!Number.isFinite(R.costMo)||R.revMo-R.costMo-mo>0;
+   let addedMo=0;
+   const affordMo=mo=>!R||!Number.isFinite(R.revMo)||!Number.isFinite(R.costMo)||R.revMo-R.costMo-addedMo-mo>Math.max(0,R.costMo*0.08);
    // 1. Launch broadband on already-built connected POPs that are profitable (e.g. newly lit IRU/self-built POPs).
    for(const c of Object.keys(S.pops).filter(c=>!S.pops[c].bb&&popLive(c)).sort((a,b)=>bbRevMo(b)-bbRevMo(a)||(a<b?-1:1))){
      const net=bbRevMo(c)-estTrMo(c),cost=bbCost(c);
@@ -503,7 +508,7 @@ const OPS_RUN={
          const q=quoteLink(a,b,kind);if(!q||!affordMo(q.linkMo)||!X.can('expand',q.linkUp,q.linkMo,true))continue;
          const sc=(q.linkUp+12*q.linkMo)*(via==='auto'&&kind!=='wave'?0.85:1);
          if(!pickQ||sc<pickQ.sc)pickQ={...q,sc};}
-       if(pickQ&&X.can('expand',pickQ.linkUp,pickQ.linkMo)&&X.pay('expand',()=>placeLink(pickQ))){X.did('expdual',b+' '+pickQ.tag);healed=true;yield;break;}}
+       if(pickQ&&X.can('expand',pickQ.linkUp,pickQ.linkMo)&&X.pay('expand',()=>placeLink(pickQ))){addedMo+=pickQ.linkMo;X.did('expdual',b+' '+pickQ.tag);healed=true;yield;break;}}
      // Cut-vertex island healing: if a failing Safe Metro disconnects a whole multi-POP island (e.g. Java behind SIN), bridge it to the main component.
      if(!healed&&S.ql&&S.ql.m){
        const adjAll=new Map();
@@ -521,7 +526,7 @@ const OPS_RUN={
            for(const x of byD)if(near.length<14&&!near.includes(x)&&(cablesOk(x,b).length||dfAllowed(x,b)))near.push(x);
            for(const a of near)for(const kind of kinds){const q=quoteLink(a,b,kind);if(!q||!affordMo(q.linkMo)||!X.can('expand',q.linkUp,q.linkMo,true))continue;
              const sc=(q.linkUp+12*q.linkMo)*(via==='auto'&&kind!=='wave'?0.85:1);if(!pickQ||sc<pickQ.sc)pickQ={...q,sc};}}
-         if(pickQ&&X.can('expand',pickQ.linkUp,pickQ.linkMo)&&X.pay('expand',()=>placeLink(pickQ))){X.did('expdual',pickQ.b+' '+pickQ.tag);yield;break;}}}}
+         if(pickQ&&X.can('expand',pickQ.linkUp,pickQ.linkMo)&&X.pay('expand',()=>placeLink(pickQ))){addedMo+=pickQ.linkMo;X.did('expdual',pickQ.b+' '+pickQ.tag);yield;break;}}}}
    // 1.6. Level 15 Fast-Routes: open missing relay POPs along failing qlVia shortest paths (paid at full POP cost).
    if(qlKind()==='lat'){const relays=[];const seenR=new Set();
      for(const h of qlLatHops())for(const c of [h.a,h.b])if(!S.pops[c]&&!seenR.has(c)&&cityOn(c)&&!qlShut(CITY[c])&&!osOn(c)){seenR.add(c);relays.push(c);}
@@ -530,7 +535,7 @@ const OPS_RUN={
        if(!affordMo(mo)||!X.can('expand',up,mo))continue;
        if(X.pay('expand',()=>{ACT.buildPop({city:c});if(!S.pops[c])return false;
          if(dfRgOk&&RG[S.pops[c].rgen||0].cls<1&&S.cash>=swapCost(c,dfRg))ACT.upRouter({city:c,g:dfRg});return true;})){
-         X.did('expand',c);opened++;yield;}}}
+         addedMo+=mo;X.did('expand',c);opened++;yield;}}}
    // 2. Open at most one new profitable city per pace interval, only while the network itself is profitable.
    if(S.ops.expDay>=0&&S.day-S.ops.expDay<pace)return;
    const expSig=via+'|'+dual+'|'+pay+'|'+opsCap('expand')+'|'+anchors.length;
@@ -805,7 +810,7 @@ const OPS_RUN={
      let woke=0;const wokeSet=new Set();
      for(const [k,ls] of byE){const act=ls.filter(l=>!l.standby),sb=ls.filter(l=>l.standby).sort((a,b)=>capOf(b)-capOf(a));if(!sb.length)continue;
        const a=ls[0].a,b=ls[0].b,el=eLoad.get(k)||0;
-       const hot=(!act.length&&(el>0||!(deg.get(a)||0)||!(deg.get(b)||0)))
+       const hot=(!act.length&&(el>=capOf(sb[0])*QX_IDLE*1.5||sb.some(l=>((R.load&&R.load[l.id])||0)>=capOf(l)*0.82)||!(deg.get(a)||0)||!(deg.get(b)||0)))
          ||act.some(l=>((R.load&&R.load[l.id])||0)>=capOf(l)*0.82&&!cktFull(l,0.82))
          ||(act.length>0&&el>=(eActCap.get(k)||0)*0.85);
        if(hot&&woke<32){const l=sb[0];if(X.pay('lean',()=>{ACT.setStandby({id:l.id,on:false});return !l.standby;})){

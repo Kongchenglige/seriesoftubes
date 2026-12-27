@@ -7,7 +7,7 @@ Object.assign(ACT,{
  optxSize:({size})=>{if(!optxOn()||!own(OPTX,size)||size===S.optx.size)return;
    const n=optxN(),diff=n>1?(OPTX[size].mo-OPTX[S.optx.size].mo)*(n-1):0;if(diff>0&&!spend(diff))return;
    S.optx.size=size;toast(esc(tr('optx.resized',{team:tr(OPTX[size].n)})),'good');after();optxModal();},
- optxMult:({v})=>{if(!optxOn())return;const n0=optxN(),n1=opsPick(OPTX_NS,n0,v);if(n1===undefined||n1===n0)return;
+ optxMult:({v})=>{if(!optxOn()||!opsAdvOk())return;const n0=optxN(),n1=opsPick(OPTX_NS,n0,v);if(n1===undefined||n1===n0)return;
    const P=OPTX[S.optx.size],diff=(n1-n0)*P.mo;if(diff>0&&!spend(diff))return;
    if(n1>1)S.optx.n=n1;else delete S.optx.n;
    toast(esc(tr('optx.mult_set',{n:n1,proj:P.proj*n1,price:fmt$(P.mo*n1)})),'good');sfx('click');after();opsRedraw('optxMult',{});},
@@ -15,7 +15,7 @@ Object.assign(ACT,{
  optxFire:()=>{if(!optxOn())return;if(UI.confirm!=='optxFire'){UI.confirm='optxFire';optxModal();return;}UI.confirm=null;S.optx.size=null;delete S.optx.n;S.optx.prop=[];S.optx.jobs=[];
    toast(tr('optx.fired'),'');after();optxModal();},
  optxMode:({v})=>{if(!optxOn()||(v!=='ask'&&v!=='auto'))return;S.optx.mode=v;sfx('click');after();optxModal();},
- optxRush:()=>{if(!optxOn())return;if(S.optx.rush)delete S.optx.rush;else S.optx.rush=true;sfx('click');after();optxModal();},
+ optxRush:()=>{if(!optxOn()||!opsAdvOk())return;if(S.optx.rush)delete S.optx.rush;else S.optx.rush=true;sfx('click');after();optxModal();},
  optxBud:({v})=>{if(!optxOn())return;const x=opsPick(OPTX_BUD,S.optx.bud,v);if(x===undefined)return;S.optx.bud=x;sfx('click');after();opsRedraw('optxBud',{});},
  optxPay:({v})=>{if(!optxOn())return;const x=opsPick(OPTX_PAY,S.optx.pay,v);if(x===undefined)return;S.optx.pay=x;sfx('click');after();opsRedraw('optxPay',{});},
  // Your yes: priced again now (the market and your network have moved since the plan), then the same order a click places.

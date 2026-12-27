@@ -85,7 +85,10 @@ const qxDrills=()=>qlTop().slice(0,QX_DRILL).filter(qxDrillOk);
 // A drill nobody noticed (41-chaos-report.js): remembered for its city.
 function qxDrill(c,d){if(S.qx&&isCity(c))S.qx.dr[c]=d;}
 // --- lean and green
-function qxTidy(){let hot=0,idle=0,n=0;for(const l of S.links){if(l.standby)continue;const c=capOf(l);if(!(c>0))continue;n++;const u=(R.load[l.id]||0)/c;if(u>QX_HOT&&!cktFull(l,QX_HOT))hot++;else if(u<QX_IDLE)idle++;}
+function qxCktSkew(l){if(cktFull(l,QX_HOT))return true;const c=capOf(l),p=(R.l2put&&R.l2put[l.id])||0;if(!(c>0)||p<c*0.5-1e-6)return false;
+  let ld=0,cp=0,cnt=0;for(const x of pairLinks(l.a,l.b)){if(x.kind==='vxc'||x.standby||linkDown(x))continue;cnt++;ld+=(R.load&&R.load[x.id])||0;cp+=capOf(x);}
+  return cnt>1&&cp>0&&ld<cp*QX_HOT;}
+function qxTidy(){let hot=0,idle=0,n=0;for(const l of S.links){if(l.standby)continue;const c=capOf(l);if(!(c>0))continue;n++;const u=(R.load[l.id]||0)/c;if(u>QX_HOT&&!qxCktSkew(l))hot++;else if(u<QX_IDLE)idle++;}
   return {hot,idle,n,ok:n>0&&!hot&&idle<=n*QX_IDLE_N};}
 // A router's draw at full speed, kW: its capacity at its class's watts per Gbps. Most of it is drawn idle (QX_IDLE_P).
 const qxKw=m=>m.cap*QX_WPG[Math.min(m.cls,QX_WPG.length-1)]/1000;
