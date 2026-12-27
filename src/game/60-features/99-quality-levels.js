@@ -33,21 +33,25 @@ const qlCanTest=()=>qlOn()&&(qlKind()==='metro'||qlWanted());
 const qlShare=x=>R.cityDem[x]>1?(R.citySrv[x]||0)/R.cityDem[x]:0;
 // N-1 bottlenecks captured from the most recent failing metro trial (runtime-only, never saved).
 let QL_LAST_BN=null;const QL_BN=new Map();
-function qlTrialScan(c,R0){const byE=new Map(),satP=[],satX=[];
-  for(const l of S.links){if(l.kind==='vxc'||linkDown(l)||l.a===c||l.b===c)continue;const cap=capOf(l);if(!(cap>0))continue;
+function qlTrialScan(c,R0){const byE=new Map(),capE=new Map(),satP=[],satX=[];
+  for(const l of S.links){if(l.kind==='vxc'||linkDown(l))continue;const cap=capOf(l);if(!(cap>0))continue;
+    const k=edgeKey(l);capE.set(k,(capE.get(k)||0)+cap);
+    if(l.a===c||l.b===c)continue;
     const ld=(R.load&&R.load[l.id])||0;if(ld<cap*0.95)continue;
-    const k=edgeKey(l),ld0=(R0.load&&R0.load[l.id])||0,d=Math.max(0,ld-ld0);
+    const ld0=(R0.load&&R0.load[l.id])||0,d=Math.max(0,ld-ld0);
     if(!(d>(byE.get(k)||-1)))continue;byE.set(k,d);}
   const satL=[...byE.entries()].sort((a,b)=>b[1]-a[1]).slice(0,48).map(x=>x[0]);
+  const capL=Object.fromEntries(satL.map(k=>[k,capE.get(k)||0]));
   for(const p of S.pni)if(p.city!==c&&pniOn(p)&&((R.usePni&&R.usePni[p.id])||0)>=lagCap(pniG(p),p.n)*0.95){satP.push(p.id);if(satP.length>=48)break;}
   for(const x in S.ixp)if(ixCity(x)!==c&&!S.myIx[x]&&((R.useIx&&R.useIx[x])||0)>=ixCap(x)*0.95){satX.push(x);if(satX.length>=24)break;}
-  return {L:satL,P:satP,X:satX};}
-function qlHotSet(){const L=new Set(),P=new Set(),X=new Set();
-  if(!S||!S.ql||!S.ql.m)return {L,P,X};
+  return {L:satL,P:satP,X:satX,capL};}
+function qlHotSet(){const L=new Set(),P=new Set(),X=new Set(),capL=new Map();
+  if(!S||!S.ql||!S.ql.m)return {L,P,X,capL};
   for(const [k,v] of QL_BN){const isQx=k.includes(':'),ok=isQx?(qxOn()&&qxFresh(k)&&!qxHeld(k)):(qlFresh(k)&&!!(S.ql.m[k]&&S.ql.m[k].b&&S.ql.m[k].b.length));
     if(v.s!==S||!ok){QL_BN.delete(k);continue;}
-    for(const e of v.L)L.add(e);for(const id of v.P)P.add(id);for(const x of v.X)X.add(x);}
-  return {L,P,X};}
+    for(const e of v.L){L.add(e);const c0=v.capL&&v.capL[e]||0;if(c0>(capL.get(e)||0))capL.set(e,c0);}
+    for(const id of v.P)P.add(id);for(const x of v.X)X.add(x);}
+  return {L,P,X,capL};}
 // Missing or slow hops along failing Level 15 Fast-Routes paths (qlVia), cached per routing and day.
 let QL_LH={R:null,d:-1,S:null,L:[]};
 function qlLatHops(){if(qlKind()!=='lat')return [];if(QL_LH.R===R&&QL_LH.d===S.day&&QL_LH.S===S)return QL_LH.L;
