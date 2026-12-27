@@ -55,29 +55,40 @@ function optxQuote(a,b){if(noTalk(a,b))return null;const sub=isSub(a,b),k=a<b?a+
         const cost=sysCost(sys)+ampCount(km)*ampUp(false)*sysHx(sys)+rg*REGEN_COST,up0=dfLeaseAB(a,b,km)+ampCount(km)*AMP_MO+rg*REGEN_MO,mo=Math.round(lease-up0);
         if(mo>0)return {k,a,b,sub:!!sc,iru:true,rg,km:Math.round(km),cost:Math.round(cost),days:leadDays(IRU_DAYS),mo,pb:Math.ceil(cost/mo)};}}}
   return ownQ;}
-/* The week's plan: every pair of your POPs without dark fiber between them yet, the most wanted first (a quick look at
-   the Bazaar's demand and your leased waves), skipping unbuildable pairs (e.g. China) before slicing, the ones that
-   pay back within your limit kept, quickest payback first. */
-function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),lease=new Map(),d=S.day,w=[],c=[];
+/* The week's plan: leased-wave replacement routes first (fast, O(links)), then ROI-ranked speculative self-build routes.
+   optxPlanRun() yields DAY_REST across chunks so huge 300+ POP networks never freeze the UI thread; optxPlan() runs it
+   synchronously for callers and tests. */
+function* optxPlanRun(fastOnly){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),lease=new Map(),d=S.day,w=[];
   for(const l of S.links)if(l.kind==='wave'&&!l.fwv){const k=edgeKey(l);lease.set(k,(lease.get(k)||0)+(l.mo||0));}
-  for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],k=a+'|'+b;if(have.has(k)||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
-    const sub=isSub(a,b),ls=lease.get(k)||0;
-    if(!sub){if(glassLvl()<2||!dfAllowed(a,b)||(landKm(a,b)>1500&&!(ls>0&&!modeOn('autarky'))))continue;}
-    else{const canCab=cabOpen()&&seaCab(a,b)&&landing(a)&&landing(b)&&!geoGateCc(a,b)&&!geoOwnCabWhy(a,b);
-      const canIru=ls>0&&!modeOn('autarky')&&glassLvl()>=2&&dfAllowed(a,b);
-      if(!canCab&&!canIru)continue;}
+  const canRoute=(a,b,sub,ls)=>{if(!sub)return glassLvl()>=2&&dfAllowed(a,b)&&(landKm(a,b)<=1500||(ls>0&&!modeOn('autarky')));
+    const canCab=cabOpen()&&seaCab(a,b)&&landing(a)&&landing(b)&&!geoGateCc(a,b)&&!geoOwnCabWhy(a,b);
+    const canIru=ls>0&&!modeOn('autarky')&&glassLvl()>=2&&dfAllowed(a,b);return canCab||canIru;};
+  for(const [k,ls] of lease){if(have.has(k))continue;const [a,b]=k.split('|');if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
+    if(RG[S.pops[a].rgen||0].cls<1||RG[S.pops[b].rgen||0].cls<1)continue;
+    const sub=isSub(a,b);if(!canRoute(a,b,sub,ls))continue;
     const r=cmRoute(a,b),v=CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+ls;
-    if(ls>0){if(RG[S.pops[a].rgen||0].cls>=1&&RG[S.pops[b].rgen||0].cls>=1)w.push({a,b,ls,v});}
-    else{const km=sub?Math.max(500,kmBetween(a,b)*1.3):Math.max(200,landKm(a,b)),est=sub?km*10000:km*4000;
-      c.push({a,b,v,roi:v/est});}}
+    w.push({a,b,ls,v});}
   w.sort((x,y)=>y.ls-x.ls||y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
-  c.sort((x,y)=>y.roi-x.roi||y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
-  // A sea route nobody has surveyed yet takes a while to chart: in a browser that runs beside the game (the route comes
-  // back "surveying" and is priced next week); without one it blocks, so only one new survey a week there.
   let fresh=typeof Worker==='undefined'||SEA_SURVEY.failed?1:4;const out=[];
-  for(const x of [...w.slice(0,48),...c.slice(0,48)]){if(isSub(x.a,x.b)&&seaCab(x.a,x.b)&&landing(x.a)&&landing(x.b)){seaSync();if(!SEA_NAV.routes.has(seaKey(x.a,x.b))&&!SEA_SURVEY.pending.has(seaKey(x.a,x.b))){if(fresh<=0)continue;fresh--;}}
-    const q=optxQuote(x.a,x.b);if(q&&q.pb<=T.pay)out.push(q);}
+  const evalList=function*(list){let n=0;for(const x of list){
+    if(isSub(x.a,x.b)&&seaCab(x.a,x.b)&&landing(x.a)&&landing(x.b)){seaSync();if(!SEA_NAV.routes.has(seaKey(x.a,x.b))&&!SEA_SURVEY.pending.has(seaKey(x.a,x.b))){if(fresh<=0)continue;fresh--;}}
+    const q=optxQuote(x.a,x.b);if(q&&q.pb<=T.pay)out.push(q);
+    if(++n%2===0)yield DAY_REST;}};
+  yield* evalList(w.slice(0,48));
+  const freeSlots=T.mode==='auto'?Math.max(0,OPTX[T.size].proj-optxJobs().length):OPTX_PROPS;
+  if(!fastOnly||out.length<freeSlots){
+    const c=[];let step=0;
+    for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){
+      if(++step%500===0)yield DAY_REST;
+      const a=ps[i],b=ps[j],k=a+'|'+b;if(have.has(k)||lease.has(k)||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
+      const sub=isSub(a,b);if(!canRoute(a,b,sub,0))continue;
+      const r=cmRoute(a,b),v=CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0);
+      const km=sub?Math.max(500,kmBetween(a,b)*1.3):Math.max(200,landKm(a,b)),est=sub?km*10000:km*4000;
+      c.push({a,b,v,roi:v/est});}
+    c.sort((x,y)=>y.roi-x.roi||y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
+    yield* evalList(c.slice(0,48));}
   return out.sort((x,y)=>x.pb-y.pb||y.mo-x.mo);}
+function optxPlan(){const g=optxPlanRun(false);for(;;){const s=g.next();if(s.done)return s.value;}}
 // The build itself: the player's own order (orderDf / orderCable), muted, so it costs what the click costs. true if laid.
 function optxBuild(q){const n0=S.links.length,c0=S.cash;
   opsQuiet(()=>{const ui={p:UI.pending,m:UI.lmode,s:UI.dfSrc,y:UI.dfSys,d:UI.seaDesign,t:UI.seaterminal,e:UI.seaengineering,r:UI.dfStr,h:UI.dfHc};UI.dfStr=UI.dfHc=false;
@@ -106,12 +117,12 @@ const optxLine=e=>{const parts=e.r.map(([k,n,w])=>trn(OPS_SAY[k],n,{where:w.map(
 function* optxRun(d){if(!optxOn())return;const T=S.optx;opsMonth(d);const y=Math.floor(d/365);if(y!==T.yr){T.yr=y;T.spent=0;}
   T.jobs=T.jobs.filter(id=>S.links.some(l=>l.id===id&&l.ready>d));
   const X=opsShift();yield* opsOrders(OPS_ORDER.filter(opsTeam),X,'optx');
-  if(d%7===2||(T.mode==='auto'&&!optxBusy())){const plan=optxPlan();yield DAY_REST;
+  if(d%7===2||(T.mode==='auto'&&!optxBusy())){const plan=yield* optxPlanRun(d%7!==2);yield DAY_REST;
     if(T.mode==='auto'){for(const q of plan){if(optxBusy())break;if(q.cost>optxLeft()||S.cash-q.cost<S.ops.floor)continue;const c0=S.cash,m0=opsMoNow();if(optxBuild(q)){X.did('build',q.a+'|'+q.b);X.up+=c0-S.cash;X.mo+=opsMoNow()-m0;X.dirty=true;}}}
     else{const old=new Set(T.prop.map(p=>p.k));T.prop=plan.slice(0,OPTX_PROPS);const nw=T.prop.find(p=>!old.has(p.k));
       if(nw)toast(esc(tr('optx.prop_new',{route:cmRouteName(nw),n:nw.pb})),'info',[{l:tr('optx.title'),act:'optxOpen',args:{}}]);}}
   const m=optxOops(d);if(m){X.dirty=true;toast(esc(optxMissLine(m)),'warn',[{l:tr('optx.title'),act:'optxOpen',args:{}}]);logNote(esc(optxMissLine(m)),'',[],{a:'optx'});}
-  if(X.dirty)yield;
+  if(X.dirty&&!(!window.__TUBES_TEST__&&UI.speed>=4&&S.links.length>=200))yield;
   const e={d,r:[]};for(const [k,x] of X.r)e.r.push([k,x.n,x.w]);if(X.broke.size)e.r.push(['broke',X.broke.size,[...X.broke]]);if(m)e.m=m;
   if(X.up)e.up=Math.round(X.up);if(Math.round(X.mo))e.mo=Math.round(X.mo);
   if(e.r.length||e.m){T.log.unshift(e);T.log.length=Math.min(T.log.length,OPTX_LOG);}}

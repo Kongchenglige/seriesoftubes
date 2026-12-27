@@ -485,8 +485,8 @@ const OPS_RUN={
    // 2. Open at most one new profitable city per pace interval, only while the network itself is profitable.
    if(S.ops.expDay>=0&&S.day-S.ops.expDay<pace)return;
    const needDual=dual&&anchors.length>=2;
-   let best=null,miss=null;
-   for(const C of CITIES){const b=C.id;if(S.pops[b]||!cityOn(b)||(cnCity(b)&&!cnOk())||osOn(b))continue;
+   let best=null,miss=null,scanN=0;
+   for(const C of CITIES){if(++scanN%32===0)yield;const b=C.id;if(S.pops[b]||!cityOn(b)||(cnCity(b)&&!cnOk())||osOn(b))continue;
      const rev=bbRevMo(b),popFixed=popMo(b)+RG[0].mo+stdMo+(ruCity(b)?RU_BOX_MO:0),trMo=estTrMo(b),maxNet=rev-popFixed-trMo;
      if(!(maxNet>0))continue;
      const baseUp=popCost(b)+stdCost+bbCost(b);if(baseUp/maxNet>pay)continue;
@@ -789,7 +789,8 @@ function* opsRun(d){if(!opsHired())return;const O=S.ops;opsMonth(d);
     e.f=f;e.c=c;toast(esc(opsFFLine(e)),'',[{l:tr('ops.ops'),act:'opsOpen',args:{}}]);}}
   if(X.up)e.up=Math.round(X.up);if(Math.round(X.mo))e.mo=Math.round(X.mo);
   // Stopping at a budget changes nothing a route depends on: no recompute for that.
-  if(X.dirty)yield;
+  const fastSkip=!window.__TUBES_TEST__&&UI.speed>=4&&S.links.length>=200&&!['expand','expdual','routers','repair','vxcup'].some(k=>X.r.has(k));
+  if(X.dirty&&!fastSkip)yield;
   if(e.r.length||e.f!==undefined){O.log.unshift(e);O.log.length=Math.min(O.log.length,OPS_LOG);}
   // The day's detail stays in the Ops sheet; the NOC gets one notice a week (above).
   const W=O.wk;for(const [k,n,ws] of e.r){W.n[k]=(W.n[k]||0)+n;const a=W.wh[k]||(W.wh[k]=[]);for(const x of ws)if(a.length<3&&!a.includes(x))a.push(x);}
