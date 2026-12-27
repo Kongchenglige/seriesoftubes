@@ -1016,21 +1016,27 @@ const OPS_RUN={
  // only those past their term: the intern does not sign off early termination fees (#561).
  // Loads must include what this shift already did (a customer just signed, a repair): opsRun() routes first if a
  // job changed the network and anything could go (opsDecomWaits()).
- *decom(X){const keep=opsP('decom','keep');
+ *decom(X){const keep=opsP('decom','keep'),qh=qlHotSet(),bizL=new Set(S.biz.map(b=>b.link).filter(Boolean));
    const bz=S.biz.filter(b=>(b.reqs||[]).some(k=>k==='diverse'||k==='sharks'||k==='lat')&&b.city2);
    const latKeep=qlKind()==='lat'?new Set(qlRoutes().flatMap(r=>{const p=[r.a,...qlVia(r.a,r.b),r.b],o=[];for(let i=0;i<p.length-1;i++)o.push(p[i]<p[i+1]?p[i]+'|'+p[i+1]:p[i+1]+'|'+p[i]);return o;})):null;
-   let was=null;
-   for(const ls of opsPairs().values()){if(ls.length<2)continue;const live=ls.filter(l=>!linkDown(l)),act=live.filter(l=>!l.standby),big=act.reduce((a,l)=>!a||capOf(l)>capOf(a)?l:a,null);if(!big)continue;
-     let cap=act.reduce((a,l)=>a+capOf(l),0);const load=act.reduce((a,l)=>a+((R.load&&R.load[l.id])||0),0);
-     const kPair=edgeKey(big),bigLat=latKeep&&latKeep.has(kPair)?linkLat(big):-Infinity;
-     const small=act.filter(l=>l!==big&&l.kind==='wave'&&!l.premium&&l.day<S.day&&capOf(l)<capOf(big)&&!etfL(l)&&!(latKeep&&latKeep.has(kPair)&&linkLat(l)<bigLat-1e-6)&&!S.biz.some(b=>b.link===l.id)).sort((a,b)=>capOf(b)-capOf(a));
+   const waveAt=S.ops.on.waveup?(S.ops.on.lean&&opsP('lean','tidy')?Math.min(opsP('waveup','at')/100,0.65):opsP('waveup','at')/100):0.8;
+   let was=null,done=0;
+   for(const ls of opsPairs().values()){if(ls.length<2||done>=64)continue;const live=ls.filter(l=>!linkDown(l)),act=live.filter(l=>!l.standby),big=(act.length?act:live).reduce((a,l)=>!a||capOf(l)>capOf(a)?l:a,null);if(!big)continue;
+     let cap=act.reduce((a,l)=>a+capOf(l),0);const load=live.reduce((a,l)=>a+((R.load&&R.load[l.id])||0),0);
+     const kPair=edgeKey(big),bigCap=capOf(big),bigLat=latKeep&&latKeep.has(kPair)?linkLat(big):-Infinity,hotN1=qh.L.has(kPair);
+     const small=live.filter(l=>l!==big&&l.kind==='wave'&&!l.premium&&!(l.day>=S.day)&&capOf(l)<=bigCap&&!etfL(l)&&!(latKeep&&latKeep.has(kPair)&&linkLat(l)<bigLat-1e-6)&&!bizL.has(l.id)&&(!hotN1||(!l.standby&&capOf(l)<bigCap))).sort((a,b)=>(a.standby?1:0)-(b.standby?1:0)||capOf(b)-capOf(a));
      // The spare is there for when the big link's trench is cut, so it has to live in another trench.
      if(keep&&small.length){const bu=srlgsOf(big),i=small.findIndex(l=>!srlgsOf(l).some(r=>bu.includes(r)));small.splice(Math.max(0,i),1);}
-     for(const l of small.reverse()){if(cap-capOf(l)<load*1.25)break;
+     let didPair=false;
+     for(const l of small.reverse()){if(done>=64)break;
+       const c=capOf(l),isSb=!!l.standby,need=c<bigCap?load*1.25:Math.max(load*1.25,S.ops.on.waveup?load/Math.max(0.2,waveAt*0.85):0);
+       if((isSb?cap:cap-c)<need)continue;
        let safe=true,checked=false;
        if(bz.length){if(opsDecomDom(l,bz,live))safe=true;else{checked=true;if(!was)was=bz.filter(promiseCheck());safe=opsDecomSafe(l,was);}}
        if(!safe){if(checked)yield;continue;}
-       cap-=capOf(l);UI.confirm=l.id;X.pay('decom',()=>ACT.rmLink({id:l.id}));if(!S.links.includes(l)){X.did('decom',l.a+'|'+l.b);was=null;const ix=live.indexOf(l);if(ix>=0)live.splice(ix,1);}yield;}}},
+       if(!isSb)cap-=c;UI.confirm=l.id;X.pay('decom',()=>ACT.rmLink({id:l.id}));
+       if(!S.links.includes(l)){X.did('decom',l.a+'|'+l.b);was=null;didPair=true;done++;const ix=live.indexOf(l);if(ix>=0)live.splice(ix,1);}}
+     if(didPair)yield;}},
 };
 // Line system swaps per shift, and how many fibers a shift may test for one: each test routes the whole network once,
 // so a shift costs at most one routing more, and only on a night with a fiber to try. A fiber that failed the test is not tested again for a week
@@ -1081,8 +1087,8 @@ function promiseCheck(){let dg=null,ti=null,lg=null;const dv=new Map(),ld=new Ma
 // The links between each pair of cities, VXCs left out.
 function opsPairs(){const by=new Map();for(const l of S.links)if(l.kind!=='vxc'){const k=edgeKey(l);(by.get(k)||by.set(k,[]).get(k)).push(l);}return by;}
 function opsDecomWaits(){const keep=opsP('decom','keep'),bizL=new Set(S.biz.map(b=>b.link).filter(Boolean));
-  for(const ls of opsPairs().values()){if(ls.length<2)continue;const live=ls.filter(l=>!linkDown(l)),big=live.reduce((a,l)=>!a||capOf(l)>capOf(a)?l:a,null);if(!big)continue;
-    let n=0;for(const l of live)if(l!==big&&l.kind==='wave'&&!l.standby&&!l.premium&&capOf(l)<capOf(big)&&!etfL(l)&&!bizL.has(l.id))n++;
+  for(const ls of opsPairs().values()){if(ls.length<2)continue;const live=ls.filter(l=>!linkDown(l)),act=live.filter(l=>!l.standby),big=(act.length?act:live).reduce((a,l)=>!a||capOf(l)>capOf(a)?l:a,null);if(!big)continue;
+    let n=0;for(const l of live)if(l!==big&&l.kind==='wave'&&!l.premium&&capOf(l)<=capOf(big)&&!etfL(l)&&!bizL.has(l.id))n++;
     if(n>(keep?1:0))return true;}
   return false;}
 const OPS_ORDER=['repair','infra','routers','transit','ports','vxcup','fabric','optup','pair','optmod','optics','waveup','caches','ix','pni','expand','lean','drill','decom'];
