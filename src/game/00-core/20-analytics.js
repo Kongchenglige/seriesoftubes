@@ -2,11 +2,15 @@
    Off unless ANALYTICS.host is set. Fill in your collector when you self-host the game.
    Inside the claude.ai viewer outside requests are blocked, so it only reports from your own domain. */
 const APP_VERSION='__VERSION__';
+const APP_BRANCH='__BRANCH_VERSION__';
+const APP_BUILD='__BUILD_ID__';
+const APP_BUILD_TS=Number('__BUILD_TS__')||0;
 // Filled in by scripts/build.sh from CHANGELOG.md for this version.
 const RELEASE_NOTES=/*__RELEASE_NOTES__*/[];
 // A big release's story, shown in full in "What's new" (paragraphs; **bold** allowed). Empty for most releases.
 const RELEASE_STORY=/*__RELEASE_STORY__*/[];
 const IS_DEV=APP_VERSION.startsWith('__');
+const appVerLabel=()=>!IS_DEV&&APP_BUILD&&!APP_BUILD.startsWith('__')&&APP_BUILD!==APP_VERSION?`v${APP_VERSION} · ${APP_BUILD}`:`v${APP_VERSION}`;
 // Only report from the real site and from the iPhone/iPad app (LIVE, 15-live.js); previews, localhost and the Claude
 // viewer stay silent. The app counts as a site of its own, app.seriesoftub.es, so its players show apart from the web's.
 const ANALYTICS={host:LIVE||/(^|\.)seriesoftub\.es$/.test(location.hostname)&&!/[?&]noc=/.test(location.search)?'https://stats.seriesoftub.es':'',site:LIVE?'app.seriesoftub.es':'seriesoftub.es'};

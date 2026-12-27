@@ -43,8 +43,8 @@ Object.assign(ACT,{
   <div class="menu-tiles">${[['🗂️',tr('slots.your_networks'),'toTitle'],['🧩',tr('puzzles.puzzles'),'puzzleMenu'],['🏆',tr('common.scenarios'),'scenarios'],['🧑‍💻',tr('ops.standing_orders'),'opsOpen'],['🧰',tr('utilities.title'),'utilities'],['📸',tr('common.share'),'share'],['⚙️',tr('common.settings'),'settings'],...fuMenuTile(),['❓',tr('common.how_to_play'),'help'],...(saveFailing()?[]:[['💾',tr('common.export_save'),'exportSave']])].map(([i,l,a])=>`<button class="mtile" data-act="${a}"><i aria-hidden="true">${i}</i><span>${l}</span></button>`).join('')}${soundTile()}${LIVE?'':`<button class="mtile hide-sm" data-act="nocWindow" title="${tr('noc.open_in_its_own_window')}"><i aria-hidden="true">🖥️</i><span>${tr('menu.noc_in_its_own_window')}</span></button>`}</div>
   <p class="menu-links">${[[tr('common.import_a_save'),'importPick'],[tr('transfer.send_to_another_device'),'xfer'],RELEASE_NOTES.length?[tr('common.what_s_new_in_v',{v:esc(APP_VERSION)}),'whatsNewShow']:null,[tr('common.start_a_new_network'),'resetAsk']].filter(Boolean).map(([l,a])=>`<button class="lnk" data-act="${a}">${l}</button>`).join(' · ')}</p>
   </div><div class="menu-plugs${LIVE?'':' three'}">${LIVE?`<a class="mplug" href="${SIGNAL}" target="_blank" rel="noopener">💬 ${tr('modal_and_names.join_the_noc_chat')} →</a><a class="mplug" href="${ISSUES}" target="_blank" rel="noopener">🐛 ${tr('modal_and_names.found_a_bug_or_have_an')} →</a>`:`<a class="mplug" href="${SIGNAL}" target="_blank" rel="noopener"><i aria-hidden="true">💬</i>${tr('modal_and_names.join_the_noc_chat')}</a><a class="mplug" href="${ISSUES}" target="_blank" rel="noopener"><i aria-hidden="true">🐛</i>${tr('modal_and_names.found_a_bug_or_have_an')}</a><a class="mplug asplug" href="${APP_STORE}" target="_blank" rel="noopener"><img src="icon-192.png" alt="" width="26" height="26">${tr('title.iphone_and_ipad_app')}</a>`}</div>`);},
- settings:()=>{UI.setOpen=true;openModal(settingsHtml());},
- settingsClose:()=>{UI.setOpen=false;if(!S||!UI.started)showTitle();else closeModal();},
+ settings:()=>{UI.setOpen=true;UI.updMsg='';openModal(settingsHtml());},
+ settingsClose:()=>{UI.setOpen=false;UI.updMsg='';if(!S||!UI.started)showTitle();else closeModal();},
  prefSet:({v})=>{const [k,b]=String(v).split(':');if(!own(PREF_DEF,k))return;setPref(k,b==='1');UI.drawnAt=0;sfx('click');refreshSettings();},
  // Notifications: f folds the topics open, p:preset, c:topic:level, z:topic (pause on trouble), m:topic (only log these,
  // from the toast itself: its toasts go, and an Undo puts the topic back as it was).
@@ -60,8 +60,9 @@ Object.assign(ACT,{
  vpSet:({v})=>{diagOn(v==='on');refreshSettings();},
  resetAsk:()=>openModal(`<h2 style="font-size:26px">${tr('game_and_settings.start_a_new_network')}</h2><p class="tagline">${tr('game_and_settings.name_and_everything_it_owns_will',{name:esc(S?S.name:tr('common.your_network'))})}</p><div class="btns">${btn(tr('game_and_settings.delete_and_start_over'),'newgame',{},'red big')}${btn(tr('common.keep_playing'),'closeModal',{},'ghost big')}</div>`),
  whatsNewShow:()=>whatsNew(true,true),
- updateNow:()=>{save(true);location.reload();},
- updateLater:()=>{$('update').hidden=true;UI.updLater=Date.now();},
+ updateNow:()=>{save(true);const go=()=>location.reload();if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistration){Promise.race([navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}),new Promise(r=>setTimeout(r,350))]).finally(go);}else go();},
+ updateLater:()=>{$('update').hidden=true;UI.updLater=Date.now();UI.updLaterKey=UI.updAvailKey||null;},
+ updateCheck:()=>{checkUpdate(true);},
  // The app's update is in the App Store: its page opens there (the app hands links that leave the game to iOS).
  appStoreOpen:()=>{if(UI.asUrl){save(true);window.open(UI.asUrl,'_blank','noopener');}$('update').hidden=true;},
  helpClose:()=>{if(UI.started)closeModal();else showTitle();},

@@ -1155,5 +1155,5 @@ const API_DENY={
   fuOpen:'fed',fuClose:'fed',fuJoin:'fed',fuJoinTyped:'fed',fuLeave:'fed',fuQuit:'fed',fuShare:'fed',fuMute:'fed',fuMoveGo:'files',fuOpKeyGo:'fed',fuOpKeyDel:'fed',fuQ:'fed',fuFilt:'fed',fuBoards:'fed',fuNote:'fed',fuFold:'fed',fuOpSign:'fed',fuOpHide:'fed',fuOpShun:'fed',fnmZoom:'fed',fnmPeers:'fed',
   fuReport:'fed',fuRepBack:'fed',fuRepPick:'fed',fuRepGo:'fed',fuRepWho:'fed',
   fsSet:'fed',fsPick:'fed',
-  install:'browser',share:'browser',shareDl:'browser',shareGo:'browser',traceCopy:'browser',appStoreOpen:'browser',updateLater:'browser',updateNow:'browser',wsShare:'browser',pzShare:'browser',xferLink:'browser',xferShare:'browser',
+  install:'browser',share:'browser',shareDl:'browser',shareGo:'browser',traceCopy:'browser',appStoreOpen:'browser',updateCheck:'browser',updateLater:'browser',updateNow:'browser',wsShare:'browser',pzShare:'browser',xferLink:'browser',xferShare:'browser',
 };

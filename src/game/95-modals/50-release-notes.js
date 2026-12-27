@@ -9,14 +9,38 @@ function notesHtml(ns,ver){if(RELEASE_STORY.length&&ver===APP_VERSION&&ns===RELE
   return `<ul class="notes">${ns.slice(0,NOTE_MAX).map(n=>`<li>${esc(slimNote(n))}</li>`).join('')}${more?`<li class="meta">${trn('release_notes.and_n_more_change',more)}</li>`:''}</ul>`+
     (notesLong(ns)?`<p style="margin:6px 0 0"><a class="b pink sm" href="https://github.com/fjaeckel/seriesoftubes/releases/tag/v${esc(ver)}" target="_blank" rel="noopener">${tr('release_notes.read_the_full_notes_on_github')}</a></p>`:'');}
 function newerVer(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
-// While the game is open, look for a newer release now and then and offer a reload.
-function checkUpdate(){
-  if(IS_DEV||location.protocol==='file:'||!window.fetch)return;const now=Date.now();if(now-(UI.updChecked||0)<60000)return;UI.updChecked=now;
+function newerBranch(a,b){if(!a||!b||a===b)return false;const pa=String(a).match(/^([a-zA-Z_-]*)(.*)$/),pb=String(b).match(/^([a-zA-Z_-]*)(.*)$/);if(!pa||!pb||pa[1]!==pb[1])return false;const x=pa[2].split('.').map(Number),y=pb[2].split('.').map(Number);if(x.some(isNaN)||y.some(isNaN))return false;const n=Math.max(x.length,y.length);for(let i=0;i<n;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
+function pickWebUpdate(j,cur){
+  if(!j||typeof j!=='object'||(!j.version&&!j.build))return null;
+  const c=cur||{version:APP_VERSION,branch:APP_BRANCH,build:APP_BUILD,buildTs:APP_BUILD_TS};
+  const hasV=!!j.version&&!!c.version&&!String(c.version).startsWith('__');
+  if(hasV&&newerVer(c.version,j.version))return null;
+  const upNew=hasV&&newerVer(j.version,c.version);
+  const hasB=!!j.branch&&!!c.branch&&!String(c.branch).startsWith('__');
+  if(!upNew&&hasB&&newerBranch(c.branch,j.branch))return null;
+  const brNew=!upNew&&hasB&&newerBranch(j.branch,c.branch);
+  const bTs=Number(j.buildTs)||0,cTs=Number(c.buildTs)||0;
+  const bldNew=!upNew&&!brNew&&!!j.build&&!!c.build&&!String(c.build).startsWith('__')&&j.build!==c.build&&(!(bTs>0&&cTs>0)||bTs>cTs);
+  if(!upNew&&!brNew&&!bldNew)return null;
+  return {kind:upNew?'upstream':brNew?'branch':'build',version:j.version||c.version,branch:j.branch||'',build:j.build||j.version,note:upNew?((j.notes||[])[0]||''):(j.branchNote||(j.notes||[])[0]||'')};
+}
+// While the game is open, look for a newer upstream or branch build now and then and offer a reload.
+function checkUpdate(force,silent){
+  const manual=!!force&&!silent;
+  const curId=APP_BUILD&&!APP_BUILD.startsWith('__')?APP_BUILD:APP_VERSION;
+  const say=(m,kind)=>{UI.updMsg=m;refreshSettings();toast(esc(m),kind);};
+  if(IS_DEV||location.protocol==='file:'||!window.fetch){if(manual)say(tr('release_notes.up_to_date',{b:curId}),'');return;}
+  const now=Date.now();if(!force&&now-(UI.updChecked||0)<60000)return;UI.updChecked=now;
   if(LIVE)return appStoreCheck(now);
-  fetch('/version.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
-    if(!j||!j.version||!newerVer(j.version,APP_VERSION))return;if(UI.updLater&&now-UI.updLater<6*3600*1000)return;
-    const top=(j.notes||[])[0]||'';$('update').innerHTML=`<div class="tx"><b>${tr('release_notes.series_of_tubes_v_is_out',{v:esc(j.version)})}</b>${top?`<br>${esc(top.length>120?top.slice(0,117)+'…':top)}`:''}<br><span class="meta">${tr('release_notes.your_game_is_saved_automatically')}</span></div>${btn(tr('common.reload_now'),'updateNow',{},'pink sm')}${btn(tr('common.later'),'updateLater',{},'ghost sm')}`;$('update').hidden=false;
-  }).catch(()=>{});
+  fetch('/version.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+    const u=pickWebUpdate(j);
+    if(!u){if(manual)say(tr('release_notes.up_to_date',{b:curId}),'good');return;}
+    if(!force&&UI.updLater&&UI.updLaterKey===u.build&&now-UI.updLater<2*3600*1000)return;
+    UI.updAvailKey=u.build;if(UI.updMsg){UI.updMsg='';refreshSettings();}
+    const head=u.kind==='upstream'?tr('release_notes.series_of_tubes_v_is_out',{v:esc(u.version+(u.build&&u.build!==u.version?' · '+u.build:''))}):tr('release_notes.branch_update_is_out',{b:esc(u.build),v:esc(u.version)});
+    const top=u.note||'';
+    $('update').innerHTML=`<div class="tx"><b>${head}</b>${top?`<br>${esc(top.length>120?top.slice(0,117)+'…':top)}`:''}<br><span class="meta">${tr('release_notes.your_game_is_saved_automatically')}</span></div>${btn(tr('common.reload_now'),'updateNow',{},'pink sm')}${btn(tr('common.later'),'updateLater',{},'ghost sm')}`;$('update').hidden=false;
+  }).catch(()=>{if(manual)say(tr('release_notes.update_check_failed'),'bad');});
 }
 
 /* The app updates through the App Store, not by reloading (its /version.json is the copy it carries). It asks Apple's

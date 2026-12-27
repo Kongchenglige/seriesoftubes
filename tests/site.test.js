@@ -27,6 +27,94 @@ test('no notice for the same or an older version, a strange version, no result, 
 });
 })();
 
+// ─── web-update ────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { load } = require('./harness');
+
+const root = path.join(__dirname, '..');
+
+test('newerBranch and pickWebUpdate detect upstream, branch and commit-build updates without downgrades', () => {
+  const { ev, errors } = load();
+  const pick = (j, cur) => JSON.parse(ev(`JSON.stringify(pickWebUpdate(${JSON.stringify(j)},${JSON.stringify(cur)}))`));
+  assert.equal(ev("newerBranch('cn.2','cn.1')"), true);
+  assert.equal(ev("newerBranch('cn.10','cn.2')"), true);
+  assert.equal(ev("newerBranch('cn.1','cn.1')"), false);
+  assert.equal(ev("newerBranch('cn.1','cn.2')"), false);
+  assert.equal(ev("newerBranch('eu.2','cn.1')"), false, 'different branch prefixes are not compared');
+
+  const cur = { version: '5.21.0', branch: 'cn.1', build: 'cn.1+aaaaaaa', buildTs: 1000 };
+  assert.equal(pick({ version: '5.21.0', branch: 'cn.1', build: 'cn.1+aaaaaaa', buildTs: 1000 }, cur), null, 'same build');
+  assert.deepEqual(pick({ version: '5.22.0', branch: 'cn.1', build: 'cn.1+bbbbbbb', buildTs: 1100, notes: ['Upstream fix'] }, cur),
+    { kind: 'upstream', version: '5.22.0', branch: 'cn.1', build: 'cn.1+bbbbbbb', note: 'Upstream fix' });
+  assert.equal(pick({ version: '5.20.0', branch: 'cn.9', build: 'cn.9+zzzzzzz', buildTs: 9999 }, cur), null, 'never downgrade upstream');
+  assert.deepEqual(pick({ version: '5.21.0', branch: 'cn.2', build: 'cn.2+bbbbbbb', buildTs: 1100, branchNote: 'CN branch bump' }, cur),
+    { kind: 'branch', version: '5.21.0', branch: 'cn.2', build: 'cn.2+bbbbbbb', note: 'CN branch bump' });
+  assert.equal(pick({ version: '5.21.0', branch: 'cn.0', build: 'cn.0+zzzzzzz', buildTs: 9999 }, cur), null, 'never downgrade branch');
+  assert.deepEqual(pick({ version: '5.21.0', branch: 'cn.1', build: 'cn.1+bbbbbbb', buildTs: 1050, branchNote: 'Hotfix commit' }, cur),
+    { kind: 'build', version: '5.21.0', branch: 'cn.1', build: 'cn.1+bbbbbbb', note: 'Hotfix commit' });
+  assert.equal(pick({ version: '5.21.0', branch: 'cn.1', build: 'cn.1+old0000', buildTs: 900 }, cur), null, 'stale CDN edge timestamp ignored');
+  assert.deepEqual(errors, []);
+});
+
+test('shipped page checks /version.json?t=... with no-store, prompts reload, snoozes per build, and exposes manual check in Settings', async () => {
+  const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'tubes-upd-'));
+  execFileSync(process.execPath, ['scripts/build.js'], {
+    cwd: root,
+    env: { ...process.env, OUT, VERSION: '5.21.0', BRANCH_VERSION: 'cn.1', BUILD_COMMIT: '1111111', BUILD_TS: '1000', BUILD_DATE: '2026-12-27' },
+  });
+  const { ev, errors } = load({ file: path.join(OUT, 'index.html') });
+  assert.equal(ev('APP_VERSION'), '5.21.0');
+  assert.equal(ev('APP_BRANCH'), 'cn.1');
+  assert.equal(ev('APP_BUILD'), 'cn.1+1111111');
+  assert.equal(ev('APP_BUILD_TS'), 1000);
+  assert.equal(ev('appVerLabel()'), 'v5.21.0 · cn.1+1111111');
+
+  // Settings shows upstream + branch version and the manual check button.
+  ev('ACT.settings({})');
+  assert.match(ev("$('modalCard').textContent"), /5\.21\.0/);
+  assert.match(ev("$('modalCard').textContent"), /cn\.1\+1111111/);
+  assert.ok(ev("!!document.querySelector('#modalCard [data-act=\"updateCheck\"]')"));
+
+  // Mock fetch to return up-to-date first -> manual check updates Settings inline + toast, banner stays hidden.
+  ev(`window.__fetches=[];window.__remote={version:'5.21.0',branch:'cn.1',build:'cn.1+1111111',buildTs:1000};
+    window.fetch=(u,o)=>{__fetches.push({u,o});return Promise.resolve({ok:true,json:()=>Promise.resolve(__remote)});};`);
+  ev(`document.querySelector('#modalCard [data-act="updateCheck"]').click()`);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(ev('__fetches.length'), 1);
+  assert.match(ev('__fetches[0].u'), /^\/version\.json\?t=\d+$/);
+  assert.equal(ev('__fetches[0].o.cache'), 'no-store');
+  assert.equal(ev("$('update').hidden"), true);
+  assert.match(ev("$('modalCard').textContent"), /latest version \(cn\.1\+1111111\)/);
+
+  // Newer commit build arrives while Settings modal is still open -> banner pops up and its button is clickable over the modal.
+  ev(`window.__remote={version:'5.21.0',branch:'cn.1',build:'cn.1+2222222',buildTs:2000,branchNote:'Add auto update prompt'};UI.updChecked=0;checkUpdate(false);`);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(ev("$('update').hidden"), false);
+  assert.match(ev("$('update').textContent"), /cn\.1\+2222222/);
+  assert.match(ev("$('update').textContent"), /Add auto update prompt/);
+  assert.ok(ev("!!document.querySelector('#update [data-act=\"updateNow\"]')"));
+
+  // Real click on "Later" inside #update works even with #modal open, snoozes the same build, and a newer deploy breaks through snooze.
+  ev(`document.querySelector('#update [data-act="updateLater"]').click()`);
+  assert.equal(ev("$('update').hidden"), true, '#update button works while Settings modal is open');
+  ev('UI.updChecked=0;checkUpdate(false);');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(ev("$('update').hidden"), true, 'same build stays snoozed');
+  ev(`window.__remote={version:'5.21.0',branch:'cn.2',build:'cn.2+3333333',buildTs:3000,branchNote:'Newer branch release'};UI.updChecked=0;checkUpdate(false);`);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(ev("$('update').hidden"), false, 'newer build breaks through snooze');
+  assert.match(ev("$('update').textContent"), /cn\.2\+3333333/);
+  ev('ACT.settingsClose({})');
+  assert.deepEqual(errors, []);
+});
+})();
+
 // ─── build ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 const test = require('node:test');
@@ -48,6 +136,33 @@ test('build stamps version and date into the site', () => {
   for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'site.webmanifest', 'robots.txt', 'images/og-image.png', '404.html', 'CNAME', 'version.json', 'federation/servers.json', 'federation/relay.json']) {
     assert.ok(fs.existsSync(path.join(OUT, f)), `${f} is shipped`);
   }
+});
+
+test('build stamps distinct branch/commit identities and cache keys across fork deploys', () => {
+  const buildWith = (commit, ts, note) => {
+    execFileSync(process.execPath, ['scripts/build.js'], {
+      cwd: root,
+      env: { ...process.env, OUT, VERSION: '5.21.0', BRANCH_VERSION: 'cn.1', BUILD_COMMIT: commit, BUILD_TS: String(ts), BRANCH_NOTE: note, BUILD_DATE: '2026-12-27' },
+    });
+    return {
+      v: JSON.parse(fs.readFileSync(path.join(OUT, 'version.json'), 'utf8')),
+      sw: fs.readFileSync(path.join(OUT, 'sw.js'), 'utf8'),
+      html: fs.readFileSync(path.join(OUT, 'index.html'), 'utf8'),
+    };
+  };
+  const a = buildWith('aaaaaaa', 1700000000, 'First fork build');
+  const b = buildWith('bbbbbbb', 1700000060, 'Second fork build');
+  assert.equal(a.v.upstream, '5.21.0');
+  assert.equal(a.v.branch, 'cn.1');
+  assert.equal(a.v.commit, 'aaaaaaa');
+  assert.equal(a.v.build, 'cn.1+aaaaaaa');
+  assert.equal(a.v.buildTs, 1700000000);
+  assert.equal(a.v.branchNote, 'First fork build');
+  assert.match(a.sw, /CACHE = 'sot-5\.21\.0-cn\.1-aaaaaaa'/);
+  assert.match(a.sw, /\/i18n\/zh\.js\?v=5\.21\.0-cn\.1-aaaaaaa/);
+  assert.match(a.html, /i18n\/.*v=5\.21\.0-cn\.1-aaaaaaa/);
+  assert.notEqual(a.v.build, b.v.build);
+  assert.match(b.sw, /CACHE = 'sot-5\.21\.0-cn\.1-bbbbbbb'/);
 });
 
 test('the shipped page is minified, and its scripts still compile', () => {
