@@ -5,8 +5,8 @@
    per network, opened once a window says hello, so other games' tabs never unpack them. With no window nothing is sent. */
 const NOC_HB=3000,NOC_LOST=10000,NOC_GAP=1000;
 // What a click in the window does: changes only its own view, or runs in the game. Every button the dashboard draws is in one list.
-const NOC_LOCAL=['chartToggle','connCity','connF','connNet','connSort','custCity','custF','custSort','dashClose','dashRow','dashSort','dashTab','ddosF','hsNocMore','hsNocSort','infraCity','infraF','infraHot','infraSort','listMore','popsReg','popsSort','rtrCity','rtrFs','rtrReg','wrActSet','wrArm','wrClear','wrField','wrFocus','wrMatchAdd','wrMatchDel','wrPane','wrPlace','wrPoint','wrSend','wrTap','wrTutOff','wrUnit'];
-const NOC_GO=['addCh','addPair','addRouter','buyIx','buyNni','buyTransit','cache','connCancel','custGo','dashLink','dashPop','ddosEngage','downIx','downP','downT','goConn','hackback','hsColo','hsColoOut','hsNocGo','hsPlanGo','hsRegion','hsUtil','hsZone','lagIx','lagNni','lagP','lagT','launchBB','leaseSwap','marketOpen','mktCfg','mktFloorLow','mktHold','mktPreset','mktRoute','netFocus','opsOpen','pmOpen','pni','pniAllOpen','pniChase','popGo','rKeep','rgFav','rmCh','routingOpen','rtbh','spareBuy','spareSell','unrtbh','upLink','upRouter','utilities','wrClose','wrCmd','wrDelAll','wrDelRule','wrDeploy','wrDivert','wrKnob','wrOpen','wrPause','wrPost','wrRtbh','wrSpeed'];
+const NOC_LOCAL=['chartToggle','connCity','connF','connNet','connSort','custCity','custF','custSort','custType','dashClose','dashRow','dashSort','dashTab','ddosF','hsNocMore','hsNocSort','infraCity','infraF','infraHot','infraSort','listMore','popsReg','popsSort','rtrCity','rtrFs','rtrReg','wrActSet','wrArm','wrClear','wrField','wrFocus','wrMatchAdd','wrMatchDel','wrPane','wrPlace','wrPoint','wrSend','wrTap','wrTutOff','wrUnit'];
+const NOC_GO=['addCh','addPair','addRouter','buyIx','buyNni','buyTransit','cache','connCancel','custGo','dashLink','dashPop','ddosEngage','downIx','downP','downT','dropBizBulk','goConn','hackback','hsColo','hsColoOut','hsNocGo','hsPlanGo','hsRegion','hsUtil','hsZone','lagIx','lagNni','lagP','lagT','launchBB','leaseSwap','marketOpen','mktCfg','mktFloorLow','mktHold','mktPreset','mktRoute','netFocus','opsOpen','pmOpen','pni','pniAllOpen','pniChase','popGo','rKeep','rgFav','rmCh','routingOpen','rtbh','spareBuy','spareSell','unrtbh','upLink','upRouter','utilities','wrClose','wrCmd','wrDelAll','wrDelRule','wrDeploy','wrDivert','wrKnob','wrOpen','wrPause','wrPost','wrRtbh','wrSpeed'];
 const NOC={win:false,id:null,ctl:null,st:null,stId:null,peer:false,until:0,dirty:false,sent:0,speed:1,hid:false,yoAt:0,gone:false};
 {const id=RW_IN?null:new URLSearchParams(location.search).get('noc');if(slotOkId(id)){NOC.win=true;NOC.id=id;}}
 if(!RW_IN)try{if(typeof BroadcastChannel==='function'){NOC.ctl=new BroadcastChannel('sot-noc');NOC.ctl.onmessage=e=>{const m=e.data;if(!m||typeof m!=='object'||!slotOkId(m.id))return;if(NOC.win)nocWinMsg(m);else nocGameMsg(m);};}}catch(e){}
@@ -34,7 +34,7 @@ function nocRun(m,now){const ts=[],t=toast;
   if(!$('modal').hidden){nocPost({t:'res',id:m.id,ts:[[tr('noc.the_game_has_a_dialog_open'),'bad']]});return;}
   const a=m.args&&typeof m.args==='object'?m.args:{};
   toast=(h,k,x,o)=>{ts.push([h,k]);return t(h,k,x,o);};
-  try{if(m.act==='connCancel')UI.confirm='cc:'+a.k+':'+a.id;ACT[m.act](a);}catch(e){console.error('[tubes] NOC window action',m.act,e);}finally{toast=t;}
+  try{if(m.act==='connCancel')UI.confirm='cc:'+a.k+':'+a.id;else if(m.act==='dropBizBulk')UI.confirm='dbb:'+(a.scope||'')+':'+(isCity(a.city)?a.city:'')+':'+(a.type||'')+':'+(a.f||'');ACT[m.act](a);}catch(e){console.error('[tubes] NOC window action',m.act,e);}finally{toast=t;}
   NOC.dirty=true;nocSend(now);nocPost({t:'res',id:m.id,ts});}
 // ---------- in the NOC window ----------
 function nocWinMsg(m){if(m.id!==NOC.id)return;
@@ -67,6 +67,7 @@ function nocWinBoot(){i18nDom();document.body.classList.add('noc-window');UI.dta
   nocWrActs();
   ACT.dashClose=()=>{try{window.close();}catch(e){}};
   ACT.connCancel=a=>{const key='cc:'+a.k+':'+a.id;if(UI.confirm!==key){UI.confirm=key;renderDash();return;}UI.confirm=null;nocFwd('connCancel',a);};
+  ACT.dropBizBulk=a=>{const key='dbb:'+(a.scope||'')+':'+(isCity(a.city)?a.city:'')+':'+(a.type||'')+':'+(a.f||'');if(UI.confirm!==key){UI.confirm=key;renderDash();return;}UI.confirm=null;nocFwd('dropBizBulk',a);};
   try{NOC.st=new BroadcastChannel('sot-noc:'+NOC.id);NOC.st.onmessage=e=>nocWinState(e.data);}catch(e){}
   addEventListener('pagehide',()=>nocPost({t:'bye',id:NOC.id}));
   // A hidden window's timers slow right down, so the game stops sending; coming back asks for the latest.

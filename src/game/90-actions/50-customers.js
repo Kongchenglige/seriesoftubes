@@ -1,3 +1,12 @@
+function bizDroppable(b){return !(BIZ_T[b.type].event&&S.day>=b.start)&&!b.scripted;}
+function bizCityFib(c){
+  const units=new Set();
+  for(const l of S.links)if(l.kind!=='vxc'&&(l.a===c||l.b===c))for(const u of linkUnits(l))units.add(u);
+  const byId=linkIds();
+  return b=>{if(!BIZ_T[b.type].fiber||!bizDroppable(b))return false;
+    if(bCities(b).includes(c))return true;
+    const l=b.link&&byId.get(b.link);return !!l&&linkUnits(l).some(u=>units.has(u));};
+}
 Object.assign(ACT,{
  // List spare capacity with a capacity broker (#203): w waves and p spare pairs, sold as the route's market wants.
  listFiber:({id,w,p})=>{const l=S.links.find(x=>x.id===id);if(!l||l.kind!=='df'||l.ready>S.day)return;w=Math.max(0,Math.min(freeCh(l)-((l.list&&l.list.w)||0),w|0));p=l.own?Math.max(0,Math.min((pairFree(l)?1:0)-((l.list&&l.list.p)||0),p|0)):0;
@@ -25,6 +34,17 @@ Object.assign(ACT,{
    floater(CITY[o.city].x,CITY[o.city].y-30,tr('common.signed'),'#16A866');sfx('coin');after();},
  decline:({id})=>{const o=S.offers.find(x=>x.id===id);if(salesOverride(o)){after();return;}txAnswer(o,false);S.offers=S.offers.filter(x=>x.id!==id);after();},
  dropBiz:({id})=>{const b0=S.biz.find(x=>x.id===id);if(!b0)return;if(BIZ_T[b0.type].event&&S.day>=b0.start){toast(tr('customers.the_event_is_already_running_the'),'bad');sfx('err');return;}if(UI.confirm!==id){UI.confirm=id;renderPanel();return;}S.biz=S.biz.filter(b=>b.id!==id);UI.confirm=null;after();},
+ dropBizBulk:({scope,city='',type='',f=''})=>{if(!S)return;
+   const c=isCity(city)?city:'';
+   let pred=null;
+   if(scope==='fiber')pred=c?bizCityFib(c):b=>BIZ_T[b.type].fiber&&bizDroppable(b);
+   else if(scope==='filtered')pred=b=>bizDroppable(b)&&(!f||b.mood<60)&&(!c||bCities(b).includes(c))&&(!type||(type==='fiber'?BIZ_T[b.type].fiber:b.type===type));
+   else return;
+   const hit=S.biz.filter(pred);if(!hit.length)return;
+   const key='dbb:'+scope+':'+c+':'+type+':'+f;
+   if(UI.confirm!==key){UI.confirm=key;renderPanel();if($('dash')&&!$('dash').hidden)renderDash();return;}
+   const dropSet=new Set(hit);S.biz=S.biz.filter(b=>!dropSet.has(b));UI.confirm=null;
+   toast(trn('customers.bulk_dropped',hit.length),'good');sfx('click');after();if($('dash')&&!$('dash').hidden)renderDash();},
 });
 /* The renewal haggle (#178, 75-customer-lifecycle.js): match their price, meet halfway (they take it about two times
    in three), or let them go. */

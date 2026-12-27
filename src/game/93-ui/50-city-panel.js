@@ -64,6 +64,8 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
     h+=`</section><section><h3>${tr('common.business_customers')}</h3>`;
     // A first page, unhappy customers first so the cut never hides one that is about to leave.
     const bz0=S.biz.filter(b=>bCities(b).includes(c)),bz=bz0.filter(b=>b.mood<30).concat(bz0.filter(b=>!(b.mood<30))).slice(0,pnN('biz',bz0.length,5));
+    const fibCityN=S.biz.filter(bizCityFib(c)).length,fibCityKey='dbb:fiber:'+c+'::';
+    if(fibCityN)h+=`<div class="btns" style="margin-bottom:6px">${btn(UI.confirm===fibCityKey?tr('customers.really_drop_bulk',{n:fibCityN}):tr('customers.drop_city_fiber',{n:fibCityN}),'dropBizBulk',{scope:'fiber',city:c},UI.confirm===fibCityKey?'red sm':'ghost sm')}</div>`;
     if(!bz0.length)h+=`<p class="empty">${tr('city_panel.no_businesses_yet_offers_pop_up')}</p>`;
     const bizCtl=b=>{const T=BIZ_T[b.type];if(T.event||T.fiber||T.cap||T.gov||T.cloud||b.scripted)return '';
       return `<div class="btns" style="margin-top:4px">${btn(b.cap?tr('customers.throttle_off'):tr('customers.throttle_on'),'bizThrottle',{id:b.id},b.cap?'pink sm':'ghost sm')}${btn(tr('customers.reprice_free'),'bizReprice',{id:b.id,mul:0},'ghost sm')}${btn(tr('customers.hike_50'),'bizReprice',{id:b.id,mul:1.5},'ghost sm')}${btn('×2','bizReprice',{id:b.id,mul:2},'ghost sm')}${btn('+3000%','bizReprice',{id:b.id,mul:31},'ghost sm')}</div>`;};

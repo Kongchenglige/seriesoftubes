@@ -65,6 +65,8 @@ const OPS=[
    tidy:{d:true,v:[true,false],l:N_('ops.p_lean_tidy'),f:v=>v?tr('common.on'):tr('common.off')},
    watts:{d:true,v:[true,false],l:N_('ops.p_lean_watts'),f:v=>v?tr('common.on'):tr('common.off')},
    port:{d:true,v:[true,false],l:N_('ops.p_lean_port'),f:v=>v?tr('common.on'):tr('common.off')}}},
+ {k:'drill',i:'🐒',cap:5e6,caps:EXP_CAPS,show:()=>mkDrillOn()&&((S.lvl||1)>=19||qlKind()==='drill'),t:N_('ops.o_drill'),d:N_('ops.o_drill_d'),p:{
+   clean:{d:false,v:[false,true],l:N_('ops.p_drill_clean'),f:v=>v?tr('common.on'):tr('common.off')}}},
  {k:'decom',i:'🧹',team:1,t:N_('ops.o_decom'),d:N_('ops.o_decom_d'),p:{keep:{d:true,v:[true,false],l:N_('ops.p_keep'),f:v=>v?tr('common.on'):tr('common.off')}}},
 ];
 const OPSK=Object.fromEntries(OPS.map(o=>[o.k,o])),OPS_POP=OPS.filter(o=>o.pop).map(o=>o.k);
@@ -77,7 +79,7 @@ const opsUse=k=>{const d=OPSK[k];return !opsModeOff(k)&&(!d.show||d.show());};
 const opsCtl=k=>own(OPSK,k)&&!opsModeOff(k)&&(opsTeam(k)||opsPst(k)?true:opsMine(k)&&opsHired());
 const OPS_TPL=['bb','transit','ix','kit'];
 // What the shift log can say. One line per day: "{name} did this, that and the other."
-const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),vxcup:N_('ops.l_vxcup'),nniup:N_('ops.l_nniup'),expand:N_('ops.l_expand'),expbb:N_('ops.l_expbb'),expdual:N_('ops.l_expdual'),infkit:N_('ops.l_infkit'),infscrub:N_('ops.l_infscrub'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),rush:N_('ops.l_rush'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),lean:N_('ops.l_lean'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze'),tpb:N_('ops.l_tpb'),tpc:N_('ops.l_tpc'),tpput:N_('ops.l_tpput'),tpcash:N_('ops.l_tpcash')};
+const OPS_SAY={transit:N_('ops.l_transit'),ports:N_('ops.l_ports'),vxcup:N_('ops.l_vxcup'),nniup:N_('ops.l_nniup'),expand:N_('ops.l_expand'),expbb:N_('ops.l_expbb'),expdual:N_('ops.l_expdual'),infkit:N_('ops.l_infkit'),infscrub:N_('ops.l_infscrub'),fabric:N_('ops.l_fabric'),routers:N_('ops.l_routers'),caches:N_('ops.l_caches'),rs:N_('ops.l_rs'),peer:N_('ops.l_peer'),pni:N_('ops.l_pni'),repair:N_('ops.l_repair'),optics:N_('ops.l_optics'),optup:N_('ops.l_optup'),pair:N_('ops.l_pair'),waveup:N_('ops.l_waveup'),build:N_('ops.l_build'),rush:N_('ops.l_rush'),cacheup:N_('ops.l_cacheup'),optswap:N_('ops.l_optswap'),lean:N_('ops.l_lean'),drill:N_('ops.l_drill'),decom:N_('ops.l_decom'),broke:N_('ops.l_broke'),snag:N_('ops.l_snag'),freeze:N_('ops.l_freeze'),tpb:N_('ops.l_tpb'),tpc:N_('ops.l_tpc'),tpput:N_('ops.l_tpput'),tpcash:N_('ops.l_tpcash')};
 // Fat fingers: rare, visible, harmless. Only the LAG one costs anything, and only a little.
 const OPS_FF=[N_('ops.ff_desc'),N_('ops.ff_hostname'),N_('ops.ff_typo'),N_('ops.ff_lag'),N_('ops.ff_ping')];
 const OPS_FF_RATE={oncall:1/150,bgp:1/60};
@@ -844,6 +846,22 @@ const OPS_RUN={
        jobs.sort((a,b)=>b.idle-a.idle);
        let trimmed=0;
        for(const j of jobs){if(trimmed>=24)break;if(!X.can('lean',j.fee))continue;if(X.pay('lean',j.go)){X.did('lean',j.w);trimmed++;yield;}}}}},
+ *drill(X){if(!mkDrillOn()||qlKind()!=='drill')return;
+   const clean=opsP('drill','clean');
+   const targets=qlTop().slice(0,QX_DRILL);
+   const due=targets.filter(c=>S.pops[c]&&popUp(c)&&(!qxDrillOk(c)||S.day-S.qx.dr[c]>=QX_DRILL_OLD-30));
+   if(!due.length)return;
+   const cost=mkDrillCost();
+   if(!X.can('drill',cost,0))return;
+   for(const c of due){
+     if(mkDrillWhy(c))return;
+     let cleared=0;
+     if(clean){const pred=bizCityFib(c),n0=S.biz.length;S.biz=S.biz.filter(b=>!pred(b));cleared=n0-S.biz.length;if(cleared)X.dirty=true;}
+     const last=S.monkey&&S.monkey.last;
+     if(!cleared&&last&&last.c===c&&last.hurt>0&&S.day-last.d<14)continue;
+     if(!mkDrillKinds(c).length)continue;
+     if(X.pay('drill',()=>{ACT.mkDrill({city:c,cost});return !!(S.monkey&&S.monkey.dr&&S.monkey.dr.c===c);})){
+       X.did('drill',c);yield;return;}}},
  // Hand back smaller waves once a bigger link between the same cities carries the pair with a quarter to spare (#102),
  // only those past their term: the intern does not sign off early termination fees (#561).
  // Loads must include what this shift already did (a customer just signed, a repair): opsRun() routes first if a
@@ -917,7 +935,7 @@ function opsDecomWaits(){const keep=opsP('decom','keep'),bizL=new Set(S.biz.map(
     let n=0;for(const l of live)if(l!==big&&l.kind==='wave'&&!l.standby&&!l.premium&&capOf(l)<capOf(big)&&!etfL(l)&&!bizL.has(l.id))n++;
     if(n>(keep?1:0))return true;}
   return false;}
-const OPS_ORDER=['repair','infra','routers','transit','ports','vxcup','fabric','optup','pair','optmod','optics','waveup','caches','ix','pni','expand','lean','decom'];
+const OPS_ORDER=['repair','infra','routers','transit','ports','vxcup','fabric','optup','pair','optmod','optics','waveup','caches','ix','pni','expand','lean','drill','decom'];
 // The shift: once per game day from dayTick, after outages and events have had their turn.
 // One shift. Like a day (dayRun()), it is a generator: each yield is a compute() it needs, answered by the route worker
 // in play, so the shift never routes on the page. opsDay() runs it in one go.
