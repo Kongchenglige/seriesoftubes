@@ -657,15 +657,17 @@ const OPS_RUN={
  // Modernize: on each lit fiber, the smallest optics first, each swapped for the chosen model (or the most Gbps that reaches
  // there) while it carries more on that fiber. Hitless, as by hand: one out to the spares shelf, the new one in. Capacity
  // only grows, so one routing a fiber is enough.
- *optmod(X){const to=opsP('optmod','to'),fu=fiberUse();
+ *optmod(X){const to=opsP('optmod','to'),fu=fiberUse(),leanTidy=!!(S.ops.on.lean&&opsP('lean','tidy'));
    for(const l of S.links){if(l.kind!=='df'||l.seat||l.ready>S.day||l.eqDown>S.day||l.cut>S.day||!(l.ch||[]).length)continue;
      const ports=(o,c)=>S.pops[c]?chPorts(o,c,undefined,l):0;let n=0;
      for(let step=0;step<chMax(l);step++){const cnt={};for(const k of l.ch)cnt[k]=(cnt[k]||0)+1;
        const lit=Object.keys(cnt).sort((a,b)=>optG(a,l)-optG(b,l)),o1=lit[0];if(!o1)break;
        const room=(o2,c)=>!S.pops[c]||portsUsed(c)+ports(o2,c)-ports(o1,c)<=portsMax(c)+1e-9;
+       const curCap=dfCap(l),ld=(R.load&&R.load[l.id])||0;
+       const tidyOk=o2=>{if(!leanTidy||l.standby)return true;const nc=curCap+optG(o2,l)-optG(o1,l);return nc>0&&ld/nc>=QX_IDLE*1.6;};
        // Asked with one channel already out: a fiber with no free channel refuses any optic.
        const ch0=l.ch,i1=ch0.indexOf(o1);l.ch=ch0.filter((k,i)=>i!==i1);let o2;
-       try{const ok=o=>own(OPT,o)&&optG(o,l)>optG(o1,l)&&!chWhy(l,o,fu)&&room(o,l.a)&&room(o,l.b);
+       try{const ok=o=>own(OPT,o)&&optG(o,l)>optG(o1,l)&&tidyOk(o)&&!chWhy(l,o,fu)&&room(o,l.a)&&room(o,l.b);
          o2=to==='best'?Object.keys(OPT).filter(ok).sort((a,b)=>optG(b,l)-optG(a,l)||optCost(a)-optCost(b))[0]:ok(to)?to:null;}finally{l.ch=ch0;}if(!o2)break;
        const n2=(cnt[o2]||0)+1,cost=opticCountCost(l,o2,n2);if(!X.can('optmod',cost))break;
        if(!X.pay('optmod',()=>{ACT.setChCount({id:l.id,o:o1,n:cnt[o1]-1});if(l.ch.filter(k=>k===o1).length!==cnt[o1]-1)return false;ACT.setChCount({id:l.id,o:o2,n:n2});
@@ -832,15 +834,24 @@ const OPS_RUN={
            if(X.pay('lean',()=>{const b0=(l.ch||[]).length;ACT.setChCount({id:l.id,o,n:nNew});return (l.ch||[]).length<b0;})){
              curCap-=maxDrop*g;remN-=maxDrop;didAny=true;}}
          if(didAny){eActCap.set(k,Math.max(0,(eActCap.get(k)||0)-(c-dfCap(l))));X.did('lean',l.a+'|'+l.b);trimmedDf++;yield;continue;}}
-       // Single oversized optic still under 5% with real load: hitlessly swap to a smaller optic if available.
-       if((l.ch||[]).length===1&&ld>1&&ld/dfCap(l)<QX_IDLE){
-         const oBig=l.ch[0],gBig=optG(oBig,l),fu=fiberUse();
-         const oSmall=Object.keys(OPT).filter(o=>o!==oBig&&optG(o,l)<gBig&&optG(o,l)>=targetCap&&ld/optG(o,l)>=QX_IDLE*1.5&&!chWhy(l,o,fu))
-           .sort((a,b)=>opticCountCost(l,a,1)-opticCountCost(l,b,1)||optG(a,l)-optG(b,l))[0];
-         if(oSmall){const cost=opticCountCost(l,oSmall,1);
-           if(X.can('lean',cost)&&X.pay('lean',()=>{ACT.setChCount({id:l.id,o:oSmall,n:1});if(!(l.ch||[]).includes(oSmall))return false;
-             ACT.setChCount({id:l.id,o:oBig,n:0});if((l.ch||[]).includes(oBig)){ACT.setChCount({id:l.id,o:oSmall,n:0});return false;}return true;})){
-             eActCap.set(k,Math.max(0,(eActCap.get(k)||0)-(c-dfCap(l))));X.did('lean',l.a+'|'+l.b);trimmedDf++;yield;}}}}
+       // Oversized remaining optic (single-optic link OR managed-wave link with an oversized spare optic) still under 5% with real load:
+       // hitlessly add 1 smaller optic first, then remove 1 bigger optic, keeping utilization safely in [6%, 75%].
+       const curCap2=dfCap(l);
+       if(ld>1&&curCap2>0&&ld/curCap2<QX_IDLE&&(l.ch||[]).length>=1){
+         const cnt2={};for(const o of l.ch)cnt2[o]=(cnt2[o]||0)+1;
+         const fu=fiberUse();
+         for(const oBig of Object.keys(cnt2).sort((a,b)=>optG(b,l)-optG(a,l))){
+           const gBig=optG(oBig,l);if(!(gBig>0))continue;
+           const oSmall=Object.keys(OPT).filter(o=>{if(o===oBig)return false;const gS=optG(o,l);if(!(gS>0&&gS<gBig))return false;
+             const nc=curCap2-gBig+gS;return nc>=Math.max(targetCap,1)&&ld/nc>=QX_IDLE*1.2&&ld/nc<=0.75&&!chWhy(l,o,fu);})
+             .sort((a,b)=>opticCountCost(l,a,(cnt2[a]||0)+1)-opticCountCost(l,b,(cnt2[b]||0)+1)||optG(a,l)-optG(b,l))[0];
+           if(!oSmall)continue;
+           const nAdd=(cnt2[oSmall]||0)+1,cost=opticCountCost(l,oSmall,nAdd);
+           if(!X.can('lean',cost))continue;
+           if(X.pay('lean',()=>{const b0=(l.ch||[]).length;ACT.setChCount({id:l.id,o:oSmall,n:nAdd});if((l.ch||[]).length<=b0)return false;
+             const b1=(l.ch||[]).length;ACT.setChCount({id:l.id,o:oBig,n:cnt2[oBig]-1});
+             if((l.ch||[]).length>=b1){ACT.setChCount({id:l.id,o:oSmall,n:nAdd-1});return false;}return true;})){
+             eActCap.set(k,Math.max(0,(eActCap.get(k)||0)-(c-dfCap(l))));X.did('lean',l.a+'|'+l.b);trimmedDf++;yield;break;}}}}
      // 1c. Park genuinely redundant idle links as standby, never on a hot corridor or when parking would overload the pair.
      const td=qxTidy();
      if(td.n>0&&td.idle>td.n*QX_IDLE_N*0.85){
