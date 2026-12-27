@@ -16,8 +16,8 @@ function frame(now){
   if(NOC.peer)nocPump(now);
   if(S&&!S.lost&&!modalStops()&&UI.speed&&!pzOn())runClock(dt);
   if((UI.speed||pzOn())&&!(S&&S.lost))animT+=dt; /* paused = frozen dots, waves and clouds */
-  const t=animOn()?animT:0;
-  if(!(UI.mapHid=mapHidden())){const st=mapStill(t,now);if(st!==MAP_STILL&&!(st===MAP_AMBIENT&&now-(UI.drawnAt||0)<AMB_MS)){
+  const t=animOn()?animT:0,ambMs=!glOn()&&S&&S.links.length>=200?160:AMB_MS;
+  if(!(UI.mapHid=mapHidden())){const st=mapStill(t,now);if(st!==MAP_STILL&&!(st===MAP_AMBIENT&&now-(UI.drawnAt||0)<ambMs)){
     const d0=DIAG.on?performance.now():0;try{draw(t);}catch(e){tickErr(e);}UI.drawnAt=now;if(DIAG.on)DIAG.dms=performance.now()-d0;}}
   if(DIAG.on)diagFrame(now);
   // The diverse-paths map and the latency floors new offers ask about, worked out a millisecond a frame ahead.

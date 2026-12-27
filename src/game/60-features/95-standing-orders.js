@@ -648,13 +648,39 @@ const OPS_RUN={
    // let a frame through or waited for a routing, and the batch's quote would order it a second time.
    for(const q0 of b.orders.filter(q=>opsHere('pni',q.city)&&loc(q)>=g&&(paid||NET[q.net].pol!=='paid'||paidFree(NET[q.net]))).sort((a,b)=>loc(b)-loc(a))){
      const q=pniRequote(q0);if(!q)continue;if(!X.can('pni',q.cost))break;if(X.pay('pni',()=>{if(!spend(q.cost))return false;pniPlace(q);return true;}))X.did('pni',q.city+' '+q.net);yield;}},
- // The next wave size up on a hot leased wave: the same click (upLink) and its price, a month of the new size. Never where
- // dark fiber of your own runs or is being built on the route: that glass takes over, and decommissioning hands it back.
+ // Step hot leased waves up (jumping multiple sizes at once when saturated for headroom), hottest first,
+ // and add a parallel max-tier wave when all waves on a non-DF route (e.g. China) are maxed out and still hot.
  *waveup(X){if(modeOn('autarky'))return;const at=opsP('waveup','at')/100,glass=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey));
-   for(const l of S.links.slice()){if(l.kind!=='wave'||l.fwv||linkDown(l)||glass.has(edgeKey(l)))continue;const cap=capOf(l),load=((R.load&&R.load[l.id])||0)*opsAhead();if(!(cap>0)||load<cap*at||cktFull(l,at))continue;
-     let t=l.tier+1;while(LT[t]&&(subWaveWhy(t,l.km,l.sub)||soldOut(l.a,l.b,t,l.cable)||!waveOk(l.a,l.b,t)))t++;if(!LT[t])continue;
-     const nm=Math.round(waveMo(l.km,l.sub,t)*(l.mult||1));if(!X.can('waveup',nm,nm-(l.mo||0)))continue;
-     if(X.pay('waveup',()=>{const t0=l.tier;ACT.upLink({id:l.id,tier:t});return l.tier!==t0;})){X.did('waveup',l.a+'|'+l.b+' '+LT[t].n);yield;}}},
+   const hot=[];
+   for(const l of S.links){if(l.kind!=='wave'||l.fwv||linkDown(l)||glass.has(edgeKey(l)))continue;const cap=capOf(l),load=((R.load&&R.load[l.id])||0)*opsAhead();if(!(cap>0)||load<cap*at||cktFull(l,at))continue;hot.push({l,cap,load,u:load/cap});}
+   for(const {l,cap,load} of hot.sort((a,b)=>b.u-a.u)){
+     const ups=[];for(let t=l.tier+1;t<LT.length;t++)if(!subWaveWhy(t,l.km,l.sub)&&!soldOut(l.a,l.b,t,l.cable)&&waveOk(l.a,l.b,t))ups.push(t);
+     if(!ups.length)continue;
+     const need=load>=cap*0.96?Math.max(load/at*1.5,cap*2.5):load/at*1.25;
+     const price=t=>Math.round(waveMo(l.km,l.sub,t)*(l.mult||1)),fit=ups.find(t=>LT[t].g>=need)??ups.at(-1);
+     let pickT=fit;
+     if(!X.can('waveup',price(pickT),price(pickT)-(l.mo||0),true)){
+       const ok=ups.filter(t=>X.can('waveup',price(t),price(t)-(l.mo||0),true));
+       pickT=ok.length?ok.at(-1):ups[0];}
+     const nm=price(pickT);if(!X.can('waveup',nm,nm-(l.mo||0)))continue;
+     if(X.pay('waveup',()=>{const t0=l.tier;ACT.upLink({id:l.id,tier:pickT});return l.tier!==t0;})){X.did('waveup',l.a+'|'+l.b+' '+LT[pickT].n);yield;}}
+   // If all waves on a non-DF route are already at max tier and combined load >= at, add a parallel wave (up to 8).
+   const byEdge=new Map();
+   for(const l of S.links){if(l.kind!=='wave'||l.fwv||linkDown(l))continue;const k=edgeKey(l);if(glass.has(k))continue;(byEdge.get(k)||byEdge.set(k,[]).get(k)).push(l);}
+   for(const [k,ls] of byEdge){if(ls.length>=8)continue;
+     const a=ls[0].a,b=ls[0].b;if(!S.pops[a]||!S.pops[b]||noTalk(a,b)||!cnGateOk(a,b))continue;
+     if(ls.some(l=>{for(let t=l.tier+1;t<LT.length;t++)if(!subWaveWhy(t,l.km,l.sub)&&!soldOut(l.a,l.b,t,l.cable)&&waveOk(l.a,l.b,t))return true;return false;}))continue;
+     const cap=ls.reduce((s,l)=>s+capOf(l),0),load=ls.reduce((s,l)=>s+((R.load&&R.load[l.id])||0),0)*opsAhead();
+     if(!(cap>0)||load<cap*at||portsMax(a)-portsUsed(a)<1-1e-9||portsMax(b)-portsUsed(b)<1-1e-9)continue;
+     const ui={p:UI.pending,v:UI.via,c:UI.cnPrem,r:UI.route};
+     try{UI.pending={a,b};UI.via='';UI.cnPrem=false;UI.route='';
+       const border=cnCity(a)!==cnCity(b),jn=routeJoin(a,b),mult=(!(jn&&jn.k===(landTrenches(a,b)[0]||{}).k)?DIVERSE:1)*(border?3:1),wr=waveRoute(a,b,mult,border);
+       if(!wr)continue;
+       const ok=LT.map((x,i)=>i).filter(i=>waveOk(a,b,i)&&!subWaveWhy(i,wr.km,wr.sub)&&!soldOut(a,b,i,wr.cab));if(!ok.length)continue;
+       const t=ok.at(-1),nm=Math.round(waveMo(wr.km,wr.sub,t)*wr.wm);
+       if(!X.can('waveup',nm,nm))continue;
+       if(X.pay('waveup',()=>{const n0=S.links.length;ACT.buildLink({tier:t});return S.links.length>n0;})){X.did('waveup',a+'|'+b+' +'+LT[t].n);yield;}
+     }finally{UI.pending=ui.p;UI.via=ui.v;UI.cnPrem=ui.c;UI.route=ui.r;}}},
  // Hand back smaller waves once a bigger link between the same cities carries the pair with a quarter to spare (#102),
  // only those past their term: the intern does not sign off early termination fees (#561).
  // Loads must include what this shift already did (a customer just signed, a repair): opsRun() routes first if a

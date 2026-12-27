@@ -16,18 +16,18 @@ function drawFrame(now){
   // WebGL on: the sea, land, waves, clouds and cables are on the card (glBegin); the 2D canvas below them stays empty.
   // Off (2D chosen, no game, a puzzle, the card given up), its layers are hidden here, before anything can return early.
   if(G){try{glBegin(now,ks);}catch(e){throw glErr(e);}}
-  else{glShow(false);GLX.c0clean=false;const wl=worldLayer(z);
+  else{glShow(false);GLX.c0clean=false;const wl=worldLayer(z),heavy2d=!!(S&&S.links.length>=250);
   ctx.setTransform(DPR,0,0,DPR,0,0);
   // sea
   const g=ctx.createLinearGradient(0,0,0,CH);g.addColorStop(0,MAPC.sea0);g.addColorStop(1,MAPC.sea1);ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
-  for(const k of ks){
+  if(!heavy2d)for(const k of ks){
     ctx.setTransform(DPR*z,0,0,DPR*z,DPR*((k*W-cam.x)*z+CW/2),DPR*((-cam.y)*z+CH/2));
     // waves: one path, one stroke
     ctx.strokeStyle=MAPC.wave;ctx.lineWidth=2/z;ctx.lineCap='round';ctx.beginPath();
     const ph0=now/900;for(const [x,y,ph] of WAVES){const o=Math.sin(ph0+ph*6)*3;ctx.moveTo(x-9+o,y);ctx.quadraticCurveTo(x-4.5+o,y-4,x+o,y);ctx.quadraticCurveTo(x+4.5+o,y+4,x+9+o,y);}ctx.stroke();
   }
   for(const k of ks){if(wl)drawWorldLayer(wl,k,z,ks[0]);else{ctx.setTransform(DPR*z,0,0,DPR*z,DPR*((k*W-cam.x)*z+CW/2),DPR*((-cam.y)*z+CH/2));paintWorld(ctx,z,false);}}
-  for(const k of ks){
+  if(!heavy2d)for(const k of ks){
     ctx.setTransform(DPR*z,0,0,DPR*z,DPR*((k*W-cam.x)*z+CW/2),DPR*((-cam.y)*z+CH/2));
     // clouds
     ctx.fillStyle=MAPC.cloud;ctx.beginPath();
@@ -41,7 +41,7 @@ function drawFrame(now){
   drawCables(cabKs());
   // links
   AR_PILLS.length=0;
-  const far=lodFar(),ML=mapLinks(day),LG=ML.LG,GM=ML.GM,PI=ML.PI,lk=spanKs(ML.xs),busy=linesOnScreen(GM,lk)>MAP_BUSY;
+  const far=lodFar(),ML=mapLinks(day),LG=ML.LG,GM=ML.GM,PI=ML.PI,lk=spanKs(ML.xs),busy=linesOnScreen(GM,lk)>(G?MAP_BUSY:250),fast2d=!G&&(busy||((S.links.length>=200)&&(zoomMoving()||(UI.drag&&UI.drag.mode==='pan'))));
   // WebGL on: the card draws every line and packet now, and the rest (labels, markers, cities…) goes on the overlay.
   if(G)try{glFrame(ML,lk,far,busy,now,sc);}catch(e){throw glErr(e);}
   // a Hyperscaler's traffic between regions, a glow under the tubes (87-hyper-layer.js)
@@ -69,14 +69,15 @@ function drawFrame(now){
       // a route of your own cable system: its segments are already drawn (sysDraw)
       if(!sl){
       if(sel){ctx.strokeStyle='rgba(255,79,154,.35)';ctx.lineWidth=w+14;path();ctx.stroke();}
-      ctx.strokeStyle='#1E2640';ctx.lineWidth=w+4;ctx.setLineDash(LDASH[dash]);path();ctx.stroke();
-      ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([]);
+      if(fast2d&&!sel&&!pz){ctx.strokeStyle=col;ctx.lineWidth=w+1;ctx.setLineDash(LDASH[dash]);path();ctx.stroke();ctx.setLineDash([]);}
+      else{ctx.strokeStyle='#1E2640';ctx.lineWidth=w+4;ctx.setLineDash(LDASH[dash]);path();ctx.stroke();
+      ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([]);}
       // Architect runs: tubes sharing one trench are drawn as strands of one bundle (one snip takes them all).
       if(pz&&many){ctx.strokeStyle='#1E2640';ctx.lineWidth=1.3;for(let j=1;j<grp.length;j++){const d=w*(j/grp.length-0.5);ctx.beginPath();for(let i=0;i<np;i++){const a=Math.max(0,i-1),b=Math.min(np-1,i+1),dx=SX[b]-SX[a],dy=SY[b]-SY[a],n=Math.hypot(dx,dy)||1,x=SX[i]-dy/n*d,y=SY[i]+dx/n*d;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}path();}
       // Still the same path: strokes keep it, so the dotted fiber line goes on top without building it again.
       if(df&&!bld&&!dark&&!busy){ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=Math.max(1,w*0.25);ctx.setLineDash([1,6]);ctx.stroke();ctx.setLineDash([]);}}
       const at=t=>polyAtXY(SX,SY,gm.cum,t);
-      if(pk){const n=pk>>(far?1:0)||1,len=gm.len*z,spd=90;
+      if(pk&&!fast2d){const n=pk>>(far?1:0)||1,len=gm.len*z,spd=90;
         ctx.fillStyle='#fff';ctx.strokeStyle='#1E2640';ctx.lineWidth=far?1:1.5;
         const rr2=far?1.6:Math.max(2.2,w*.42),base=now/1000*spd/Math.max(len,40);ctx.beginPath();for(let i=0;i<n;i++){let t=(base+i/n)%1;if(i%2)t=1-t;const [px,py]=at(t);ctx.moveTo(px+rr2,py);ctx.arc(px,py,rr2,0,7);}ctx.fill();ctx.stroke();}
       [mxx,my]=at(.5);}
