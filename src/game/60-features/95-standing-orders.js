@@ -420,7 +420,7 @@ const OPS_RUN={
    if(!affordMo(1))return;
    const anchors=Object.keys(S.pops).filter(popLive);if(!anchors.length)return;
    const sq=popStdQuote(),stdCost=sq?sq.cost:0,stdMo=sq?sq.mo:0;
-   const dfRg=(sq?RG[sq.g].cls:0)<1?mainRG(1):-1,dfRgOk=dfRg>=0&&rgOpen(dfRg)&&rgNew(dfRg);
+   const dfRg=(sq?RG[sq.g].cls:0)<1?(RG.map((r,i)=>i).filter(i=>RG[i].cls>=1&&rgOpen(i)&&rgNew(i)).sort((a,b)=>RG[a].cls-RG[b].cls||RG[a].cost-RG[b].cost||a-b)[0]??-1):-1,dfRgOk=dfRg>=0&&rgOpen(dfRg)&&rgNew(dfRg);
    const dfRgUp=dfRgOk?Math.max(0,Math.round(RG[dfRg].cost*hwMul('rt')*techMul(RG[dfRg].lvl))-tradeIn(0,1)):0;
    const dfRgMo=dfRgOk?RG[dfRg].mo-RG[0].mo:0;
    const kinds=via==='auto'?['iru','build','wave']:[via];

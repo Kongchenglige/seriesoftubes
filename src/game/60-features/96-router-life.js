@@ -68,7 +68,16 @@ const rgTag=g=>{const s=rgState(g);return s?` <span class="tag ${rgSup(g)?'paid'
 const rgFav=g=>!!(S.rgFav&&S.rgFav.includes(g)),rgFavOn=()=>!!(S.rgFav&&S.rgFav.length);
 const favB=g=>btn(rgFav(g)?'★':'☆','rgFav',{g},'ghost sm',false,rgFav(g)?tr('router_life.unpin'):tr('router_life.pin'));
 // The model a POP steps up to: a favourite of the next class if there is one (the biggest), else the plain model.
-function rgNext(g){const k=RG[g].cls+1,f=(S.rgFav||[]).filter(i=>RG[i].cls===k&&rgOpen(i)).sort((a,b)=>RG[b].cap-RG[a].cap);return f.length?f[0]:mainRG(k);}
+// If every model in the next class is unlocked yet retired (and none on the shelf), skip upward to the next purchasable class.
+function rgNext(g){const maxK=Math.max(...RG.map(r=>r.cls)),ok=i=>rgOpen(i)&&(rgNew(i)||shelfN(i)>0);
+  const pick=k=>{const f=(S.rgFav||[]).filter(i=>RG[i].cls===k&&rgOpen(i)).sort((a,b)=>RG[b].cap-RG[a].cap);return f.length?f[0]:mainRG(k);};
+  const k0=RG[g].cls+1,first=pick(k0);
+  if(first<0||!rgOpen(first)||ok(first))return first;
+  for(let k=k0;k<=maxK;k++){
+    const f=(S.rgFav||[]).filter(i=>RG[i].cls===k&&ok(i)).sort((a,b)=>RG[b].cap-RG[a].cap);if(f.length)return f[0];
+    const m=mainRG(k);if(m>=0&&ok(m))return m;
+    const any=RG.map((r,i)=>i).filter(i=>RG[i].cls===k&&ok(i)).sort((a,b)=>RG[a].cost-RG[b].cost||a-b);if(any.length)return any[0];}
+  return first;}
 // The add-a-router choice a POP gets by itself: a spare from the shelf, else new, else used.
 const addSrc=(g,u)=>u==='used'?'used':shelfN(g)>0?'shelf':buyUsed(g,0);
 const addCost=(c,u)=>{const p=S.pops[c];return routerCost(p.rgen||0,p.routers||1,addSrc(p.rgen||0,u));};

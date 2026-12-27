@@ -58,7 +58,7 @@ function optxQuote(a,b){if(noTalk(a,b))return null;const sub=isSub(a,b),k=a<b?a+
 /* The week's plan: every pair of your POPs without dark fiber between them yet, the most wanted first (a quick look at
    the Bazaar's demand and your leased waves), skipping unbuildable pairs (e.g. China) before slicing, the ones that
    pay back within your limit kept, quickest payback first. */
-function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),lease=new Map(),d=S.day,c=[];
+function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),lease=new Map(),d=S.day,w=[],c=[];
   for(const l of S.links)if(l.kind==='wave'&&!l.fwv){const k=edgeKey(l);lease.set(k,(lease.get(k)||0)+(l.mo||0));}
   for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],k=a+'|'+b;if(have.has(k)||noTalk(a,b)||cnCity(a)||cnCity(b))continue;
     const sub=isSub(a,b),ls=lease.get(k)||0;
@@ -66,12 +66,15 @@ function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.
     else{const canCab=cabOpen()&&seaCab(a,b)&&landing(a)&&landing(b)&&!geoGateCc(a,b)&&!geoOwnCabWhy(a,b);
       const canIru=ls>0&&!modeOn('autarky')&&glassLvl()>=2&&dfAllowed(a,b);
       if(!canCab&&!canIru)continue;}
-    const r=cmRoute(a,b);c.push({a,b,v:CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+ls});}
+    const r=cmRoute(a,b),v=CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+ls;
+    if(ls>0){if(RG[S.pops[a].rgen||0].cls>=1&&RG[S.pops[b].rgen||0].cls>=1)w.push({a,b,ls,v});}
+    else c.push({a,b,v});}
+  w.sort((x,y)=>y.ls-x.ls||y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
   c.sort((x,y)=>y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
   // A sea route nobody has surveyed yet takes a while to chart: in a browser that runs beside the game (the route comes
   // back "surveying" and is priced next week); without one it blocks, so only one new survey a week there.
   let fresh=typeof Worker==='undefined'||SEA_SURVEY.failed?1:4;const out=[];
-  for(const x of c.slice(0,48)){if(isSub(x.a,x.b)&&seaCab(x.a,x.b)&&landing(x.a)&&landing(x.b)){seaSync();if(!SEA_NAV.routes.has(seaKey(x.a,x.b))&&!SEA_SURVEY.pending.has(seaKey(x.a,x.b))){if(fresh<=0)continue;fresh--;}}
+  for(const x of [...w.slice(0,48),...c.slice(0,48)]){if(isSub(x.a,x.b)&&seaCab(x.a,x.b)&&landing(x.a)&&landing(x.b)){seaSync();if(!SEA_NAV.routes.has(seaKey(x.a,x.b))&&!SEA_SURVEY.pending.has(seaKey(x.a,x.b))){if(fresh<=0)continue;fresh--;}}
     const q=optxQuote(x.a,x.b);if(q&&q.pb<=T.pay)out.push(q);}
   return out.sort((x,y)=>x.pb-y.pb||y.mo-x.mo);}
 // The build itself: the player's own order (orderDf / orderCable), muted, so it costs what the click costs. true if laid.
