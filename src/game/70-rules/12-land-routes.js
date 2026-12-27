@@ -44,6 +44,7 @@ const LAND_CORR={
   southasia:'BD BT IN MM NP', // India's links to its neighbours, Myanmar included
   taftan:'IR PK', // Pakistan's fiber to Iran over the border at Taftan
   tumen:'KP RU', // the Russian line over the Friendship Bridge, North Korea's other way out
+  yalu:'CN KP', // China Unicom over the Yalu River (Dandong–Sinuiju)
   wagah:'IN PK', // over the border at Wagah–Attari (closed in Geopolitics games: GEO_FROZEN)
 };
 const LANDC={};for(const k in LAND_CORR)for(const c of LAND_CORR[k].split(' '))(LANDC[c]=LANDC[c]||[]).push(k);

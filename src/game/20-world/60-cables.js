@@ -273,7 +273,7 @@ const cnCity=c=>!!CITY[c].cn;
    Inside it only the state carriers own fiber (dfAllowed), and a foreign carrier's POPs stand in the big cities (Beijing,
    Shanghai, the provincial capitals): the campus towns' data center parks are for the clouds' licensed partners (cnPark),
    so only a Hyperscaler builds there. cnOpen: where a licensed carrier's customers may call from. */
-const CN_GATE=['hkg','icn'],cnGateOk=(a,b)=>cnCity(a)===cnCity(b)||CN_GATE.includes(cnCity(a)?b:a),cnPark=C=>!!C.cn&&!!C.campus,cnOpen=CITIES.filter(c=>c.cn&&!c.off&&!cnPark(c)).map(c=>c.id);
+const CN_GATE=['hkg','icn','fnj'],cnGateOk=(a,b)=>cnCity(a)===cnCity(b)||CN_GATE.includes(cnCity(a)?b:a),cnPark=C=>!!C.cn&&!!C.campus,cnOpen=CITIES.filter(c=>c.cn&&!c.off&&!cnPark(c)).map(c=>c.id);
 // What crossing into mainland China loses, as a day's average: a premium route little; the regular border a tenth (bad at
 // the evening peak, clean overnight), more while it is stricter (S.ev.gfw). Routing and every panel that names it read it here.
 const gfwLoss=(prem,strict)=>prem?0.03:strict?0.3:0.1;
