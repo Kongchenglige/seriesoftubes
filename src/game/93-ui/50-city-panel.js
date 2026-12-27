@@ -146,6 +146,7 @@ function cityPanel(c){pnState(); // another city or tab starts with short lists 
         else h+=`<div class="btns">${NNI.map((N,i)=>portShown(i)?btn(tr('city_panel.port_port_price_mo_197d',{port:N.n,price:fmt$(N.mo)}),'buyNni',{city:c,prov:f.id,tier:i},'sm',S.cash<N.mo||!portOk(c,i)):'').join('')}</div>`;
         h+=`</div></div>`;}
       return h;}});}
+    h+=ownFabCityHtml(c);
     if(Object.keys(S.pops).length>1)h+=pnSec('decom',tr('common.decommission'),{body:()=>`<p class="lead">${tr('city_panel.shut_this_pop_down_its_links')}</p>${homeKept(c)?`<p class="why">${tr('decommission.lifeline_keeps_home')}</p>`:''}<div class="btns">${homeKept(c)?'':btn(tr('city_panel.decommission_city',{city:cityName(c)}),'decomOpen',{city:c},'ghost sm')}${btn(tr('city_panel.decommission_several_pops'),'decomOpen',{},'ghost sm')}</div>`});
   }
   return h+`</div>`;

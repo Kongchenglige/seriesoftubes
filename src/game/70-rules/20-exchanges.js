@@ -56,7 +56,7 @@ const myIxMaxMem=x=>{const F=myFab(x);if(!myIxCn(x))return F.max;const d=myIxDpi
 // Existing members in saves keep their sessions.
 const myIxReach=(n,c)=>n.type!=='t1'&&(!cnCity(c)||!!n.cn)&&(n.pops.includes(c)||n.pops.some(p=>regCont(CITY[p].reg)===regCont(CITY[c].reg)&&cnCity(p)===cnCity(c)));
 // A rival exchange (22-rival-ix.js) gets the big content networks only once RIVIX_BIG_AT others have joined.
-function myIxCands(x){const m=S.myIx[x],c=ixCity(x),big=ixRiv(x)&&!!m&&m.members.length<RIVIX_BIG_AT;return m?NETS.filter(n=>!m.members.includes(n.id)&&!(big&&n.share>=RIVIX_BIG)&&myIxReach(n,c)):[];}
+function myIxCands(x){const m=S.myIx[x],c=ixCity(x),big=ixRiv(x)&&!!m&&(m.members.length+(typeof myIxAnchorCount==='function'?myIxAnchorCount(x):0))<RIVIX_BIG_AT;return m?NETS.filter(n=>!m.members.includes(n.id)&&!(big&&n.share>=RIVIX_BIG)&&myIxReach(n,c)):[];}
 function ixCap(c){return ixLagF(c)*(S.myIx[c]?myIxCapG(c)*(myIxLive(c)?1:0):liveCap(PORT[S.ixp[c]].g,ixCity(c),(S.ixSite||{})[c],(S.ixn||{})[c])*(isRemote(c)?REMOTE_CAP:1));}
 /* Wholesale: who the policy turns away at exchange x (none: at a public one, for the paths that do not ask about one).
    A transit customer buys, so it does not peer; Closed refuses every network that buys transit from someone, Selective
@@ -75,7 +75,7 @@ const txRefuses=(id,x)=>{if(!txOn())return false;const n=NET[id];if(!n)return fa
 const rsPol=()=>ppol()==='open'||(ppol()==='selective'||ppol()==='mine')&&txOn();
 // One member's session with you at an exchange. tx and rs are the exchange's: txOn(), and its route server under your policy.
 function ixSes(c,id,tx,rs){const n=NET[id];if(tx&&txRefuses(id,c))return false;
-  return !!(S.peers[id+'@'+c]&&!snub(id,c)&&!(isRemote(c)&&noRemote(id))||rs&&n.pol==='open'||S.myIx[c]&&(n.pol==='open'||n.pol==='selective'));}
+  return !!(S.peers[id+'@'+c]&&!snub(id,c)&&!(isRemote(c)&&noRemote(id))||rs&&n.pol==='open'||S.myIx[c]&&(n.pol==='open'||n.pol==='selective'||myIxIsBl(S.myIx[c],id)));}
 function ixSessions(c){
   const s=new Set(); if(S.ixp[c]===undefined)return s;
   const tx=txOn(),rs=S.rs[c]&&rsPol();

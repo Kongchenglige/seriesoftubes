@@ -53,6 +53,7 @@ function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(
   if(cs.length<=8)for(const [c,n] of box)for(const x of cachesAt(c))n[x.site||'a']+=cacheG(x);
   else for(const x of S.caches){const n=box.get(x.city);if(n)n[x.site||'a']+=cacheG(x);}
   for(const x of S.nni||[])add(x.city,PORT_SLOT(x.tier)*(x.n||1));
+  if(S.ownFab&&S.ownFab.nodes)for(const c in S.ownFab.nodes)add(c,ownFabSlots(c));
   // Wholesale: a transit customer's port (49-transit-sales.js).
   if(txOn())for(const b of txCusts())if(b.pt)add(b.city,txPortSlots(b.pt));
   for(const c of u.keys())add(c,cachePortsOf(c,box.get(c),g)+(lpOn()?lpPortsAt(c,g):0));

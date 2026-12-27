@@ -109,12 +109,13 @@ function* dayPost(d){
   catDo('staff',()=>salesDay(d));yield* catRun('staff',slRenRun(d));
   yield DAY_REST;
   // own IX members join (a Wholesale game's join and leave by their ledger instead: 49-own-exchange-market.js)
+  if(typeof ownFabDay==='function')ownFabDay(d);
   if(!txOn())for(const c in S.myIx){const m=S.myIx[c];if(d>=m.next&&myIxDpiLive(c)&&m.members.length<myIxMaxMem(c)){
     const cands=myIxCands(c);
     if(cands.length){const n=ixRiv(c)?rivIxPick(c,cands):(cands.sort((a,b)=>(a.pol==='open'?0:1)-(b.pol==='open'?0:1)||b.share-a.share),Math.random()<.6?cands[0]:pick(cands));m.members.push(n.id);ntc('peer',tr('day_tick.net_joined_ix_another_member_paying',{net:esc(netName(n)),ix:esc(m.name),fee:fmt$(MYIX_FEE)}),'good');sfx('coin');}
     // Players with a port on it draw networks in sooner (89-fedplay-ix.js).
     // A rival exchange draws them in more slowly (22-rival-ix.js).
-    m.next=d+fedIxNext(c,Math.round((8+Math.floor(Math.random()*10))*(ixRiv(c)?rivIxSlow(c):1)));}}
+    m.next=d+fedIxNext(c,Math.max(2,Math.round((8+Math.floor(Math.random()*10))*(ixRiv(c)?rivIxSlow(c):1)*myIxAnchorMul(c))));}}
   catDo('money',()=>loanTick(d));
   rlcDay(d);// routers reach their end of sale and support (96-router-life.js)
   if(rule('money')==='infinite'&&S.cash<1e8)S.cash=1e9;

@@ -14,7 +14,9 @@ function sanitize(s){
   ['pops','ixp','rs','peers','myIx','done','ev','stats','ixn','ixPref','ixSite','confReg','ach','pairMet'].forEach(obj);
   s.v=1;s.name=String(s.name==null?'Packet Pals':s.name).slice(0,24);s.day=int(s.day,0,1e7,0);s.cash=num(s.cash,0);s.asn=int(s.asn,1,4294967294,200000);
   // Exchanges you run: a city's id, or a rival 'city~you' where the city has an exchange (#422), one per city.
-  for(const c of Object.keys(s.myIx)){const m=s.myIx[c];if(!(isCity(c)||rivIxOk(c)&&!own(s.myIx,ixCity(c)))||!m||typeof m!=='object'){delete s.myIx[c];continue;}m.members=[...new Set(Array.isArray(m.members)?m.members.filter(isNet):[])];m.name=String(m.name||tr('common.your_ix')).slice(0,40);m.next=num(m.next,s.day);m.fab=int(m.fab,0,MYIX_FAB.length-1,0);if(cnCity(ixCity(c)))m.dpi=int(m.dpi,-1,CN_DPI_TIERS.length-1,-1);else delete m.dpi;}
+  for(const c of Object.keys(s.myIx)){const m=s.myIx[c];if(!(isCity(c)||rivIxOk(c)&&!own(s.myIx,ixCity(c)))||!m||typeof m!=='object'){delete s.myIx[c];continue;}m.members=[...new Set(Array.isArray(m.members)?m.members.filter(isNet):[])];m.name=String(m.name||tr('common.your_ix')).slice(0,40);m.next=num(m.next,s.day);m.fab=int(m.fab,0,MYIX_FAB.length-1,0);if(cnCity(ixCity(c)))m.dpi=int(m.dpi,-1,CN_DPI_TIERS.length-1,-1);else delete m.dpi;
+    if(m.disc&&typeof m.disc==='object'&&!Array.isArray(m.disc)){const dc={};for(const k of Object.keys(m.disc))if(m.members.includes(k)&&(m.disc[k]===0||m.disc[k]===0.5))dc[k]=m.disc[k];if(Object.keys(dc).length)m.disc=dc;else delete m.disc;}else delete m.disc;
+    if(Array.isArray(m.bl)){const bl=[...new Set(m.bl.filter(k=>m.members.includes(k)))];if(bl.length)m.bl=bl;else delete m.bl;}else delete m.bl;}
   // Ids an exchange can have in this save: the world's, and a rival of yours that survived the check above.
   const ixOk=x=>isIx(x)||ixRiv(x)&&own(s.myIx,x);
   s.priceMul=num(s.priceMul,1);s.nextFail=num(s.nextFail,s.day+45);s.nextEvent=num(s.nextEvent,s.day+40);s.lvl=int(s.lvl,1,LEVELS.length,1);s.neg=int(s.neg,0,1e7,0);s.loanStrikes=int(s.loanStrikes,0,1e3,0);
@@ -37,6 +39,7 @@ function sanitize(s){
   else s.cnIxLic={state:'none',ready:0};
   s.ev.double11=int(s.ev.double11,0,s.day+4,0);
   opsSanitize(s);
+  ownFabSanitize(s);
   const tier=v=>int(v,0,PORT.length-1,0),lag=v=>int(v,1,LAG_MAX,1),plag=(v,c)=>int(v,1,pniLagTop(s.pops[c]),1),sid=v=>String(v==null?uid():v).slice(0,40);
   // Real optics (read as the rules below will keep it): 24 pairs in your own trench.
   // A scenario is an object or none, so the rules below and this line read the same mode.
