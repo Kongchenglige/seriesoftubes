@@ -107,7 +107,7 @@ function* optxPlanRun(fastOnly){const T=S.optx,ps=Object.keys(S.pops).sort(),dfB
     if(++n%2===0)yield DAY_REST;}};
   yield* evalList(p0.slice(0,24),2,true);
   yield* evalList(w.slice(0,64),1,false);
-  if(!fastOnly){
+  if(!fastOnly&&T&&T.spec){
     const c=[];let step=0;
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){
       if(++step%500===0)yield DAY_REST;
@@ -175,7 +175,7 @@ function* optxRun(d){if(!optxOn())return;const T=S.optx;opsMonth(d);const y=Math
   if(e.r.length||e.m){T.log.unshift(e);T.log.length=Math.min(T.log.length,OPTX_LOG);}}
 // Saves are untrusted: a known size, values from the lists, jobs that are links, proposals priced again when they are next planned.
 function optxFix(s){const o=s.optx&&typeof s.optx==='object'&&!Array.isArray(s.optx)?s.optx:{},n=optxNew(),ids=new Set(s.links.map(l=>l.id));
-  n.size=typeof o.size==='string'&&own(OPTX,o.size)?o.size:null;if(n.size&&OPTX_NS.includes(o.n)&&o.n>1)n.n=o.n;if(o.rush===true)n.rush=true;n.hired=int(o.hired,0,1e7,0);n.mode=o.mode==='auto'?'auto':'ask';
+  n.size=typeof o.size==='string'&&own(OPTX,o.size)?o.size:null;if(n.size&&OPTX_NS.includes(o.n)&&o.n>1)n.n=o.n;if(o.rush===true)n.rush=true;if(o.spec===true)n.spec=true;n.hired=int(o.hired,0,1e7,0);n.mode=o.mode==='auto'?'auto':'ask';
   n.bud=OPTX_BUD.includes(o.bud)?o.bud:n.bud;n.pay=OPTX_PAY.includes(o.pay)?o.pay:n.pay;n.yr=int(o.yr,0,1e5,0);n.spent=Math.max(0,num(o.spent,0));
   if(Array.isArray(o.jobs))n.jobs=[...new Set(o.jobs.filter(id=>typeof id==='string'&&ids.has(id)))].slice(0,64);
   if(Array.isArray(o.prop))n.prop=o.prop.filter(p=>p&&isCity(p.a)&&isCity(p.b)&&p.a<p.b).slice(0,OPTX_PROPS).map(p=>({k:p.a+'|'+p.b,a:p.a,b:p.b,sub:!!p.sub,...(p.iru?{iru:true,rg:int(p.rg,0,REGEN_MAX,0)}:{}),km:int(p.km,0,1e5,0),cost:int(p.cost,0,1e12,0),days:int(p.days,0,1e4,0),mo:int(p.mo,0,1e10,0),pb:int(p.pb,0,1e4,0)}));

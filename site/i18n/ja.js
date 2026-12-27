@@ -6155,6 +6155,7 @@
 "optx.salary":"{price}/月（{yr}） · {d}から",
 "optx.size":"チームの規模",
 "optx.size_meta":"{price}/月（{yr}） · 同時に{n}ルート · 約{err}日に1回ミス",
+"optx.spec":"投機的新規ルート",
 "optx.spent":"今年ルートに使った額：{price}",
 "optx.title":"光学エンジニアリング",
 "own_cable.a_and_b":"{a}と{b}",

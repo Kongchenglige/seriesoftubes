@@ -6154,6 +6154,7 @@
 "optx.salary":"{price}/월 ({yr}) · {d}부터",
 "optx.size":"팀 규모",
 "optx.size_meta":"{price}/월 ({yr}) · 동시 {n}개 · 약 {err}일에 한 번 실수",
+"optx.spec":"투기성 신규 경로",
 "optx.spent":"올해 경로에 쓴 금액: {price}",
 "optx.title":"광학 엔지니어링",
 "own_cable.a_and_b":"{a}와(과) {b}",

@@ -6152,6 +6152,7 @@
 "optx.salary":"{price}/mese ({yr}) · dal {d}",
 "optx.size":"Dimensione del team",
 "optx.size_meta":"{price}/mese ({yr}) · {n} alla volta · circa un errore ogni {err} giorni",
+"optx.spec":"Rotte speculative",
 "optx.spent":"Speso in tratte quest'anno: {price}",
 "optx.title":"Ingegneria ottica",
 "own_cable.a_and_b":"{a} e {b}",
