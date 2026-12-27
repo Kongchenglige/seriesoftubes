@@ -185,16 +185,24 @@ function qxSane(s){const q=s.qx&&typeof s.qx==='object'&&!Array.isArray(s.qx)?s.
   o.yd=int(q.yd,0,D,0);s.qx=o;}
 // --- the level card and the window
 const qxPct=v=>pct(Math.max(0,v));
+const qxMark=ok=>ok?'✅ ':'❌ ';
 function qxItems(k){const Q=S.qx,R2=(l,v,max)=>qlRow(l,v,max),T=(l,txt)=>({l,v:0,max:0,txt});
   switch(k){
   case 'flood':return [R2(tr('trials.floods_held'),Math.min(QX_FLOODS,qxFloods()),QX_FLOODS)];
   case 'sea':case 'land':case 'two':{const K=qxKeys(k);return [R2(k==='two'?tr('trials.metros_survive'):tr('trials.cuts_survived'),K.filter(qxHeld).length,K.length)];}
   case 'drill':return [R2(tr('trials.metros_drilled'),qxDrills().length,QX_DRILL)];
-  case 'tidy':{const t=qxTidy();return [R2(tr('quality.days'),Math.min(QX_TIDY,qxRun(k)),QX_TIDY),T(tr('trials.links_hot_idle'),`${t.hot} · ${t.idle} / ${t.n}`)];}
-  case 'watts':return [R2(tr('quality.days'),Math.min(QX_HOLD,qxRun(k)),QX_HOLD),T(tr('trials.watts_per_gbps'),`${qxWatts().toFixed(2)} / ${QX_W}`)];
-  case 'port':{const L=qxPorts();return [R2(tr('quality.days'),Math.min(QX_PORT_D,qxRun(k)),QX_PORT_D),T(tr('trials.ports_used'),`${qxPct(qxPortUse(L))} / ${qxPct(QX_PORT_LO)}`),T(tr('trials.ports_full'),`${L.filter(qxPortOut).length}`)];}
-  case 'cache':return [R2(tr('quality.days'),Math.min(QX_HOLD,qxRun(k)),QX_HOLD),T(tr('trials.from_caches'),`${qxPct(qxCache())} / ${qxPct(QX_CACHE)}`)];
-  case 'lean':{const L=Q.ln||{s:S.day,b:0};return [R2(tr('quality.days'),Math.min(QX_LEAN,S.day-L.s),QX_LEAN),T(tr('trials.slips'),`${L.b} / ${QX_SLIPS}`)];}
+  case 'tidy':{const t=qxTidy();return [R2(tr('quality.days'),Math.min(QX_TIDY,qxRun(k)),QX_TIDY),T(qxMark(t.ok)+tr('trials.links_hot_idle'),`${t.hot} · ${t.idle} / ${t.n}`)];}
+  case 'watts':{const w=qxWatts();return [R2(tr('quality.days'),Math.min(QX_HOLD,qxRun(k)),QX_HOLD),T(qxMark(w<=QX_W)+tr('trials.watts_per_gbps'),`${w.toFixed(2)} / ${QX_W}`)];}
+  case 'port':{const L=qxPorts(),u=qxPortUse(L),ov=L.filter(qxPortOut).length;return [R2(tr('quality.days'),Math.min(QX_PORT_D,qxRun(k)),QX_PORT_D),T(qxMark(L.length>0&&u>=QX_PORT_LO)+tr('trials.ports_used'),`${qxPct(u)} / ${qxPct(QX_PORT_LO)}`),T(qxMark(!ov)+tr('trials.ports_full'),`${ov}`)];}
+  case 'cache':{const c=qxCache();return [R2(tr('quality.days'),Math.min(QX_HOLD,qxRun(k)),QX_HOLD),T(qxMark(c>=QX_CACHE)+tr('trials.from_caches'),`${qxPct(c)} / ${qxPct(QX_CACHE)}`)];}
+  case 'lean':{const L=Q.ln||{s:S.day,b:0},t=qxTidy(),w=qxWatts(),P=qxPorts(),pu=qxPortUse(P),po=P.filter(qxPortOut).length,c=qxCache();
+    const out=[R2(tr('quality.days'),Math.min(QX_LEAN,S.day-L.s),QX_LEAN),T(tr('trials.slips'),`${L.b} / ${QX_SLIPS}`),
+      T(qxMark(t.ok)+tr('trials.links_hot_idle'),`${t.hot} · ${t.idle} / ${t.n}`),
+      T(qxMark(w<=QX_W)+tr('trials.watts_per_gbps'),`${w.toFixed(2)} / ${QX_W}`),
+      T(qxMark(P.length>0&&!po&&pu>=QX_PORT_LO)+tr('trials.ports_used'),po?`${qxPct(pu)} · >${qxPct(QX_PORT_HI)} ×${po}`:`${qxPct(pu)} / ${qxPct(QX_PORT_LO)}`),
+      T(qxMark(c>=QX_CACHE)+tr('trials.from_caches'),`${qxPct(c)} / ${qxPct(QX_CACHE)}`)];
+    if(!qlBig())out.push(T('❌ '+tr('quality.too_small',{g:fmtG(QL_G0)}),`${fmtG(R.served)} / ${fmtG(QL_G0)}`));
+    return out;}
   case 'mesh':return [R2(tr('quality.days'),Math.min(QX_HOLD,qxRun(k)),QX_HOLD),R2(tr('trials.pairs_two_paths'),qxMesh().filter(x=>x.ok).length,QX_RING.length)];
   case 'reach':return [R2(tr('quality.days'),Math.min(QX_HOLD,qxRun(k)),QX_HOLD),R2(tr('trials.big_cities'),qxBig().filter(qxGood).length,QX_BIG)];
   case 'cable':return [R2(tr('quality.days'),Math.min(QX_HOLD,qxRun(k)),QX_HOLD),T(tr('trials.own_cable'),`${fmtG(qxCable())} / ${fmtG(QL_G)}`)];
@@ -205,6 +213,20 @@ function qxItems(k){const Q=S.qx,R2=(l,v,max)=>qlRow(l,v,max),T=(l,txt)=>({l,v:0
   return [];}
 // One row of the window: a mark, a name, a line under it, and a button.
 const qxLine=(ok,nm,meta,b='')=>`<div class="row"><div class="grow"><div class="nm">${ok===null?'⏳':ok?'✅':'❌'} ${esc(nm)}</div><div class="meta">${meta}</div></div>${b}</div>`;
+function qxTidyRows(lim=10){const hot=[],idle=[];
+  for(const l of S.links){if(l.standby)continue;const c=capOf(l);if(!(c>0))continue;const ld=R.load[l.id]||0,u=ld/c;
+    if(u>QX_HOT&&!qxCktSkew(l))hot.push({l,ld,c,u});else if(u<QX_IDLE)idle.push({l,ld,c,u});}
+  hot.sort((a,b)=>b.u-a.u);idle.sort((a,b)=>a.u-b.u);
+  const t=qxTidy(),list=hot.concat(t.idle>t.n*QX_IDLE_N?idle:[]).slice(0,lim);
+  return list.map(({l,ld,c,u})=>qxLine(false,`${CITY[l.a].name} ⇄ ${CITY[l.b].name}`,`${qxPct(u)} · ${fmtG(ld)} / ${fmtG(c)}`,btn(tr('common.open'),'qxGo',{link:l.id},'ghost sm'))).join('');}
+function qxWattsRows(lim=10){const ps=Object.keys(S.pops).map(c=>{const p=S.pops[c],rt=p.routers||1,m=RG[p.rgen||0],ld=R.nodeLoad[c]||0,cap=R.nodeCap[c]||1,u=clamp(ld/cap,0,1),kw=qxKw(m)*rt*(QX_IDLE_P+(1-QX_IDLE_P)*u);
+    return {c,rt,m,ld,cap,kw};}).sort((a,b)=>b.kw-a.kw).slice(0,lim);
+  return ps.map(x=>qxLine(qxWatts()<=QX_W,CITY[x.c].name,`${x.rt}× ${esc(x.m.n)} · ${x.kw.toFixed(1)} kW · ${fmtG(x.ld)} / ${fmtG(x.cap)}`,btn(tr('common.open'),'qxGo',{city:x.c},'ghost sm'))).join('');}
+function qxPortRows(lim=12){return qxPorts(true).sort((a,b)=>(qxPortOut(b)-qxPortOut(a))||a.u-b.u).slice(0,lim)
+  .map(x=>qxLine(!qxPortOut(x),x.nm,`${esc(CITY[x.c]?CITY[x.c].name:'')} · ${qxPct(x.u)} · ${fmtG(x.g)} / ${fmtG(x.cap)}`,S.pops[x.c]?btn(tr('common.open'),'qxGo',{city:x.c},'ghost sm'):'')).join('');}
+function qxCacheRows(){const rows=[];
+  for(const n of NETS){if(!n.cache)continue;const e=R.netEg&&R.netEg[n.id];if(!e)continue;const tot=e.c+e.p+e.ix+e.t;if(!(tot>0))continue;rows.push({n,c:e.c,tot,p:e.c/tot});}
+  return rows.sort((a,b)=>a.p-b.p).map(x=>qxLine(x.p>=QX_CACHE,x.n.name,`${qxPct(x.p)} · ${fmtG(x.c)} / ${fmtG(x.tot)}`)).join('');}
 function qxPaperRows(K){return K.map(x=>{const t=qxFresh(x)?qxRes(x):null,{c}=qxSplit(x);
   return qxLine(t?!t.b.length:null,qxKeyName(x),(!t?tr('quality.not_tested'):t.b.length?tr('quality.would_hurt',{cities:qlNames(t.b,4)}):tr('quality.nobody_hurt'))+(t?' · '+dateStr(t.d):''),!c||popUp(c)?btn(tr('quality.test'),'qxTest',{key:x},'ghost sm'):'');}).join('');}
 const QX_LEAD={cable:N_('trials.lead_cable'),cache:N_('trials.lead_cache'),drill:N_('trials.lead_drill'),dsn:N_('trials.lead_dsn'),flood:N_('trials.lead_flood'),land:N_('trials.lead_land'),last:N_('trials.lead_last'),lean:N_('trials.lead_lean'),
@@ -215,7 +237,16 @@ function qxModal(k){const Q=S.qx,i=LV_REQ.findIndex(q=>q&&q.ql===k),t=esc(lvInfo
   case 'flood':body=(S.ddosLog||[]).filter(x=>x.d>=Q.at).slice(0,8).map(x=>qxLine(x.o==='h',`${fmtG(x.g)} · ${CITY[x.c]?CITY[x.c].name:''}`,dateStr(x.d))).join('');break;
   case 'sea':case 'land':case 'two':body=qxPaperRows(qxKeys(k));break;
   case 'drill':body=qlTop().slice(0,QX_DRILL).map(c=>{const d=Q.dr[c],ok=qxDrillOk(c);return qxLine(ok,CITY[c].name,d!==undefined?dateStr(d):tr('quality.not_tested'));}).join('');break;
-  case 'port':body=qxItems(k).map(pRow).join('')+qxPorts(true).sort((a,b)=>(qxPortOut(b)-qxPortOut(a))||a.u-b.u).slice(0,12).map(x=>qxLine(!qxPortOut(x),x.nm,`${esc(CITY[x.c]?CITY[x.c].name:'')} · ${qxPct(x.u)}`)).join('');break;
+  case 'tidy':body=qxItems(k).map(pRow).join('')+qxTidyRows(12);break;
+  case 'watts':body=qxItems(k).map(pRow).join('')+qxWattsRows(12);break;
+  case 'port':body=qxItems(k).map(pRow).join('')+qxPortRows(12);break;
+  case 'cache':body=qxItems(k).map(pRow).join('')+qxCacheRows();break;
+  case 'lean':{body=qxItems(k).map(pRow).join('');
+    if(!qxTidy().ok)body+=`<h3 class="sub4">${tr('trials.links_hot_idle')}</h3>`+qxTidyRows(6);
+    if(qxWatts()>QX_W)body+=`<h3 class="sub4">${tr('trials.watts_per_gbps')}</h3>`+qxWattsRows(8);
+    if(!qxPortOk())body+=`<h3 class="sub4">${tr('trials.ports_used')}</h3>`+qxPortRows(6);
+    if(qxCache()<QX_CACHE)body+=`<h3 class="sub4">${tr('trials.from_caches')}</h3>`+qxCacheRows();
+    break;}
   case 'dsn':body=qxDsn().map(x=>qxLine(x.ok,`${CITY[x.a].name} ⇄ ${CITY[x.b].name}`,[x.a,x.b].filter(c=>!qxGood(c)).map(c=>esc(CITY[c].name)+': '+(S.pops[c]?qxPct((R.cityDem[c]||0)>1?qlShare(c):0):tr('trials.no_pop'))).join(' · '))).join('');break;
   case 'mesh':body=qxMesh().slice().sort((a,b)=>a.ok-b.ok).map(x=>qxLine(x.ok,`${CITY[x.a].name} ⇄ ${CITY[x.b].name}`,'')).join('');break;
   case 'reach':body=qxBig().map(c=>({c,ok:qxGood(c)})).sort((a,b)=>a.ok-b.ok).map(x=>qxLine(x.ok,CITY[x.c].name,S.pops[x.c]?qxPct((R.cityDem[x.c]||0)>1?qlShare(x.c):0):tr('trials.no_pop'))).join('');break;
