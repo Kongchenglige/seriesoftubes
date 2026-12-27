@@ -68,9 +68,10 @@ function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.
       if(!canCab&&!canIru)continue;}
     const r=cmRoute(a,b),v=CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+ls;
     if(ls>0){if(RG[S.pops[a].rgen||0].cls>=1&&RG[S.pops[b].rgen||0].cls>=1)w.push({a,b,ls,v});}
-    else c.push({a,b,v});}
+    else{const km=sub?Math.max(500,kmBetween(a,b)*1.3):Math.max(200,landKm(a,b)),est=sub?km*10000:km*4000;
+      c.push({a,b,v,roi:v/est});}}
   w.sort((x,y)=>y.ls-x.ls||y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
-  c.sort((x,y)=>y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
+  c.sort((x,y)=>y.roi-x.roi||y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
   // A sea route nobody has surveyed yet takes a while to chart: in a browser that runs beside the game (the route comes
   // back "surveying" and is priced next week); without one it blocks, so only one new survey a week there.
   let fresh=typeof Worker==='undefined'||SEA_SURVEY.failed?1:4;const out=[];
